@@ -6,8 +6,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (2) by file:**
   - `engine/dispatch/normalize.ts`: `toolCaps` (L27–39), `isAdminContext` (L54–60)
-- **Tests (8):**
-  - `tests/namespace_isolation_test.ts :: namespace isolation: direct cross-namespace KV access through store() is refused`
+- **Tests (7):**
   - `tests/namespace_isolation_test.ts :: namespace isolation: global rows unaffected and prior state still resumes`
   - `tests/namespace_isolation_test.ts :: namespace isolation: wire projection shows each namespace its own forged def`
   - `tests/nested_container_string_test.ts :: container decoding never invents an edit from a truncated or unbalanced payload`

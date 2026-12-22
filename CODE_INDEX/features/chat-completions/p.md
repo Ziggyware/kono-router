@@ -7,17 +7,17 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 - **Functions & symbols (53) by file:**
   - `routes/chat/patch-gate.ts`: `openPatchProposal` (L123–142), `readPatchProposal` (L144–147), `decidePatchProposal` (L162–177), `consumePatchProposal` (L182–194), `listRunPatchProposals` (L150–156), `mergeGatedOutcome` (L307–341), `waitPatchDecision` (L209–238), `partitionPatchCalls` (L241–246), `recordPatchDecision` (L83–85), `patchProposalKey` (L107–109), `isProposalRecord` (L111–118), `patchRejectionContent` (L296–301), `patchGateEnabled` (L74–77), `readPatchDecision` (L87–90), `previewPatchCalls` (L252–292), `publicPatchProposal` (L197–203), `isPatchGateTool` (L67–69), `PATCH_GATE_TOOLS` (L42–42), `PATCH_DECISION_TTL_MS` (L47–47), `PatchDecision` (L49–49), `PatchProposal` (L51–58), `PatchCall` (L60–64), `patchDecisionKey` (L79–81), `PatchProposalRecord` (L92–105)
   - `routes/chat/patch-resume.ts`: `settleDecidedPatches` (L36–67), `ownerPatchProposals` (L17–23), `pendingPatchCards` (L27–31)
-  - `ui/preferences.js`: `globalThis.konoTiming` (L159–159), `appendMessageTime` (L144–157), `messageCreated` (L140–143), `parseImportedPreferences` (L167–178)
+  - `ui/preferences.js`: `globalThis.konoTiming` (L166–166), `appendMessageTime` (L151–164), `messageCreated` (L147–150), `parseImportedPreferences` (L174–185)
   - `toolbox/peers.ts`: `callPeer` (L85–144), `parsePeerConfig` (L11–30), `readRpcEvents` (L53–83)
-  - `ui/preferences-view.js`: `applyPreferences` (L73–157), `persistPreferences` (L68–72)
+  - `ui/preferences-view.js`: `applyPreferences` (L73–163), `persistPreferences` (L68–72)
   - `ui/pixel-sampling.js`: `pixelRender` (L40–43), `pixelPublish` (L33–39), `pixelOwnerKey` (L3–3), `pixelPanelHTML` (L44–46), `pixelContext` (L28–31)
   - `ui/pixel-capture.js`: `pixelCapture` (L8–45)
-  - `toolbox/check/project.ts`: `checkProject` (L17–197)
-  - `toolbox/project.ts`: `workspaceSigFor` (L125–127), `workspaceBrief` (L135–165)
+  - `toolbox/check/project.ts`: `checkProject` (L28–210)
+  - `toolbox/project.ts`: `workspaceSigFor` (L126–128), `workspaceBrief` (L136–166)
   - `ui/pixel-events.js`: `pixelFailure` (L18–24)
   - `ui/provider-scoreboard.js`: `loadProviderScoreboard` (L31–40)
-  - `tool-plane/projections.ts`: `toToolSpecs` (L127–145), `toolPreamble` (L176–192)
-  - `tool-plane/partition.ts`: `defaultAutoToolNames` (L205–208), `resolveAutoToolNames` (L264–289), `partitionToolCalls` (L86–102), `autoToolsForClass` (L247–260)
+  - `tool-plane/projections.ts`: `toToolSpecs` (L127–145), `toolPreamble` (L208–226)
+  - `tool-plane/partition.ts`: `defaultAutoToolNames` (L187–190), `resolveAutoToolNames` (L245–270), `partitionToolCalls` (L86–102), `autoToolsForClass` (L228–241)
 - **Tests (28):**
   - `tests/pages_test.ts :: GET / serves the index page with a <main> landmark`
   - `tests/pages_test.ts :: OpenAPI documents bounded chat and image-generation options`

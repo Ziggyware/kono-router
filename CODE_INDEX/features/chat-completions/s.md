@@ -4,18 +4,18 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (71) by file:**
+- **Functions & symbols (70) by file:**
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `engine/sampling.ts`: `turnOutputBudget` (L35–40), `resolveMaxTokens` (L45–45)
-  - `routes/chat/setup.ts`: `prepareChatSetup` (L43–515), `ChatSetup` (L517–517)
+  - `routes/chat/setup.ts`: `prepareChatSetup` (L44–527), `ChatSetup` (L529–529)
   - `routes/chat/specific.ts`: `preferredDispatch` (L12–46)
-  - `routes/chat/state.ts`: `deriveRunState` (L73–92), `RunState` (L39–49), `isRetrying` (L65–71), `ChatRequestError` (L4–8), `RoutingStatus` (L15–28), `ChatRequestState` (L94–147), `RunStateInput` (L51–60)
-  - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L63–312), `StreamToolRoundResult` (L47–54), `RoundCall` (L56–56), `flat` (L57–61)
-  - `routes/chat/stream.ts`: `streamChatSse` (L34–473)
+  - `routes/chat/state.ts`: `deriveRunState` (L73–92), `RunState` (L39–49), `isRetrying` (L65–71), `ChatRequestError` (L4–8), `RoutingStatus` (L15–28), `ChatRequestState` (L94–149), `RunStateInput` (L51–60)
+  - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L63–323), `StreamToolRoundResult` (L47–54), `RoundCall` (L56–56), `flat` (L57–61)
+  - `routes/chat/stream.ts`: `streamChatSse` (L35–474)
   - `routes/protocols/shared.ts`: `ownerKey` (L95–113), `internalCall` (L23–39), `isDegraded` (L43–45), `rpcErr` (L121–123), `parseRpc` (L127–138)
   - `state.ts`: `honoApp` (L243–243), `kvSetMany` (L139–161), `kvDeleteMany` (L162–169)
-  - `ui/studio.js`: `runChatTool` (L35–60), `openChatToolsDrawer` (L5–16), `updateChatToolDrawerFields` (L17–24), `renderAppBuilderLists` (L104–133)
+  - `ui/studio.js`: `runChatTool` (L35–60), `openChatToolsDrawer` (L5–16), `updateChatToolDrawerFields` (L17–24), `renderAppBuilderLists` (L105–134)
   - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95), `fetchModelIds` (L58–72)
   - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55), `POST /v1/admin/specific-endpoints/models` (L19–31)
   - `ui/studio-debug.js`: `sbxRenderLogEntry` (L71–121), `sbxSaveToWorkspace` (L9–33), `sbxRenderLog` (L66–70), `sbxParseStack` (L42–50)
@@ -28,12 +28,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/web/search.ts`: `searchWikipedia` (L101–114)
   - `compiler/sample.ts`: `samplePlans` (L13–34)
   - `engine/dispatch/sse.ts`: `refineDeltas` (L135–212), `extractJsonDelta` (L30–81)
-  - `engine/providers/sync.ts`: `runSyncProviderTask` (L148–186)
-  - `toolbox/store.ts`: `store` (L265–279)
+  - `engine/providers/sync.ts`: `runSyncProviderTask` (L150–192)
   - `toolbox/semantic.ts`: `armLibIdleShed` (L44–48), `loadLibs` (L68–75)
   - `ui/studio-transpile.js`: `launchAppSandbox` (L192–205)
   - `engine/dispatch/shape.ts`: `ResponseShape` (L17–27)
-- **Tests (46):**
+- **Tests (48):**
   - `tests/sampling_policy_test.ts :: sampling policy: artifact output floor keeps its env handling`
   - `tests/sampling_policy_test.ts :: sampling policy: buildCompletionOptions reads the policy, not its own bounds`
   - `tests/sampling_policy_test.ts :: sampling policy: every numeric sampling bound lives in the policy`
@@ -44,6 +43,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/save_test_503_test.ts :: scoreboard writes coalesce: burst on one tuple = one KV write`
   - `tests/save_test_503_test.ts :: traces list bounded: summaries without io, partial under budget`
   - `tests/shader_check_test.ts :: GLSL validation: float*int, version builtins, missing main/precision`
+  - `tests/shader_log_test.ts :: prompts: no three.js, WebGL2 knowledge covers handedness, depth range and direction`
+  - `tests/shader_log_test.ts :: static checks: three.js imports warn, #version after a newline is an error`
   - `tests/skill_observations_test.ts :: role guidance is automatically applied, versioned, isolated and can roll back`
   - `tests/skill_observations_test.ts :: role skill updates use atomic durable namespace updates`
   - `tests/skill_observations_test.ts :: skill profiles update from scoped observations without storing task content`

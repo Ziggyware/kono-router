@@ -28,7 +28,11 @@ export const webTools: ToolSpec[] = [
           type: "string",
           description: "Search query. Plain keywords beat full sentences.",
         },
-        limit: { type: "integer", minimum: 1, maximum: 20, default: 8 },
+        // No declared `default` on purpose: the repair pass fills declared
+        // defaults before run() executes, which would make the Deep-research
+        // default (12) unreachable. The description documents the effective
+        // defaults; the tool applies them.
+        limit: { type: "integer", minimum: 1, maximum: 20, description: "Results after fusion. Defaults to 8, or 12 under Deep research." },
         engine: {
           type: "string",
           enum: [
@@ -46,20 +50,20 @@ export const webTools: ToolSpec[] = [
           default: false,
           description: "Prefer results from distinct hostnames before repeating a host. This does not establish source independence.",
         },
+        // `default` intentionally omitted — see limit above.
         fetch_pages: {
           type: "integer",
           minimum: 0,
           maximum: 3,
-          default: 0,
           description:
-            "Fetch and read the top N results (adds latency but removes a round trip).",
+            "Fetch and read the top N results (adds latency but removes a round trip). Defaults to 0, or 2 under Deep research.",
         },
+        // `default` intentionally omitted — see limit above.
         max_chars: {
           type: "integer",
           minimum: 200,
           maximum: 8000,
-          default: 1500,
-          description: "Per-page passage budget when fetch_pages > 0.",
+          description: "Per-page passage budget when fetch_pages > 0. Defaults to 1500, or 2500 under Deep research.",
         },
       },
       required: ["query"],
@@ -68,13 +72,24 @@ export const webTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("query is empty");
+      // Deep research (Settings → Research, or kono_research_quality=deep on
+      // the turn): when the model omits them, return more results and read
+      // the best pages instead of trusting snippets. Explicit args always win.
+      const deep = (ctx.locals as Json | undefined)?.research_quality === "deep";
+      const limit = Math.max(1, Math.min(20, Number(args.limit ?? (deep ? 12 : 8)) || (deep ? 12 : 8)));
+      const wantPages = args.fetch_pages === undefined
+        ? (deep ? 2 : 0)
+        : Math.max(0, Math.min(3, Number(args.fetch_pages) || 0));
+      const maxChars = args.max_chars === undefined
+        ? (deep ? 2500 : 1500)
+        : Math.max(200, Math.min(8000, Number(args.max_chars) || (deep ? 2500 : 1500)));
       const cached = await cacheGet<{ hits: unknown[]; engines: string[]; engines_failed: string[]; engines_empty: string[] }>(
         cacheStore(ctx),
         [
           "search",
           query,
           String(args.engine ?? "auto"),
-          String(args.limit ?? 8),
+          String(limit),
           String(args.diversify === true),
         ],
         10 * 60_000,
@@ -83,7 +98,7 @@ export const webTools: ToolSpec[] = [
       const found = cached
         ? { hits: cached.hits as never[], engines: cached.engines, engines_failed: cached.engines_failed ?? [], engines_empty: cached.engines_empty ?? [] }
         : await search(query, {
-          limit: Number(args.limit ?? 8),
+          limit,
           engine: String(args.engine ?? "auto"),
           diversify: args.diversify === true,
           ctx,
@@ -92,7 +107,7 @@ export const webTools: ToolSpec[] = [
       if (!cached && found.hits.length === 0) {
         const old = await cacheGet<{ hits: unknown[]; engines: string[]; engines_failed: string[]; engines_empty: string[] }>(
           cacheStore(ctx),
-          ["search", query, String(args.engine ?? "auto"), String(args.limit ?? 8), String(args.diversify === true)],
+          ["search", query, String(args.engine ?? "auto"), String(limit), String(args.diversify === true)],
           6 * 60 * 60_000,
         ).catch(() => null);
         if (old?.hits?.length) { Object.assign(found, old); stale = true; }
@@ -104,7 +119,7 @@ export const webTools: ToolSpec[] = [
             "search",
             query,
             String(args.engine ?? "auto"),
-            String(args.limit ?? 8),
+            String(limit),
             String(args.diversify === true),
           ],
           found,
@@ -123,7 +138,6 @@ export const webTools: ToolSpec[] = [
           score: h.score,
         }));
       const pages: Json[] = [];
-      const wantPages = Math.min(Number(args.fetch_pages ?? 0), 3);
       // Third-party material read here is indexed with provenance so
       // later turns retrieve it instead of re-searching (rag-external).
       const external: ExternalDoc[] = results
@@ -143,7 +157,7 @@ export const webTools: ToolSpec[] = [
           pages.push({
             url: res.url,
             title: page.title || hit.title,
-            passage: truncate(page.markdown, Number(args.max_chars ?? 1500)),
+            passage: truncate(page.markdown, maxChars),
           });
           if (res.status < 400 && page.markdown) {
             external.push({

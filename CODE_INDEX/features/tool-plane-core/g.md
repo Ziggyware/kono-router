@@ -4,10 +4,13 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (18) by file:**
-  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–241), `declaredToolNames` (L34–43)
-  - `tool-plane/guard.ts`: `guardFor` (L68–76), `callKeyFor` (L121–134), `guardCheck` (L143–165), `guardRecord` (L186–230), `repeatedCallError` (L170–172), `unchangedObserverNote` (L176–178), `stableArgsKey` (L88–107), `CALL_GUARDS` (L66–66), `GuardToolInfo` (L110–115), `JSON_NUMBER_LITERAL` (L79–79), `canonicalNumber` (L83–86), `MAX_PENDING_OBSERVER_RERUNS` (L40–40), `GuardEntry` (L42–56), `CallGuard` (L58–64), `GuardDecision` (L136–139)
-  - `toolbox/testing/gate.ts`: `buildGate` (L39–222)
-- **Tests (2):**
+- **Functions & symbols (28) by file:**
+  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L71–268), `declaredToolNames` (L34–43)
+  - `tool-plane/guard.ts`: `guardFor` (L84–92), `callKeyFor` (L137–150), `guardCheck` (L165–191), `unchangedObserverNote` (L202–207), `guardRecord` (L215–259), `repeatedCallError` (L196–198), `argsKind` (L277–289), `stableArgsKey` (L104–123), `isReplayableLookup` (L159–161), `detectToolSweep` (L300–312), `sweepRefusal` (L314–316), `stringLeaves` (L268–273), `newGuard` (L78–80), `CALL_GUARDS` (L82–82), `PLACEHOLDER_WORD` (L265–265), `PLACEHOLDER_EXACT` (L266–266), `JSON_NUMBER_LITERAL` (L95–95), `canonicalNumber` (L99–102), `REPLAYABLE_LOOKUP` (L158–158), `SweepVerdict` (L291–294), `MAX_PENDING_OBSERVER_RERUNS` (L48–48), `GuardEntry` (L50–64), `CallGuard` (L66–76), `GuardToolInfo` (L126–131), `GuardDecision` (L152–155)
+  - `toolbox/testing/gate.ts`: `buildGate` (L70–284)
+- **Tests (5):**
   - `tests/github_linked_test.ts :: search/indexing/link respect gitignore; github content search wired`
   - `tests/github_linked_test.ts :: search_contents tool exists with levels`
+  - `tests/google_auth_test.ts :: google auth: full sign-in → key sync → sign-out`
+  - `tests/google_auth_test.ts :: google auth: state mismatch refused; sync without session refused`
+  - `tests/google_auth_test.ts :: google auth: unconfigured → clear setup message, no crash`

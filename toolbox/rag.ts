@@ -467,19 +467,20 @@ export const ragTools: ToolSpec[] = [
           default: "all",
           description: "Omit or \"all\" for every collection/kind; or one collection name (rag-chat, rag-tool, rag-code, rag-docs, rag-trace, rag-eval, default, …).",
         },
-        k: { type: "integer", minimum: 1, maximum: 30, default: 8 },
+        // `default` intentionally omitted: the repair pass fills declared defaults before run(), which would make the Deep-research default unreachable.
+        k: { type: "integer", minimum: 1, maximum: 30, description: "Passages to return. Defaults to 8, or 12 under Deep research." },
         mode: {
           type: "string",
           enum: ["hybrid", "bm25", "vector"],
           default: "hybrid",
         },
         mmr: { type: "number", minimum: 0, maximum: 1, default: 0.7 },
+        // `default` intentionally omitted — see k above.
         budget_chars: {
           type: "integer",
           minimum: 200,
           maximum: 40_000,
-          default: 6000,
-          description: "Total passage budget for the answer.",
+          description: "Total passage budget for the answer. Defaults to 6000, or 9000 under Deep research.",
         },
         per_hit_chars: {
           type: "integer",
@@ -497,6 +498,9 @@ export const ragTools: ToolSpec[] = [
       const started = performance.now();
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("query is empty");
+      const deep = (ctx.locals as Json | undefined)?.research_quality === "deep";
+      const defK = deep ? 12 : 8;
+      const defBudget = deep ? 9000 : 6000;
       const requested = typeof args.collection === "string"
         ? args.collection.trim().toLowerCase()
         : "";
@@ -507,10 +511,10 @@ export const ragTools: ToolSpec[] = [
         // rag.ts <-> rag-retrieval.ts cycle.
         const { searchRagKinds } = await import("./rag-retrieval.ts");
         const namespace = ctx.caps?.namespace ?? "shared";
-        const k = Math.max(1, Math.min(30, Number(args.k ?? 8)));
+        const k = Math.max(1, Math.min(30, Number(args.k ?? defK)));
         const budgetChars = Math.max(
           200,
-          Math.min(40_000, Number(args.budget_chars ?? 6000)),
+          Math.min(40_000, Number(args.budget_chars ?? defBudget)),
         );
         const mode = (["hybrid", "bm25", "vector"].includes(String(args.mode))
           ? String(args.mode)
@@ -617,7 +621,7 @@ export const ragTools: ToolSpec[] = [
         ? normalize(dense)
         : hybridRelevance(lexical, dense);
 
-      const k = Math.max(1, Math.min(30, Number(args.k ?? 8)));
+      const k = Math.max(1, Math.min(30, Number(args.k ?? defK)));
       const order = mmrOrder(
         relevance,
         chunks.map((c) => {
@@ -629,7 +633,7 @@ export const ragTools: ToolSpec[] = [
       );
       const budget = Math.max(
         200,
-        Math.min(40_000, Number(args.budget_chars ?? 6000)),
+        Math.min(40_000, Number(args.budget_chars ?? defBudget)),
       );
       const perHit = Math.max(
         100,

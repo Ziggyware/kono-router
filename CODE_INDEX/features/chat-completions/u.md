@@ -9,9 +9,10 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/ui2.js`: `side.onclick` (L103–122), `closeSheets` (L89–98), `cycleTheme` (L25–30), `paintTheme` (L12–24), `refreshOverlays` (L62–66)
   - `util.ts`: `errText` (L179–179), `toolNamespace` (L212–218), `strictErrors` (L256–256), `toolPlaneEnabled` (L223–225), `maxToolRounds` (L235–241), `armCellKey` (L17–17)
   - `ui/ui2-notches.js`: `foldMount` (L48–67), `askNotch` (L136–167), `closeNotch` (L131–134)
-  - `ui/ui2-nav.js`: `syncNav` (L5–20), `annotate` (L67–80), `jumpBtn.onclick` (L113–119), `openKeys` (L123–127), `activeCustomOverlay` (L128–130)
-  - `engine/dispatch/upstream.ts`: `openUpstream` (L95–136), `openUpstreamAdaptive` (L288–323)
-- **Tests (20):**
+  - `ui/ui2-nav.js`: `syncNav` (L5–20), `annotate` (L75–88), `jumpBtn.onclick` (L121–127), `openKeys` (L131–135), `activeCustomOverlay` (L136–138)
+  - `engine/dispatch/upstream.ts`: `openUpstream` (L101–153), `openUpstreamAdaptive` (L305–340)
+- **Tests (21):**
+  - `tests/ui_preferences_view_test.mjs :: research group renders and look-and-feel attributes land on :root`
   - `tests/ui_preferences_view_test.mjs :: settings change live, validate, persist and reset by group`
   - `tests/ui_preferences_view_test.mjs :: settings reject malformed persisted color, choices and bounds`
   - `tests/ui_quality_test.ts :: RAG tool seeds and interactive examples use the default collection`

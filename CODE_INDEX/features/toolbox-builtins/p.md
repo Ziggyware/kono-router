@@ -4,10 +4,11 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
-- **Functions & symbols (35) by file:**
-  - `toolbox/project.ts`: `workspaceBrief` (L135–165), `runCheck` (L105–123), `workspaceSigFor` (L125–127), `loadFiles` (L46–52), `located` (L78–98), `latestReport` (L129–131), `compact` (L100–103), `visualBlank` (L31–31), `issue` (L54–67), `consoleEntry` (L69–76), `S` (L25–25), `MAX_CHECK_BYTES` (L26–26), `RuntimeIssue` (L28–28), `RuntimeConsoleEntry` (L29–29), `VisualReport` (L30–30), `parseVisual` (L32–43), `RuntimeReport` (L44–44), `projectTools` (L167–330)
-  - `toolbox/check/project.ts`: `checkProject` (L17–197), `excerpt` (L200–207), `CheckResult` (L5–14)
+- **Functions & symbols (38) by file:**
+  - `toolbox/project.ts`: `workspaceBrief` (L136–166), `runCheck` (L106–124), `workspaceSigFor` (L126–128), `loadFiles` (L46–52), `located` (L79–99), `latestReport` (L130–132), `compact` (L101–104), `visualBlank` (L31–31), `issue` (L54–68), `consoleEntry` (L70–77), `S` (L25–25), `MAX_CHECK_BYTES` (L26–26), `RuntimeIssue` (L28–28), `RuntimeConsoleEntry` (L29–29), `VisualReport` (L30–30), `parseVisual` (L32–43), `RuntimeReport` (L44–44), `projectTools` (L168–331)
+  - `toolbox/check/project.ts`: `checkProject` (L28–210), `excerpt` (L213–220), `CheckResult` (L5–14), `THREE_IMPORT` (L17–17), `threeCheck` (L20–26)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29), `ProbeRequest` (L9–9), `RuntimeReportView` (L10–10), `PROBE_KEY` (L12–12)
   - `toolbox/peers.ts`: `callPeer` (L85–144), `Peer` (L4–4), `ALLOWED` (L5–8), `readBounded` (L32–48), `peerTools` (L146–168)
+  - `tool-plane/partition.ts`: `DEFAULT_AUTO_TOOLS` (L141–169)
   - `toolbox/pixels.ts`: `PixelReport` (L1–11), `parsePixels` (L12–30), `pixelView` (L31–35)
 - **Tests (0):**

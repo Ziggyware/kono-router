@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/workspace_test.ts` | 13288 | 209 | 3 | `tool-plane-core` | Workspace editing accuracy, the static project checker, and the runtime // debug loop (app_report → app_debug). |
+| `tests/workspace_test.ts` | 13304 | 209 | 3 | `tool-plane-core` | Workspace editing accuracy, the static project checker, and the runtime // debug loop (app_report → app_debug). |
 
 ## Symbols
 
@@ -30,7 +30,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `test: app_debug: runtime reports are located, current-aware, and briefed` | effect (async) | 134–165 | 1971 | `Deno.test("app_debug: runtime reports are located, current-aware, and briefed", async () => { const ns = "ws_dbg_" + crypto.randomUUID().slice(0, 8); await run("fs_write", { path:…` | `tool-plane-core` | assert, run, executeTool, workspaceBrief | uses: executeTool, workspaceBrief |
 | `test: app_debug: failed module-load reports include source imports for actionable diagnosis` | effect (async) | 167–179 | 972 | `Deno.test("app_debug: failed module-load reports include source imports for actionable diagnosis", async () => { const ns = "ws_resource_" + crypto.randomUUID().slice(0, 8); await…` | — | assert, run | — |
 | `test: semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS` | effect (async) | 181–197 | 1426 | `Deno.test("semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS", async () => { const { checkProject } = await import("../toolbox…` | — | assert, checkProject | uses: ?d, ?re |
-| `test: a batch that writes then checks sees the write` | effect (async) | 199–208 | 563 | `Deno.test("a batch that writes then checks sees the write", async () => { const { executeToolCalls } = await import("../tools.ts"); const ns = "ws_order_" + crypto.randomUUID().sl…` | — | assert | — |
+| `test: a batch that writes then checks sees the write` | effect (async) | 199–208 | 579 | `Deno.test("a batch that writes then checks sees the write", async () => { const { executeToolCalls } = await import("../tools.ts"); const ns = "ws_order_" + crypto.randomUUID().sl…` | — | assert | — |
 
 ## Test suite index
 

@@ -23,7 +23,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `memoryLevel` | function (exp) | 23–28 | 261 | `memoryLevel(mb = memoryMb()): MemoryLevel` | `toolbox-builtins` | envMb | ← cacheAllowed, governedTopK, governorStatus, maybeUnloadEmbedder +4 |
 | `governedTopK` | function (exp) | 30–35 | 200 | `governedTopK(configured: number): number` | `upstream-dispatch` | memoryLevel | ← hedgedDispatch (routes/dispatch/hedge.ts), test: memory governor levels shed hedge fan-out before OOM (tests/memory_governor_test.ts) |
 | `cacheAllowed` | function (exp) | 36–38 | 76 | `cacheAllowed(): boolean` | — | memoryLevel | ← responseCacheMiddleware (engine/response-cache.ts) |
-| `embedderLoadAllowed` | function (exp) | 43–45 | 111 | `embedderLoadAllowed(mb = memoryMb()): boolean` | `toolbox-builtins` | envMb | ← test: governor thresholds shed far below the 512MB kill (tests/memory_cuts_test.ts), neuralEmbed (toolbox/neural-embed.ts) |
+| `embedderLoadAllowed` | function (exp) | 43–45 | 111 | `embedderLoadAllowed(mb = memoryMb()): boolean` | `toolbox-builtins` | envMb | ← loadGenerator (engine/onnx-chat.ts), test: governor thresholds shed far below the 512MB kill (tests/memory_cuts_test.ts), neuralEmbed (toolbox/neural-embed.ts) |
 | `governorStatus` | function (exp) | 46–49 | 156 | `governorStatus(): { memory_mb: number; level: MemoryLevel }` | — | memoryLevel, memoryMb | ← embedHealthSnapshot (embed-service/health.ts), buildHealthLite (engine/mesh/status.ts) |
 | `lastUnloadAt` | let | 50–50 | 16 | `lastUnloadAt = 0` | — | — | — |
 | `maybeUnloadEmbedder` | function (exp) | 54–60 | 265 | `maybeUnloadEmbedder(unload: () => void): boolean` | — | memoryLevel | ← buildHealthLite (engine/mesh/status.ts) |

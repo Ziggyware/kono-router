@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="/ui/custom-control.css">
 <link rel="stylesheet" href="/ui/chat-flow.css">
 <link rel="stylesheet" href="/ui/task-board.css">
+<link rel="stylesheet" href="/ui/look-and-feel.css">
 <link rel="stylesheet" href="/ui/polish.css">
 </head>
 <body>
@@ -576,6 +577,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <div class="settings-cat">Agent</div>
           <button type="button" data-settings-target="settings-task-modes" aria-current="location">Task modes</button>
           <button type="button" data-settings-target="settings-tools">Tools</button>
+          <button type="button" data-settings-target="settings-research">Research</button>
           <div class="settings-cat">Environment</div>
           <button type="button" data-settings-target="settings-appearance">General</button>
           <button type="button" data-settings-target="settings-components">Fonts and Colors</button>
@@ -587,7 +589,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <button type="button" data-settings-target="settings-code-improvement">Runner &amp; learning</button>
           <div class="settings-cat">Router</div>
           <button type="button" data-settings-target="settings-connection">Connection</button>
-          <button type="button" data-settings-target="settings-environment">Server environment</button>
+          <button type="button" data-settings-target="settings-onnx">Local fallback model</button>
           <button type="button" data-settings-target="settings-data">Data</button>
           <button type="button" data-settings-target="settings-about">About</button>
         </nav>
@@ -631,6 +633,15 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <div class="model-hint"><span id="component-mode-summary"></span></div>
           <div class="model-hint"><span id="component-active-hint"></span></div>
           <div id="component-assignments" aria-label="Components with assigned modes"></div>
+        </div>
+        <div class="setgroup" id="settings-research">
+          <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-search"/></svg>
+            <div><b>Research · Agent</b><small>How hard the model works when gathering facts before it answers</small></div>
+          </div>
+          <p class="dim">Deep research raises retrieval budgets across the board — web search returns 12 results and reads the top 2 pages instead of snippets, the knowledge index returns 12 passages with a larger passage budget, and the turn carries a research directive (multiple independent sources, links for factual claims, gaps stated plainly). Standard keeps today's behavior on capable providers. Completely local — works for every mode.</p>
+          <div id="research-preference-fields"></div>
+          <p id="research-preference-status" role="status" class="dim"></p>
+          <p class="dim">Deep research costs more provider calls and tokens. If you want it only once, say &ldquo;research deeply&rdquo; in your message — the mode derives the same behavior.</p>
         </div>
         <div class="setgroup" id="settings-appearance">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-moon"/></svg>
@@ -890,15 +901,50 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </form>
         </div>
 
-        <section class="setgroup" id="settings-environment" aria-labelledby="environment-title">
-          <div class="setgroup-h"><div><b id="environment-title">Server environment · Admin</b><small>Validated, non-secret live server settings</small></div></div>
-          <p class="dim">Requires a configured server ADMIN_SECRET and the matching admin secret saved under Connection. API authorization still applies. Changes affect only this running process, not deployment variables or other replicas, and are lost on restart. Save permanent values in your hosting environment.</p>
-          <p class="dim">Only supported settings are editable; credentials, keys, URLs and startup-only options are excluded. New work uses live values; existing timers are not rescheduled. Restore returns a setting to its value at server startup.</p>
-          <button class="btn q" id="environment-load" type="button">Authenticate &amp; load settings</button>
-          <p id="environment-status" role="status" aria-live="polite"></p>
-          <form id="environment-form" hidden>
-            <div id="environment-fields"></div>
-            <button class="btn" type="submit">Review &amp; apply changes</button>
+        <section class="setgroup" id="settings-onnx" aria-labelledby="onnx-title">
+          <div class="setgroup-h"><div><b id="onnx-title">Local fallback model · Admin</b><small>Answers locally when every provider fails — instead of an error message</small></div></div>
+          <p class="dim">Requires the admin password from Connection. When every configured provider fails, the router generates the reply in-process with a small ONNX instruct model running on this server (transformers.js / ONNX Runtime) — the same runtime as the local embedder. Turn on <b>Only use ONNX</b> to skip providers entirely and make the local model the one and only backend. Values are process-local and lost on restart; set <code>KONO_ONNX_*</code> deployment variables for persistent configuration. The first turn that needs the model downloads it once (~150 MB–3.2 GB depending on selection) into the server's model cache.</p>
+          <button class="btn q" id="onnx-load" type="button">Authenticate &amp; load configuration</button>
+          <p id="onnx-status" role="status" aria-live="polite"></p>
+          <form id="onnx-form" hidden>
+            <div class="setrow">
+              <div><div class="lbl">Local fallback model</div><div class="dim">Answer with the local model when all providers fail. Off returns the legacy error message. Only use ONNX forces local-only for chat.</div></div>
+              <div class="chips-row">
+                <div class="toggle"><input type="checkbox" id="onnx-enabled" aria-label="Local fallback model enabled"><div class="thumb"></div></div>
+                <div class="toggle"><input type="checkbox" id="onnx-only" aria-label="Only use ONNX (skip providers)"><div class="thumb"></div></div>
+              </div>
+            </div>
+            <label class="setrow"><span><span class="lbl">Model</span><small class="dim">Downloaded once, cached on the server. Sizes are approximate q8 downloads.</small></span>
+              <select id="onnx-model" aria-label="ONNX model"></select></label>
+            <label class="setrow"><span><span class="lbl">Custom model id (optional)</span><small class="dim">Any Hugging Face repo id with ONNX weights, e.g. onnx-community/Qwen2.5-0.5B-Instruct. Overrides the picker. Wrong ids surface as a fallback failure, never a fabricated answer.</small></span>
+              <input id="onnx-custom" type="text" placeholder="owner/repo" autocomplete="off" spellcheck="false" maxlength="160"></label>
+            <label class="setrow"><span><span class="lbl">Quantization (dtype)</span><small class="dim">q8 is the recommended default. Lower memory use: q4. Higher quality: fp16/fp32.</small></span>
+              <select id="onnx-dtype" aria-label="Quantization">
+                <option value="q8">q8 · 8-bit (default)</option>
+                <option value="q4">q4 · 4-bit (smallest)</option>
+                <option value="q4f16">q4f16 · 4-bit with fp16 scales</option>
+                <option value="fp16">fp16 · 16-bit float</option>
+                <option value="fp32">fp32 · full precision</option>
+              </select></label>
+            <details class="settings-advanced" id="onnx-advanced">
+            <summary>Sampling and budgets</summary>
+            <div class="settings-advanced-body">
+              <label class="setrow"><span><span class="lbl">Max new tokens</span><small class="dim">Cap on the local answer length. 16–2048; default 512.</small></span><input id="onnx-max-tokens" type="number" min="16" max="2048" step="1" required></label>
+              <label class="setrow"><span><span class="lbl">Temperature</span><small class="dim">0 = greedy/deterministic. 0–2; default 0.6.</small></span><input id="onnx-temperature" type="number" min="0" max="2" step="0.05" required></label>
+              <label class="setrow"><span><span class="lbl">Top-p</span><small class="dim">Nucleus sampling. 0.05–1; default 0.9.</small></span><input id="onnx-top-p" type="number" min="0.05" max="1" step="0.01" required></label>
+              <label class="setrow"><span><span class="lbl">Top-k</span><small class="dim">Candidate tokens per step. 0 disables; default 40.</small></span><input id="onnx-top-k" type="number" min="0" max="200" step="1" required></label>
+              <label class="setrow"><span><span class="lbl">Repetition penalty</span><small class="dim">The local model&rsquo;s failure mode is repetition; 1.1 helps. 1–2; default 1.1.</small></span><input id="onnx-repetition-penalty" type="number" min="1" max="2" step="0.05" required></label>
+              <label class="setrow"><span><span class="lbl">Input character budget</span><small class="dim">Transcript sent to the model. System prompts are capped at a third; oldest turns drop first. 500–32000; default 8000.</small></span><input id="onnx-input-chars" type="number" min="500" max="32000" step="100" required></label>
+              <label class="setrow"><span><span class="lbl">First-load budget (seconds)</span><small class="dim">Includes the one-time model download on first use. 1–900; default 180.</small></span><input id="onnx-load-seconds" type="number" min="1" max="900" step="1" required></label>
+              <label class="setrow"><span><span class="lbl">Inference budget (seconds)</span><small class="dim">Per-answer cap; a hung run is disposed so the next call starts fresh. 0.5–300; default 60.</small></span><input id="onnx-infer-seconds" type="number" min="0.5" max="300" step="0.5" required></label>
+              <label class="setrow"><span><span class="lbl">Idle unload (seconds)</span><small class="dim">Unload the runtime after this idle time to reclaim memory. 0 keeps it resident; default 60.</small></span><input id="onnx-idle-seconds" type="number" min="0" max="3600" step="1" required></label>
+              <label class="setrow"><span><span class="lbl">Sampling seed (blank = random)</span><small class="dim">Fix the seed for reproducible local answers.</small></span><input id="onnx-seed" type="number" step="1" placeholder="random"></label>
+            </div>
+            </details>
+            <div class="row settings-actions">
+              <button class="btn" type="submit">Apply configuration</button>
+              <button class="btn q" id="onnx-restore" type="button">Restore deployment values</button>
+            </div>
           </form>
         </section>
 
@@ -1494,9 +1540,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/vs-studio.js"></script>
 <script src="/ui/custom-control.js"></script>
 <script src="/ui/preferences-view.js"></script>
-<script src="/ui/environment-settings.js"></script>
 <script src="/ui/specific-endpoints.js"></script>
 <script src="/ui/key-pool.js"></script>
+<script src="/ui/onnx-settings.js"></script>
 <script src="/ui/rag-panel.js"></script>
 <script src="/ui/embeddings-page.js"></script>
 <script src="/ui/embeddings-inspect.js"></script>

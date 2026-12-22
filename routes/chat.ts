@@ -7,6 +7,7 @@ import { errText, strictErrors } from "../util.ts";
 import { sanitizeUpstreamError } from "../engine/dispatch.ts";
 import { SSE_HEADERS, honoApp } from "../state.ts";
 import { degradedCompletion } from "./chat-dispatch.ts";
+import { localFallbackCompletion } from "./chat/local-fallback.ts";
 import type { DegradedOpts } from "./chat-dispatch.ts";
 import { idleBuffered, idleMs, keepalive, HEARTBEAT_MS } from "./chat/idle.ts";
 import { prepareChatSetup } from "./chat/setup.ts";
@@ -123,7 +124,18 @@ honoApp.post("/v1/chat/completions", async (c) => {
     if (strictErrors()) {
       return c.json({ error: { message: sanitizeUpstreamError(errText(err), 2000), ...(isProvidersExhausted(err) ? { code: err.code, exhausted: true, provider_attempts: err.attempts, providers_tried: err.providers, deadline_hit: err.deadlineHit } : {}) } }, 502, traceHeaders);
     }
-    return degradedCompletion(c, degradedOpts(err), traceHeaders);
+    // Last resort: when every provider failed, answer locally with the
+    // ONNX fallback model instead of an error wall. setup stashes the
+    // prepared transcript on the request state as soon as it is built, so
+    // we can serve the fallback without re-parsing the consumed body.
+    // (Buffered/stream loops pass their own messages through directly.)
+    const bodyMessages = state.preparedMessages ?? await c.req.raw.clone().json().then((b: unknown) => {
+      const body = b as { messages?: unknown; prompt?: unknown } | null;
+      if (Array.isArray(body?.messages) && body.messages.length) return body.messages;
+      if (typeof body?.prompt === "string" && body.prompt.trim()) return [{ role: "user", content: body.prompt }];
+      return undefined;
+    }).catch(() => undefined);
+    return await localFallbackCompletion(c, degradedOpts(err), traceHeaders, bodyMessages);
   }
 });
 }

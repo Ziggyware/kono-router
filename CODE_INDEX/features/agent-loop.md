@@ -12,36 +12,42 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
 - **Files (7):**
   - `engine/stall/signals.ts` — primary module
   - `engine/stall/turns.ts` — primary module
+  - `toolbox/testing/gate.ts` — primary module
   - `engine/stall/detect.ts` — primary module
   - `routes/dispatch/guard.ts` — primary module
-  - `toolbox/testing/gate.ts` — primary module
   - `routes/dispatch/verdict.ts` — primary module
   - `engine/stall.ts` — primary module
-- **Functions & symbols (69) by file:**
+- **Functions & symbols (76) by file:**
   - `engine/stall/detect.ts`: `detectStall` (L8–139)
   - `engine/stall/turns.ts`: `nextStallTurn` (L52–70), `stallNudge` (L8–36), `maxStallContinuations` (L39–44), `readEnvNumber` (L78–87), `stallSummary` (L73–76)
-  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–241), `declaredToolNames` (L34–43), `declaredToolSchema` (L15–26), `ToolRoundOutcome` (L51–59)
+  - `toolbox/project.ts`: `workspaceSigFor` (L126–128), `visualBlank` (L31–31), `latestReport` (L130–132)
+  - `toolbox/testing/gate.ts`: `buildGate` (L70–284), `stallHash` (L52–56), `parkStalledTasks` (L58–68), `needsReadme` (L42–48), `GATE_TASK_ASKS` (L51–51), `GateVerdict` (L14–14), `GateOptions` (L15–31)
+  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L71–268), `declaredToolNames` (L34–43), `declaredToolSchema` (L15–26), `ToolRoundOutcome` (L51–61)
   - `routes/dispatch/verdict.ts`: `gradeToolCalls` (L27–58), `learnToolVerdict` (L63–74), `toolVerdictLessons` (L82–91), `ToolCallVerdict` (L9–16)
-  - `toolbox/testing/gate.ts`: `buildGate` (L39–222), `GateVerdict` (L13–13), `GateOptions` (L14–30)
   - `engine/stall/signals.ts`: `WORK_VERB_RE` (L109–110), `DELIBERATION_RE` (L119–120), `PROMISE_RE` (L133–134), `ELISION_RE` (L137–138), `previewLine` (L144–147), `braceDelta` (L207–214), `INTENT_RE` (L105–106), `PERMISSION_RE` (L112–113), `BULLET_RE` (L122–122), `PLAN_HEADING_RE` (L124–125), `CLOSED_FENCE_RE` (L128–128), `TERMINAL_RE` (L130–130), `lastCodeBlock` (L155–161), `tailOf` (L216–219), `StallKind` (L40–49), `wantsArtifactRequest` (L150–152), `ARTIFACT_RE` (L141–142), `stripNonCode` (L166–204), `StallOptions` (L51–58), `StallVerdict` (L60–77), `StallState` (L79–82), `StallTurnOptions` (L84–91), `StallTurn` (L93–98)
   - `host/execute/plan.ts`: `executePlan` (L9–560)
-  - `toolbox/project.ts`: `workspaceSigFor` (L125–127), `visualBlank` (L31–31), `latestReport` (L129–131)
+  - `toolbox/util.ts`: `text` (L37–37), `contentId` (L84–86)
   - `engine/sampling.ts`: `artifactOutputTokens` (L95–101)
-  - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–134)
+  - `toolbox/files/store.ts`: `workspaceSig` (L215–218), `readAll` (L112–114), `allManifests` (L207–210)
+  - `toolbox/testing/cases.ts`: `runnerAlive` (L32–35), `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `latestTests` (L131–133)
+  - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–145)
+  - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68)
+  - `toolbox/store.ts`: `store` (L265–279)
   - `tool-plane/registry.ts`: `registerTool` (L87–103), `unregisterTool` (L113–139)
   - `host/ledger.ts`: `Ledger.bump` (L129–131)
-  - `toolbox/files/store.ts`: `readAll` (L112–114), `allManifests` (L207–210), `workspaceSig` (L215–218)
-  - `toolbox/testing/cases.ts`: `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `runnerAlive` (L32–35), `latestTests` (L131–133)
   - `toolbox/testing/modern.ts`: `modernAudit` (L32–362), `modernGateMessage` (L365–375)
   - `toolbox/testing/review.ts`: `fileSections` (L16–46), `sectionReviewMessage` (L51–63)
-  - `toolbox/util.ts`: `text` (L37–37), `contentId` (L84–86)
-  - `tool-plane/guard.ts`: `guardFor` (L68–76), `guardCheck` (L143–165), `repeatedCallError` (L170–172), `unchangedObserverNote` (L176–178), `guardRecord` (L186–230)
+  - `tool-plane/guard.ts`: `guardFor` (L84–92), `guardCheck` (L165–191), `repeatedCallError` (L196–198), `unchangedObserverNote` (L202–207), `guardRecord` (L215–259), `sweepRefusal` (L314–316)
   - `util.ts`: `traceAttrs` (L246–253)
-- **Tests (85):**
+- **Tests (122):**
   - `tests/agent_read_loop_test.ts :: agent read-loop detection counts fresh identical results, not request IDs or alias spelling`
   - `tests/agent_read_loop_test.ts :: intervening work resets the read loop, and threshold is configurable`
   - `tests/build_loop_test.ts :: app_test: a job round-trips through the browser runner and records the outcome`
   - `tests/build_loop_test.ts :: build gate: static → runtime → tests → untested → done`
+  - `tests/call_dedupe_test.ts :: a smoke-test round is refused without running anything; a second one ends the loop`
+  - `tests/call_dedupe_test.ts :: detectToolSweep flags a smoke-test round but not ordinary parallel work`
+  - `tests/call_dedupe_test.ts :: guard replays an identical lookup until something mutates`
+  - `tests/call_dedupe_test.ts :: rounds that execute nothing new end the loop after the idle limit`
   - `tests/chat_builder_test.ts :: builder profile: kono_gate:false is ignored — the build gate still sends broken work back`
   - `tests/chat_checkpoint_test.ts :: checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768`
   - `tests/chat_checkpoint_test.ts :: checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced`
@@ -58,17 +64,39 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/chat_settings_packet_b_test.ts :: packet B: runTracedTool refuses an undeclared call and never escalates it to REPEATED_CALL`
   - `tests/chat_settings_revamp_test.ts :: complete: full mode sends tools:'auto' with derived rounds/gate and no restriction list`
   - `tests/chat_tool_cancellation_test.ts :: tool cancelled between scheduling and run never starts its side effect`
+  - `tests/checkin_packet_g_test.ts :: boot sweep: real resume runs an orphaned job to done from its cursor`
+  - `tests/conn_gate_test.ts :: conn gate: interactive lanes outrank background sync`
   - `tests/execution_protocol_test.ts :: a turn that ends deliberating is a stall with tools forced`
   - `tests/execution_protocol_test.ts :: deliberation nudge names the action and forbids narration`
   - `tests/execution_protocol_test.ts :: finished work and real questions do not stall`
   - `tests/execution_protocol_test.ts :: the verification brief carries what the builders reported`
   - `tests/failing_messages_regression_test.ts :: msg: disabled tools vanished — include_disabled lists them marked (admin)`
+  - `tests/file_tasks_test.ts :: changed file with no open task adds update-references task, deduped`
+  - `tests/file_tasks_test.ts :: terminal file task is replaced on next change; generated paths skipped`
+  - `tests/hang_guards_test.ts :: task gate: asks twice about the same open tasks, then parks them as blocked and lets the run finish`
+  - `tests/hang_guards_test.ts :: task gate: progress resets the question (a changed open set is asked afresh)`
   - `tests/modern_gate_test.ts :: build gate: clean+tasked but dated app is sent back; modern app signs off`
   - `tests/modern_gate_test.ts :: modern audit: a Dec 2026 app passes sign-off`
   - `tests/modern_gate_test.ts :: modern audit: a working-but-dated app fails with named fixes`
   - `tests/modern_gate_test.ts :: modern audit: non-web workspaces are not held to the web checklist`
   - `tests/modern_production_audit_test.ts :: modern gate: placeholders and static innerHTML are not false positives`
   - `tests/modern_production_audit_test.ts :: modern gate: zoom lock, contrast, role=button, unsafe sinks, known tokens block`
+  - `tests/namespace_isolation_test.ts :: namespace isolation: direct cross-namespace KV access through store() is refused`
+  - `tests/onnx_fallback_test.ts :: admin route /v1/admin/onnx: disabled without a secret, gated, then round trip with revision lock`
+  - `tests/rag_admin_inspect_test.ts :: duplicates: exact copies, shared refs, broken shared, raw header`
+  - `tests/rag_admin_query_test.ts :: audit + cleanup removes invalid rows and empty indexes only`
+  - `tests/rag_admin_query_test.ts :: query assortment: facets, groups, similar, invalid, context`
+  - `tests/rag_backfill_pause_test.ts :: backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire`
+  - `tests/rag_backfill_pause_test.ts :: boot sweep: paused/cancelled are held, never resumed; stale running still resumes`
+  - `tests/rag_backfill_test.ts :: rag backfill HTTP: POST starts a job, GET polls it to done`
+  - `tests/rag_backfill_test.ts :: rag reindex: re-embeds every chunk under the current model and reports mismatches fixed`
+  - `tests/rag_code_test.ts :: rag code: workspace docs indexing writes sectioned doc chunks and skips unchanged docs`
+  - `tests/rag_code_test.ts :: rag code: workspace indexing respects the 5000-chunk ceiling before embedding (overflow dropped)`
+  - `tests/rag_code_test.ts :: rag code: workspace indexing writes code chunks, then skips unchanged files on re-index`
+  - `tests/rag_code_test.ts :: rag code: workspace re-index re-embeds ONLY the changed file and removes its stale chunks`
+  - `tests/rag_live_admin_test.ts :: indexWorkspaceLive: manual whole-workspace, incremental second run`
+  - `tests/rag_shared_dedupe_test.ts :: dedupe job: duplicate across indexes -> shared + references`
+  - `tests/rag_shared_dedupe_test.ts :: write path: second index copy auto-shares instead of duplicating`
   - `tests/repeat_observer_cancel_test.ts :: observer tool executes once through executeOwnedToolCalls`
   - `tests/repeat_observer_cancel_test.ts :: observer: pending result re-runs bounded times then replays`
   - `tests/repeat_observer_cancel_test.ts :: observer: settled repeat replays, pacing args ignored, mutation re-arms`
@@ -102,6 +130,12 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/stall_test.ts :: the promise is caught even when the request did not declare artifact intent`
   - `tests/stall_test.ts :: the reported paused plan is a stall`
   - `tests/stall_test.ts :: the second continuation stops forcing tools, and the budget is finite`
+  - `tests/task_dedupe_test.ts :: file task and agent add with same title converge`
+  - `tests/task_dedupe_test.ts :: pre-existing open duplicate without marker is adopted, not duplicated`
+  - `tests/task_display_dedupe_test.ts :: dedupe: concurrent creates with the same title converge on one task`
+  - `tests/task_perf_multitask_test.ts :: perf: cancel cascades through putMany; clear deletes through delMany`
+  - `tests/task_perf_multitask_test.ts :: perf: one board scan per task op (claims and rollups reuse the loaded board)`
+  - `tests/task_perf_multitask_test.ts :: perf: update scans the board once (was 3: op, parent rollup, response rollup)`
   - `tests/tool_execution_unified_test.ts :: INVALID_ARGUMENTS with repairs still carries already_auto_fixed`
   - `tests/tool_execution_unified_test.ts :: rawArgs validates strictly instead of skipping schema validation`
   - `tests/tool_execution_unified_test.ts :: unified guard: one guard state spans the chat entry and the REST entry`
@@ -123,3 +157,8 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/workspace_autofix_server_test.ts :: autofix probe: app_debug nudges the browser runner via app_runner take and waits for its report`
   - `tests/workspace_autofix_server_test.ts :: autofix runner: long-poll refreshes its heartbeat while held so runnerAlive never flaps`
   - `tests/workspace_autofix_server_test.ts :: autofix semantic: TS lib checks run with network disabled (no CDN dependency)`
+  - `tests/workspace_restore_recovery_test.ts :: backup storage failure leaves the workspace untouched`
+  - `tests/workspace_restore_recovery_test.ts :: memory and KV listings return the same relative keys`
+  - `tests/workspace_restore_recovery_test.ts :: partial restore exposes a safety id and a damaged workspace can be recovered`
+  - `tests/workspace_restore_recovery_test.ts :: restore creates a discoverable safety checkpoint and can undo a completed restore`
+  - `tests/workspace_restore_recovery_test.ts :: stale restore confirmation does not create backup or modify files`

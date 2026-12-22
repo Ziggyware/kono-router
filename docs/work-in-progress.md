@@ -238,3 +238,118 @@ The opt-in `durable_workflow_*` journal persists plans and step claims in config
   Strict coerce:false validation remains strict; tool execution uses coercion.
 - No live provider transcript was supplied for this instance; regression coverage
   confirms the reproduced repeated-serialization path, not a deployed diagnosis.
+
+## ONNX local fallback + settings overhaul — 2026-12-22
+
+- New local fallback: when every provider fails, the router answers with a
+  small instruct model running in-process (transformers.js / ONNX Runtime,
+  the same runtime as the local embedder) instead of the all-providers-failed
+  error. Streaming and buffered paths both emit it, marked
+  `kono.local_fallback` with provider `kono-onnx`. Any local failure (model
+  unavailable, download failure, inference timeout, memory governor) degrades
+  to the legacy degraded response. `KONO_ONNX_*` env vars configure it;
+  `KONO_ONNX_ONLY=1` makes ONNX the only chat backend (dispatch short-circuits
+  to zero candidates and the exhaustion machinery carries the turn to the
+  local responder). `KONO_ONNX_PREWARM=1` prewarms at boot (opt-in).
+- New admin screen **Settings → Router → Local fallback model** (`/v1/admin/onnx`,
+  admin-password gated, process-local overrides, revision-checked,
+  all-or-nothing validation, restore = deployment values): enable/disable,
+  **Only use ONNX**, a catalog of 9 ONNX-ready models (SmolLM2 135M→Qwen2.5 3B,
+  Qwen3 0.6B, Llama 3.2 1B, legacy GPT-2), custom repo id, dtype (q8/q4/q4f16/
+  fp16/fp32), max new tokens, temperature/top-p/top-k/repetition penalty,
+  input character budget, first-load/inference/idle-unload budgets, sampling
+  seed. Nothing loads until the first fallback.
+- **Removed the Server environment settings screen** (Settings → Router →
+  Server environment), its `/v1/admin/environment` routes and its browser
+  editor script. The live-read `engine/runtime-settings.ts` stays (tests and
+  the deadline authority use it); deployment `KONO_*` variables are the
+  configuration again.
+- Settings search and the command palette index the new screens and
+  preferences automatically (schema-driven).
+- New **Settings → Agent → Research**: research depth (Standard/Deep) — Deep
+  raises retrieval budgets server-side (web search limit 8→12, fetch_pages
+  default 0→2, page budget 1500→2500 chars; rag_search k 8→12, passage budget
+  6000→9000, only when the model omits them) and injects a research directive
+  (multiple independent sources, inline URLs for web claims, primary-source
+  preference, unverifiable claims labeled). Source-link and source-preference
+  preferences alongside deep mode.
+- New look-and-feel settings (Environment · General): **Corner style**
+  (sharp/standard/round via the base radius tokens), **Surface depth**
+  (flat/standard/deep via the shadow tokens), **Accent glow** (soft accent
+  glow on primary actions), **Film grain** (fixed 5% SVG-noise overlay).
+  New `ui/look-and-feel.css` loads last; additive rules only.
+- Message footers show a "local model" badge on ONNX-fallback turns.
+
+## Streamlining pass — 2026-12-22 (same branch)
+
+User directive: the system was slow, created too many board tasks (six entries
+per queued/decomposed task: one feature + five phase sub-tasks), and output
+errors cascaded into more task creation and retries.
+
+- **Flat tasks by default.** Queued requests create plain `task` entries
+  (acceptance criteria still attached when real, boilerplate filtered out);
+  `kono_request_tasks` now instructs the model to add one plain task per
+  planned item, never `kind:"feature"`, never invented extras. The workspace
+  tool preamble says the same ("one flat task per distinct outcome; feature
+  kind only when explicitly asked"). The explicit `kind:"feature"` path
+  (scope/design/implement/test/complete, evidence gates) is unchanged and
+  remains the right tool for genuinely large asks.
+- **Provisional rows are one row per planned task** — no more six fake rows
+  per request while streaming.
+- **Error-streak breaker (both round paths).** When every executed tool call
+  in a round fails (≥2 failures, 0 successes), the loop pushes a directive
+  instructing the model to take a materially different approach once or answer
+  and state the blocker, and sets `tool_choice:"none"` for the rest of the
+  run — the error can no longer fan out into retries and fresh board tasks.
+  `read_loop_stopped` semantics are untouched.
+- **Suite hygiene:** `deno task test` and `test:checked` now set
+  `KONO_ONNX_ENABLED=0` so degraded-path tests never attempt model downloads
+  (the cause of the wave of network-shaped failures on this branch); ONNX is
+  covered deterministically by tests/onnx_fallback_test.ts with an injected
+  generator.
+- Fixed `look-and-feel.css` link order to honor the pinned `polish.css
+  loads last` contract; fixed the queued-request prompt wording so the static
+  "Do not create duplicate tasks" contract holds.
+- **Per-turn RAG preflight is bounded** (k 12→8, budget 16k→8k chars; hit
+  slice 12→8) since the block rides every tool round of the turn — it used
+  to re-serialize up to 16k chars of context per round.
+- **Pre-existing latent crash fixed:** `toolbox/rag-ingest.ts` created its
+  module-level shared ingester eagerly, reading `MAX_CHUNKS` during circular
+  module evaluation (temporal dead zone). The shared ingester is now created
+  lazily on first use; the three rag fusion/admin-query/shared-dedupe test
+  files that died with `ReferenceError: Cannot access 'MAX_CHUNKS'` now run
+  and pass (20/20). Reproduced at base in isolation before the fix.
+- **CSS contract decided:** `lavish.css` / `chat-linear.css` stay in-tree as
+  alternate single-surface themes (chat_view_reveal_test consumes them) but
+  are NOT linked at runtime; index.html loads `look-and-feel.css` before
+  `polish.css`, and polish.css remains the final stylesheet (pinned by
+  view_polish_test). lavish_ui_test.ts was updated to pin the shipped
+  contract instead of the superseded Dec-13 "lavish/chat-linear last" one.
+  view_polish_test's "thick edges" failure reproduces identically at base
+  (dashboard/task-board raw CSS; polish.css caps at runtime) — left as-is.
+- **Local fallback hardening:** the catch path in routes/chat.ts reuses the
+  prepared transcript stashed on the request state by setup (no re-parse of
+  the consumed request body; the body re-parse remains as a fallback), and
+  the buffered/SSE degraded branches skip ONNX generation when the client
+  already disconnected instead of spending inference nobody will read.
+- **Verification (final):** `deno task check` exit 0; `deno task index` +
+  `index:check` fresh (fingerprint 26223891c1e82cd2); `deno lint` clean on
+  touched files (dropped one pre-existing unused import); `deno fmt` not
+  enforced in this repo (base files equally unformatted) — left untouched.
+  Full sharded suite vs the detached base worktree (0d90d90), identical
+  commands and env (KONO_ONNX_ENABLED=0, 129–132 files per shard):
+  zero failing test at current that also passes at base, and three
+  base-failures now pass (upstream_403 UI escape-paint assert,
+  lavish_ui_test contract, bandwidth cache test). Shard 1: 804 passed /
+  43 failed at current vs 802/44 at base. Shard 0: 796 passed / 43 failed
+  vs 794/45 at base (base aborted early on the rag TDZ crash; its remaining
+  failures match). All remaining failures reproduce at base: provider-registry
+  count >=100 contract (environment: 55 configured, expected by dispatch /
+  health / exhaustive-sweep tests), workspace_autofix server contracts,
+  packet-C ceiling (chat-complete.js 36,896 B > 24,000 B, base 37,200 B),
+  settings-nav "Source boosting" contract (absent at base too), JSDOM/UI
+  contracts, timeout defaults, etc.
+- Multi-round tool runs: an all-failed tool round (≥2 calls, 0 successes)
+  now sets tool_choice "none" with a do-not-retry/do-not-spawn directive —
+  verified by the breaker tests; read-loop tests remain pre-existing-fail
+  at base and current identically.

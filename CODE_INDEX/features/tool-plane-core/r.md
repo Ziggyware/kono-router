@@ -17,7 +17,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `routes/chat/runs.ts`: `registerChatRuns` (L244–562), `POST /v1/chat/runs/:id/resume` (L291–515)
   - `routes/rag-admin.ts`: `registerRagAdminRoutes` (L34–207), `POST /v1/rag/admin/cleanup` (L70–77), `POST /v1/rag/admin/dedupe` (L100–107), `POST /v1/rag/admin/index-workspace` (L169–176), `POST /v1/rag/admin/index-file` (L178–206)
   - `routes/agent-run/route.ts`: `POST /v1/agent/run` (L120–262), `registerAgentRun` (L119–263)
-  - `toolbox/rag-ingest.ts`: `ingestToolCall` (L554–557), `createRagIngester` (L139–513)
+  - `toolbox/rag-ingest.ts`: `ingestToolCall` (L565–568), `createRagIngester` (L139–513)
   - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L86–88)
   - `toolbox/rag-backfill-control.ts`: `clearBackfillControl` (L83–85)
   - `toolbox/rag-backfill-jobs.ts`: `getBackfillJob` (L112–122)

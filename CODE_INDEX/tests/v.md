@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/view_layout_test.ts` | 10812 | 150 | 3 | — | View geometry, drawer/modal semantics, and header brand navigation contracts. Regression coverage for views/drawers that shrank into centered boxes (UA <dialog> centering + global `dialog { width: min(540px, ...) }` leaking into class-toggled `.sheet` drawers) and for the header |
-| `tests/view_polish_test.ts` | 39735 | 600 | 2 | — | View polish layer: layout/alignment/chevrons/chat-time regressions. |
+| `tests/view_polish_test.ts` | 39910 | 602 | 2 | — | View polish layer: layout/alignment/chevrons/chat-time regressions. |
 | `tests/view_state_test.ts` | 11991 | 238 | 4 | — | [ui] View-state preservation: slider values + cursor survive a view // update (innerHTML replacement), intentional changes are not fought. // deno-lint-ignore-file no-explicit-any |
 | `tests/visual_csp_password_test.ts` | 6251 | 71 | 3 | — | Blank-output verification + CSP on-load exceptions + password username. |
 | `tests/viz_contract_test.ts` | 8469 | 145 | 3 | — | Research visualization contracts: numerical kernels (OkLCh + stats), exact ASCK hedge-trigger mirror, flamegraph self-time / critical-path math, and classic-script / DOM wiring for Learning, Lanes, Traces and Speciation. |
@@ -33,7 +33,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 | `test: high-use settings and controls expose meaningful accessible names and state` | effect | 121–134 | 1012 | `Deno.test("high-use settings and controls expose meaningful accessible names and state", () => { for (const [id, name] of [ ["set-reduced", "Reduce motion"], ["cmodel", "Model for…` | — | assert | uses: ?html |
 | `test: saving status clears quickly only when durability is known and warnings stay dismissible` | effect (async) | 136–149 | 1460 | `Deno.test("saving status clears quickly only when durability is known and warnings stay dismissible", async () => { const boot = await Deno.readTextFile(new URL("../ui/boot.js", i…` | — | assert | uses: ?meta |
 
-### `tests/view_polish_test.ts` (38.8 KB, 600 lines)
+### `tests/view_polish_test.ts` (39.0 KB, 602 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -48,31 +48,31 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 | `test: options panel: nav column beside content, no sticky overlay/clipping` | effect (async) | 69–79 | 1254 | `Deno.test("options panel: nav column beside content, no sticky overlay/clipping", async () => { const css = await read("ui/polish.css"); assert(/\.side \.sheet-b \{[^}]*grid-templ…` | — | assert, read | — |
 | `test: chat code blocks use editor theme; newest events always at bottom` | effect (async) | 81–102 | 1711 | `Deno.test("chat code blocks use editor theme; newest events always at bottom", async () => { const polish = await Deno.readTextFile("ui/polish.css"); assert(polish.includes("#thre…` | `workspace-vfs`, `workspace-studio` | assert, kit | — |
 | `test: no bounding box where text/controls touch the edge` | effect (async) | 104–123 | 1627 | `Deno.test("no bounding box where text/controls touch the edge", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("No bounding box where"))…` | — | assert, read | — |
-| `test: no vertical markers over editor line numbers` | effect (async) | 125–140 | 1287 | `Deno.test("no vertical markers over editor line numbers", async () => { const editor = await read("ui/editor.css"); const dash = await read("ui/dashboard.css"); // Adornment layer…` | — | assert, read | — |
-| `test: parameters/stdout/stderr: no bounding box touching text` | effect (async) | 142–148 | 430 | `Deno.test("parameters/stdout/stderr: no bounding box touching text", async () => { const css = await read("ui/polish.css"); for (const kind of ["command", "stdout", "error", "stdw…` | — | assert, read | — |
-| `test: expand word centered above arrow; count/time gap; thinking insets` | effect (async) | 150–161 | 1096 | `Deno.test("expand word centered above arrow; count/time gap; thinking insets", async () => { const css = await read("ui/polish.css"); const js = await read("ui/chat-render.js"); a…` | — | assert, read | — |
-| `test: thinking words carry no background (blanket [class] leak)` | effect (async) | 163–167 | 347 | `Deno.test("thinking words carry no background (blanket [class] leak)", async () => { const css = await read("ui/polish.css"); assert(/#thread details\.rs \.rb span,[\s\S]*?backgro…` | — | assert, read | — |
-| `test: retry red; ch unit muted; thinking time at end` | effect (async) | 169–181 | 955 | `Deno.test("retry red; ch unit muted; thinking time at end", async () => { const css = await read("ui/polish.css"); const js = await read("ui/chat-render.js"); assert(js.includes('…` | — | assert, read | — |
-| `test: timeline indent consistent, max 4px per level` | effect (async) | 183–203 | 1066 | `Deno.test("timeline indent consistent, max 4px per level", async () => { const css = await read("ui/polish.css"); // Body adds no inset and no guide rail: nested panels run flush …` | — | assert, read | — |
-| `test: file tree rows compact, folder/files no vertical gap` | effect (async) | 205–210 | 436 | `Deno.test("file tree rows compact, folder/files no vertical gap", async () => { const css = await Deno.readTextFile("ui/polish.css"); assert(/#wsp-tree \.tr \{[^}]*height:16px !im…` | — | assert | — |
-| `test: no border/outline/shadow-ring over 1px in loaded styles` | effect (async) | 212–262 | 2240 | `Deno.test("no border/outline/shadow-ring over 1px in loaded styles", async () => { const html = await read("index.html"); const links = [...html.matchAll(/href="\/ui\/([\w-]+)\.cs…` | — | assert, read | — |
-| `test: editor background clipped to editor viewport` | effect (async) | 264–283 | 691 | `Deno.test("editor background clipped to editor viewport", async () => { const css = await read("ui/editor.css"); assert( /#wsp-ed \{\s*position:relative; overflow:hidden;/.test(cs…` | — | assert, read | — |
-| `test: thought lines exact padding` | effect (async) | 285–291 | 241 | `Deno.test("thought lines exact padding", async () => { const polish = await read("ui/polish.css"); assert( /#thread \.tl-thought-line \{ padding: 0px 2px 2px 4px; \}/.test(polish)…` | — | assert, read | — |
-| `test: trace/retry right aligned in message footer` | effect (async) | 293–305 | 548 | `Deno.test("trace/retry right aligned in message footer", async () => { const polish = await read("ui/polish.css"); const render = await read("ui/chat-render.js"); assert(render.in…` | — | assert, read | — |
-| `test: user meta below text rectangle, copy far right, no dot between footer buttons` | effect (async) | 307–322 | 929 | `Deno.test("user meta below text rectangle, copy far right, no dot between footer buttons", async () => { const polish = await read("ui/polish.css"); const render = await read("ui/…` | — | assert, read | — |
-| `test: chat-screen border audit: borderless, flush, background separation` | effect (async) | 324–356 | 1863 | `Deno.test("chat-screen border audit: borderless, flush, background separation", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Chat-scr…` | — | assert, read | — |
-| `test: top bars: max 4px above/below text and icons` | effect (async) | 358–373 | 774 | `Deno.test("top bars: max 4px above/below text and icons", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Top bars: at most 4px")); asse…` | — | assert, read | — |
-| `test: files view tightened horizontally` | effect (async) | 375–389 | 1063 | `Deno.test("files view tightened horizontally", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Files view tightened")); assert(tail.leng…` | — | assert, read | — |
-| `test: header right cluster: no clipped health dot, conn label visible` | effect (async) | 391–425 | 2664 | `Deno.test("header right cluster: no clipped health dot, conn label visible", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Header righ…` | — | assert, read | — |
-| `test: screenshot annotations: topbar, icons, devices, root, drag-drop, rules` | effect (async) | 427–466 | 3524 | `Deno.test("screenshot annotations: topbar, icons, devices, root, drag-drop, rules", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Scre…` | — | assert, read | — |
-| `test: files view rows: icon/name alignment, size+ellipsis right` | effect (async) | 468–482 | 1395 | `Deno.test("files view rows: icon/name alignment, size+ellipsis right", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Files view row al…` | — | assert, read | — |
-| `test: tools & helpers: one background system, one alignment grid` | effect (async) | 484–505 | 2083 | `Deno.test("tools & helpers: one background system, one alignment grid", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Tools & helpers …` | — | assert, read | — |
-| `test: drag shield invisible; editor focus keeps colors; occurrences not pair markers` | effect (async) | 507–518 | 1077 | `Deno.test("drag shield invisible; editor focus keeps colors; occurrences not pair markers", async () => { const polish = await Deno.readTextFile(new URL("../ui/polish.css", import…` | — | assert | uses: ?meta |
-| `test: code|output splitter with grabber between panes` | effect (async) | 520–538 | 1627 | `Deno.test("code\|output splitter with grabber between panes", async () => { const html = await read("index.html"); const ed = html.indexOf('id="wsp-ed"'), sp = html.indexOf('id="ws…` | — | assert, read | — |
-| `test: editor command bar div capped at control size` | effect (async) | 540–545 | 509 | `Deno.test("editor command bar div capped at control size", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.lastIndexOf("Editor command bar")); as…` | — | assert, read | — |
-| `test: file-row label backgrounds transparent, row bg shows through` | effect (async) | 547–569 | 2418 | `Deno.test("file-row label backgrounds transparent, row bg shows through", async () => { const css = await read("ui/cli.css"); assert( css.includes("#wsp-tree .tr *, #wsp-tabs butt…` | — | assert, read | — |
-| `test: chat expand/collapse areas are divs that wrap, never buttons` | effect (async) | 571–592 | 1843 | `Deno.test("chat expand/collapse areas are divs that wrap, never buttons", async () => { // <button> text does not split across lines, so a long label forced // the area (and the c…` | — | assert, read | — |
-| `test: flushConv throttle state is declared before use` | effect (async) | 594–599 | 340 | `Deno.test("flushConv throttle state is declared before use", async () => { const js = await read("ui/chat-persistence.js"); const decl = js.indexOf("let convFlushAt = 0;"); const …` | — | assert, read | — |
+| `test: no vertical markers over editor line numbers` | effect (async) | 125–142 | 1480 | `Deno.test("no vertical markers over editor line numbers", async () => { const editor = await read("ui/editor.css"); const dash = await read("ui/dashboard.css"); // Adornment layer…` | — | assert, read | — |
+| `test: parameters/stdout/stderr: no bounding box touching text` | effect (async) | 144–150 | 430 | `Deno.test("parameters/stdout/stderr: no bounding box touching text", async () => { const css = await read("ui/polish.css"); for (const kind of ["command", "stdout", "error", "stdw…` | — | assert, read | — |
+| `test: expand edge under the text; count/time gap; thinking insets` | effect (async) | 152–163 | 1096 | `Deno.test("expand edge under the text; count/time gap; thinking insets", async () => { const css = await read("ui/polish.css"); const js = await read("ui/chat-render.js"); assert(…` | — | assert, read | — |
+| `test: thinking words carry no background (blanket [class] leak)` | effect (async) | 165–169 | 347 | `Deno.test("thinking words carry no background (blanket [class] leak)", async () => { const css = await read("ui/polish.css"); assert(/#thread details\.rs \.rb span,[\s\S]*?backgro…` | — | assert, read | — |
+| `test: retry red; ch unit muted; thinking time at end` | effect (async) | 171–183 | 955 | `Deno.test("retry red; ch unit muted; thinking time at end", async () => { const css = await read("ui/polish.css"); const js = await read("ui/chat-render.js"); assert(js.includes('…` | — | assert, read | — |
+| `test: timeline indent consistent, max 4px per level` | effect (async) | 185–205 | 1066 | `Deno.test("timeline indent consistent, max 4px per level", async () => { const css = await read("ui/polish.css"); // Body adds no inset and no guide rail: nested panels run flush …` | — | assert, read | — |
+| `test: file tree rows compact, folder/files no vertical gap` | effect (async) | 207–212 | 436 | `Deno.test("file tree rows compact, folder/files no vertical gap", async () => { const css = await Deno.readTextFile("ui/polish.css"); assert(/#wsp-tree \.tr \{[^}]*height:16px !im…` | — | assert | — |
+| `test: no border/outline/shadow-ring over 1px in loaded styles` | effect (async) | 214–264 | 2240 | `Deno.test("no border/outline/shadow-ring over 1px in loaded styles", async () => { const html = await read("index.html"); const links = [...html.matchAll(/href="\/ui\/([\w-]+)\.cs…` | — | assert, read | — |
+| `test: editor background clipped to editor viewport` | effect (async) | 266–285 | 691 | `Deno.test("editor background clipped to editor viewport", async () => { const css = await read("ui/editor.css"); assert( /#wsp-ed \{\s*position:relative; overflow:hidden;/.test(cs…` | — | assert, read | — |
+| `test: thought lines exact padding` | effect (async) | 287–293 | 241 | `Deno.test("thought lines exact padding", async () => { const polish = await read("ui/polish.css"); assert( /#thread \.tl-thought-line \{ padding: 0px 2px 2px 4px; \}/.test(polish)…` | — | assert, read | — |
+| `test: trace/retry right aligned in message footer` | effect (async) | 295–307 | 548 | `Deno.test("trace/retry right aligned in message footer", async () => { const polish = await read("ui/polish.css"); const render = await read("ui/chat-render.js"); assert(render.in…` | — | assert, read | — |
+| `test: user meta below text rectangle, copy far right, no dot between footer buttons` | effect (async) | 309–324 | 929 | `Deno.test("user meta below text rectangle, copy far right, no dot between footer buttons", async () => { const polish = await read("ui/polish.css"); const render = await read("ui/…` | — | assert, read | — |
+| `test: chat-screen border audit: borderless, flush, background separation` | effect (async) | 326–358 | 1863 | `Deno.test("chat-screen border audit: borderless, flush, background separation", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Chat-scr…` | — | assert, read | — |
+| `test: top bars: max 4px above/below text and icons` | effect (async) | 360–375 | 774 | `Deno.test("top bars: max 4px above/below text and icons", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Top bars: at most 4px")); asse…` | — | assert, read | — |
+| `test: files view tightened horizontally` | effect (async) | 377–391 | 1063 | `Deno.test("files view tightened horizontally", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Files view tightened")); assert(tail.leng…` | — | assert, read | — |
+| `test: header right cluster: no clipped health dot, conn label visible` | effect (async) | 393–427 | 2664 | `Deno.test("header right cluster: no clipped health dot, conn label visible", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Header righ…` | — | assert, read | — |
+| `test: screenshot annotations: topbar, icons, devices, root, drag-drop, rules` | effect (async) | 429–468 | 3506 | `Deno.test("screenshot annotations: topbar, icons, devices, root, drag-drop, rules", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Scre…` | — | assert, read | — |
+| `test: files view rows: icon/name alignment, size+ellipsis right` | effect (async) | 470–484 | 1395 | `Deno.test("files view rows: icon/name alignment, size+ellipsis right", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Files view row al…` | — | assert, read | — |
+| `test: tools & helpers: one background system, one alignment grid` | effect (async) | 486–507 | 2083 | `Deno.test("tools & helpers: one background system, one alignment grid", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.indexOf("Tools & helpers …` | — | assert, read | — |
+| `test: drag shield invisible; editor focus keeps colors; occurrences not pair markers` | effect (async) | 509–520 | 1077 | `Deno.test("drag shield invisible; editor focus keeps colors; occurrences not pair markers", async () => { const polish = await Deno.readTextFile(new URL("../ui/polish.css", import…` | — | assert | uses: ?meta |
+| `test: code|output splitter with grabber between panes` | effect (async) | 522–540 | 1627 | `Deno.test("code\|output splitter with grabber between panes", async () => { const html = await read("index.html"); const ed = html.indexOf('id="wsp-ed"'), sp = html.indexOf('id="ws…` | — | assert, read | — |
+| `test: editor command bar div capped at control size` | effect (async) | 542–547 | 509 | `Deno.test("editor command bar div capped at control size", async () => { const css = await read("ui/polish.css"); const tail = css.slice(css.lastIndexOf("Editor command bar")); as…` | — | assert, read | — |
+| `test: file-row label backgrounds transparent, row bg shows through` | effect (async) | 549–571 | 2418 | `Deno.test("file-row label backgrounds transparent, row bg shows through", async () => { const css = await read("ui/cli.css"); assert( css.includes("#wsp-tree .tr *, #wsp-tabs butt…` | — | assert, read | — |
+| `test: chat expand/collapse areas are divs that wrap, never buttons` | effect (async) | 573–594 | 1843 | `Deno.test("chat expand/collapse areas are divs that wrap, never buttons", async () => { // <button> text does not split across lines, so a long label forced // the area (and the c…` | — | assert, read | — |
+| `test: flushConv throttle state is declared before use` | effect (async) | 596–601 | 340 | `Deno.test("flushConv throttle state is declared before use", async () => { const js = await read("ui/chat-persistence.js"); const decl = js.indexOf("let convFlushAt = 0;"); const …` | — | assert, read | — |
 
 ### `tests/view_state_test.ts` (11.7 KB, 238 lines)
 
@@ -152,30 +152,30 @@ Covers: `workspace-vfs`, `workspace-studio`
 - L81 `chat code blocks use editor theme; newest events always at bottom` → `workspace-vfs`, `workspace-studio`
 - L104 `no bounding box where text/controls touch the edge` → —
 - L125 `no vertical markers over editor line numbers` → —
-- L142 `parameters/stdout/stderr: no bounding box touching text` → —
-- L150 `expand word centered above arrow; count/time gap; thinking insets` → —
-- L163 `thinking words carry no background (blanket [class] leak)` → —
-- L169 `retry red; ch unit muted; thinking time at end` → —
-- L183 `timeline indent consistent, max 4px per level` → —
-- L205 `file tree rows compact, folder/files no vertical gap` → —
-- L212 `no border/outline/shadow-ring over 1px in loaded styles` → —
-- L264 `editor background clipped to editor viewport` → —
-- L285 `thought lines exact padding` → —
-- L293 `trace/retry right aligned in message footer` → —
-- L307 `user meta below text rectangle, copy far right, no dot between footer buttons` → —
-- L324 `chat-screen border audit: borderless, flush, background separation` → —
-- L358 `top bars: max 4px above/below text and icons` → —
-- L375 `files view tightened horizontally` → —
-- L391 `header right cluster: no clipped health dot, conn label visible` → —
-- L427 `screenshot annotations: topbar, icons, devices, root, drag-drop, rules` → —
-- L468 `files view rows: icon/name alignment, size+ellipsis right` → —
-- L484 `tools & helpers: one background system, one alignment grid` → —
-- L507 `drag shield invisible; editor focus keeps colors; occurrences not pair markers` → —
-- L520 `code|output splitter with grabber between panes` → —
-- L540 `editor command bar div capped at control size` → —
-- L547 `file-row label backgrounds transparent, row bg shows through` → —
-- L571 `chat expand/collapse areas are divs that wrap, never buttons` → —
-- L594 `flushConv throttle state is declared before use` → —
+- L144 `parameters/stdout/stderr: no bounding box touching text` → —
+- L152 `expand edge under the text; count/time gap; thinking insets` → —
+- L165 `thinking words carry no background (blanket [class] leak)` → —
+- L171 `retry red; ch unit muted; thinking time at end` → —
+- L185 `timeline indent consistent, max 4px per level` → —
+- L207 `file tree rows compact, folder/files no vertical gap` → —
+- L214 `no border/outline/shadow-ring over 1px in loaded styles` → —
+- L266 `editor background clipped to editor viewport` → —
+- L287 `thought lines exact padding` → —
+- L295 `trace/retry right aligned in message footer` → —
+- L309 `user meta below text rectangle, copy far right, no dot between footer buttons` → —
+- L326 `chat-screen border audit: borderless, flush, background separation` → —
+- L360 `top bars: max 4px above/below text and icons` → —
+- L377 `files view tightened horizontally` → —
+- L393 `header right cluster: no clipped health dot, conn label visible` → —
+- L429 `screenshot annotations: topbar, icons, devices, root, drag-drop, rules` → —
+- L470 `files view rows: icon/name alignment, size+ellipsis right` → —
+- L486 `tools & helpers: one background system, one alignment grid` → —
+- L509 `drag shield invisible; editor focus keeps colors; occurrences not pair markers` → —
+- L522 `code|output splitter with grabber between panes` → —
+- L542 `editor command bar div capped at control size` → —
+- L549 `file-row label backgrounds transparent, row bg shows through` → —
+- L573 `chat expand/collapse areas are divs that wrap, never buttons` → —
+- L596 `flushConv throttle state is declared before use` → —
 
 ### `tests/visual_csp_password_test.ts` (4 tests)
 

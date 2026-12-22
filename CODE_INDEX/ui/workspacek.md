@@ -8,84 +8,24 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#115 ui/workspace-kit.js` | 13771 | 295 | 21 | `workspace-vfs`, `workspace-studio` | // WORKSPACE STUDIO KIT // Immersive mobile shell (auto-open on programming intent, bottom dock, // gestures, hardware back), live file helpers, touch code editor tools, // reply-code harvesting, console REPL, element inspector, and a searchable // toolkit of verification, AI, sn Provides globals: `WSP_ASK_CODE, WSP_BUILD_VERBS, WSP_CODE_PATH, WSP_DEV_NOUNS, WSP_INLINE_CODE, WSP_LANGS, WSP_NON_TECH, WSP_STACK`… |
-| `#116 ui/workspace-kit-status.js` | 16429 | 357 | 16 | `workspace-studio` | — Provides globals: `FILE_TEMPLATES, STARTER_HTML, badge, kitCreateTemplate, kitEditorEmptyHTML, kitEmptyPreviewHTML, kitFileIcon, kitFileKind`… |
-| `#117 ui/workspace-kit-harvest.js` | 12591 | 241 | 10 | `workspace-studio` | // Shared, side-effect-free reply file parsing and path rules. Provides globals: `WspReplyCode, fileSheet, kitFileMenu, kitHarvestReply, kitLastAssistantText, kitReplyCodeCount, kitSheetPrompt, wspHarvestBlocks` |
-| `#119 ui/workspace-kit-editor.js` | 22646 | 488 | 20 | `workspace-studio` | — Provides globals: `SYM_KEYS, SYM_LABELS, SYM_TITLES, edReplace, jsonHasDuplicateKeys, kitAskAboutFile, kitAutoIndentEdit, kitCommentToken`… |
-| `#121 ui/workspace-kit-editor-find.js` | 14979 | 224 | 1 | — | Unified find / replace / find-in-files surface. Scope toggles between the // current editor buffer and the whole workspace; results share one panel. Provides globals: `kitFindUI` |
-| `#122 ui/workspace-kit-recipes.js` | 14548 | 110 | 4 | `workspace-studio`, `workspace-vfs` | — Provides globals: `AI_RECIPES, SNIPPETS, kitOnFrameMessage, kitReplRun, kitSetInspect, replAppend` |
-| `#123 ui/workspace-kit-tools.js` | 21541 | 272 | 14 | `workspace-studio` | — Provides globals: `KIT_CATS, QUICK_TOOLS, diagRows, kitAction, kitEnsureTools, kitGrep, kitOpen, kitOut`… |
-| `#124 ui/workspace-kit-wiring.js` | 12487 | 245 | 3 | `workspace-studio` | // All workspace-kit-*.js slices have now evaluated: publish the cross-slice hooks // before attaching listeners or allowing kitBoot() to run. Provides globals: `SWIPE_PANELS, holdFired, holdTimer, kitCliRun, kitSymAction, swipe, swipeTargetOk` |
+| `#124 ui/workspace-kit-harvest.js` | 12591 | 241 | 10 | `workspace-studio` | // Shared, side-effect-free reply file parsing and path rules. Provides globals: `WspReplyCode, fileSheet, kitFileMenu, kitHarvestReply, kitLastAssistantText, kitReplyCodeCount, kitSheetPrompt, wspHarvestBlocks` |
+| `#126 ui/workspace-kit-editor.js` | 22646 | 488 | 20 | `workspace-studio` | — Provides globals: `SYM_KEYS, SYM_LABELS, SYM_TITLES, edReplace, jsonHasDuplicateKeys, kitAskAboutFile, kitAutoIndentEdit, kitCommentToken`… |
+| `#128 ui/workspace-kit-editor-find.js` | 14979 | 224 | 1 | — | Unified find / replace / find-in-files surface. Scope toggles between the // current editor buffer and the whole workspace; results share one panel. Provides globals: `kitFindUI` |
+| `#122 ui/workspace-kit.js` | 13771 | 295 | 21 | `workspace-vfs`, `workspace-studio` | // WORKSPACE STUDIO KIT // Immersive mobile shell (auto-open on programming intent, bottom dock, // gestures, hardware back), live file helpers, touch code editor tools, // reply-code harvesting, console REPL, element inspector, and a searchable // toolkit of verification, AI, sn Provides globals: `WSP_ASK_CODE, WSP_BUILD_VERBS, WSP_CODE_PATH, WSP_DEV_NOUNS, WSP_INLINE_CODE, WSP_LANGS, WSP_NON_TECH, WSP_STACK`… |
+| `#123 ui/workspace-kit-status.js` | 16021 | 354 | 16 | `workspace-studio` | — Provides globals: `FILE_TEMPLATES, STARTER_HTML, badge, kitCreateTemplate, kitEditorEmptyHTML, kitEmptyPreviewHTML, kitFileIcon, kitFileKind`… |
+| `#129 ui/workspace-kit-recipes.js` | 14548 | 110 | 4 | `workspace-studio`, `workspace-vfs` | — Provides globals: `AI_RECIPES, SNIPPETS, kitOnFrameMessage, kitReplRun, kitSetInspect, replAppend` |
+| `#130 ui/workspace-kit-tools.js` | 21541 | 272 | 14 | `workspace-studio` | — Provides globals: `KIT_CATS, QUICK_TOOLS, diagRows, kitAction, kitEnsureTools, kitGrep, kitOpen, kitOut`… |
+| `#131 ui/workspace-kit-wiring.js` | 12346 | 240 | 3 | `workspace-studio` | // All workspace-kit-*.js slices have now evaluated: publish the cross-slice hooks // before attaching listeners or allowing kitBoot() to run. Provides globals: `SWIPE_PANELS, holdFired, holdTimer, kitCliRun, kitSymAction, swipe, swipeTargetOk` |
 
 ## Symbols
-
-### `ui/workspace-kit.js` (13.4 KB, 295 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `wspKit` | const | 11–25 | 356 | `wspKit = globalThis.wspKit = { intent: wspProgrammingIntent, tab: kitTab, boot: kitBoot, minimize:…` | `workspace-studio`, `workspace-vfs`, `chat-completions` | — | ← kitAction (ui/workspace-kit-tools.js), kitGrep (ui/workspace-kit-tools.js) |
-| `WSP_TABS` | const | 27–27 | 67 | `WSP_TABS = ["chat", "files", "code", "preview", "console", "tools"]` | `workspace-vfs`, `workspace-studio` | — | ← kitTab |
-| `kit` | const | 28–48 | 391 | `kit = { dismissedEpoch: -1, userSwitched: false, lastTool: "", toolLog: [], ready: false, openi…` | `workspace-vfs`, `workspace-studio` | — | ← test: chat code blocks use editor theme; newest events always at bottom (tests/view_polish_test.ts) |
-| `liveWsFiles` | arrow | 50–50 | 76 | `liveWsFiles = ()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wsFiles | ← kitEditorEmptyHTML (ui/workspace-kit-status.js), kitSync (ui/workspace-kit-status.js), renderKit (ui/workspace-kit-tools.js), kitBestEditableFile +2 · uses: f, wsFiles |
-| `haptic` | arrow | 51–51 | 85 | `haptic = (ms = 8)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← kitFileMenu (ui/workspace-kit-harvest.js), kitSymAction (ui/workspace-kit-wiring.js), kitOnTurnDone, kitTab |
-| `wsIcon` | arrow | 52–52 | 96 | `wsIcon = (id, cls = "")` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← kitFindUI (ui/workspace-kit-editor-find.js), kitFileMenu (ui/workspace-kit-harvest.js), kitOnFrameMessage (ui/workspace-kit-recipes.js), kitEditorEmptyHTML (ui/workspace-kit-status.js) +9 |
-| `WSP_CODE_PATH` | const | 55–55 | 199 | `WSP_CODE_PATH = /(?:^\|[\s`"'(])(?:[\w@.-]+\/)*[\w.-]+\.(?:html?\|css\|m?js\|cjs\|jsx\|tsx?\|mts\|py\|rs\|go\|java\|k…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
-| `WSP_STACK` | const | 56–56 | 150 | `WSP_STACK = /\b(?:TypeError\|ReferenceError\|SyntaxError\|RangeError\|Traceback \(most recent call last\)…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
-| `WSP_LANGS` | const | 57–57 | 506 | `WSP_LANGS = /\b(?:javascript\|typescript\|python\|react\.?js?\|preact\|vue\.?js?\|svelte\|solid\.?js?\|angula…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
-| `WSP_DEV_NOUNS` | const | 58–58 | 734 | `WSP_DEV_NOUNS = /\b(?:web\s?app\|app\|website\|web\s?page\|landing\s?page\|dashboards?\|components?\|functions?\|…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
-| `WSP_BUILD_VERBS` | const | 59–59 | 250 | `WSP_BUILD_VERBS = /\b(?:build\|create\|implement\|code\|program\|scaffold\|generate\|develop\|write\|make\|debug\|fix\|…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
-| `WSP_ASK_CODE` | const | 60–60 | 178 | `WSP_ASK_CODE = /\b(?:explain\|walk\s?through\|review\|debug\|trace\|document\|comment\|convert\|translate\|center…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
-| `WSP_INLINE_CODE` | const | 61–61 | 290 | `WSP_INLINE_CODE = /```\|=>\|\b(?:const\|let\|var\|function\|def\|class\|import\|export\|print)\b(?:\s*\(\|\s+[\w'"[{*]…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
-| `WSP_NON_TECH` | const | 62–62 | 282 | `WSP_NON_TECH = /\b(?:write\|compose\|draft\|tell)\s+(?:an?\s+\|me\s+\|my\s+\|the\s+)*(?:poem\|poetry\|short\s+st…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
-| `wspProgrammingIntent` | function | 64–78 | 809 | `wspProgrammingIntent(text)` | `workspace-studio`, `workspace-vfs` | WSP_ASK_CODE, WSP_BUILD_VERBS, WSP_CODE_PATH, WSP_DEV_NOUNS, WSP_INLINE_CODE, WSP_LANGS +2 | ← test: studio intent: programming requests auto-open, prose requests do not (tests/workspace_studio_test.ts), kitMaybeRestoreMobile, kitOnSend |
-| `kitAutoOpen` | function | 81–87 | 413 | `kitAutoOpen(reason, tabName = "files")` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | openWorkspace, kitTab, wspIsMobile | ← kitMaybeRestoreMobile, kitOnGate, kitOnSend, kitOnToolActivity · uses: chatGeneration, current, ?kitSync, openWorkspace, wsp, wspIsMobile |
-| `kitOnSend` | function | 89–103 | 645 | `kitOnSend(text, isBuilder = false, opts = {})` | `workspace-studio`, `workspace-vfs`, `chat-completions` | store, kitAutoOpen, wspProgrammingIntent, wspIsMobile | uses: ?kitSync, store, wsp, wspIsMobile |
-| `kitOnBusy` | function | 105–105 | 130 | `kitOnBusy()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | globalThis.konoTiming | uses: chatCtl, ?kitSync |
-| `kitOnToolActivity` | function | 107–121 | 555 | `kitOnToolActivity(tools, touched)` | `workspace-studio`, `workspace-vfs` | wspRenderTree, kitAutoOpen, liveWsFiles | uses: ?kitSync, ?t, wsp, wspRenderTree |
-| `kitOnGate` | function | 123–127 | 132 | `kitOnGate(g)` | `workspace-studio`, `workspace-vfs` | kitAutoOpen | uses: ?kitSync |
-| `kitOnTurnDone` | function | 129–143 | 501 | `kitOnTurnDone(k, _m, probePromise)` | `workspace-studio`, `workspace-vfs` | wspHasErrors, wspRenderTree, haptic, wspEntry | uses: chatGeneration, ?kitSync, wsp, wspEntry, wspHasErrors, wspRenderTree |
-| `kitMinimize` | function | 145–154 | 236 | `kitMinimize()` | `workspace-studio`, `workspace-vfs` | wspShow | uses: chatGeneration, ?kitSetInspect, wspShow |
-| `kitBoot` | function | 166–171 | 113 | `kitBoot()` | `workspace-studio`, `workspace-vfs` | kitMaybeRestoreMobile, wspIsMobile | uses: ?kitSync, wspIsMobile |
-| `kitLastUserText` | function | 173–176 | 176 | `kitLastUserText()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | textOf | ← kitMaybeRestoreMobile · uses: conv, textOf |
-| `kitConvTouchedWs` | function | 177–179 | 189 | `kitConvTouchedWs()` | `workspace-studio`, `workspace-vfs` | WSP_TOUCH | ← kitMaybeRestoreMobile · uses: WSP_TOUCH, conv, ?m, ?t |
-| `kitMaybeRestoreMobile` | function (async) | 180–194 | 716 | `async kitMaybeRestoreMobile()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | store, kitAutoOpen, kitConvTouchedWs, kitLastUserText, liveWsFiles, wspProgrammingIntent +3 | ← kitBoot, kitOnRestored · uses: chatCtl, conv, current, store, wsRefresh, wsp, wspEntry, wspIsMobile |
-| `kitOnRestored` | function | 195–195 | 64 | `kitOnRestored()` | `workspace-studio`, `workspace-vfs` | kitMaybeRestoreMobile | uses: ?kitSync |
-| `kitOnSession` | function | 196–201 | 278 | `kitOnSession()` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | $, wspIsMobile, wspShow | uses: $, conv, ?kitSync, wsp, wspIsMobile, wspShow |
-| `kitOnShow` | function | 203–212 | 321 | `kitOnShow(on)` | `workspace-studio`, `workspace-vfs` | kitTab, wspIsMobile | uses: ?kitSetInspect, ?kitSync, wsp, wspIsMobile |
-| `kitOnViewport` | function | 214–225 | 454 | `kitOnViewport()` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | $, foldSet, wspIsMobile | uses: $, current, foldSet, ?kitOpen, ?kitSync, wsp, wspIsMobile |
-| `kitBestEditableFile` | function | 228–236 | 465 | `kitBestEditableFile()` | `workspace-studio`, `workspace-vfs` | ANALYZE_RE, liveWsFiles, wspEntry | ← kitTab · uses: ANALYZE_RE, ?a, ?b, f, wsp, wspEntry |
-| `kitTab` | function | 239–293 | 2436 | `kitTab(name, { user = false } = {})` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | FakeEl.focus, pinThreadToBottom, $, toast, foldSet, wspEdit +12 | ← stagePrompt (ui/workspace-kit-editor.js), kitHarvestReply (ui/workspace-kit-harvest.js), kitCreateTemplate (ui/workspace-kit-status.js), kitAction (ui/workspace-kit-tools.js) +3 · uses: $, foldSet, ?kitEnsureTools, ?kitOpen, ?kitSync, pinThreadToBottom, ?renderKit, toast |
-
-### `ui/workspace-kit-status.js` (16.0 KB, 357 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `badge` | function | 2–7 | 163 | `badge(el, text, cls = "")` | `workspace-studio` | — | ← test: timeline: theme contrast for badge, rail and diff text in all four themes (tests/chat_timeline_styles_test.ts), kitSync |
-| `kitSync` | function | 9–67 | 3418 | `kitSync()` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | $, $$, wspErrorCount, wspHasErrors, wspHasFindings, wspWarningCount +4 | ← kitOnConsole, kitOnEditor, kitOnError, kitOnFiles +3 · uses: $, $$, chatCtl, current, f, kit, liveWsFiles, wsp |
-| `kitOnFiles` | function | 69–69 | 36 | `kitOnFiles()` | `workspace-studio`, `workspace-vfs` | kitSync | — |
-| `kitOnTree` | function | 70–70 | 54 | `kitOnTree()` | `workspace-studio`, `workspace-vfs` | kitRenderRecent, kitSync | — |
-| `kitOnConsole` | function | 71–71 | 38 | `kitOnConsole()` | `workspace-studio`, `workspace-vfs` | kitSync | — |
-| `kitOnError` | function | 72–72 | 36 | `kitOnError()` | `workspace-studio`, `workspace-vfs` | kitSync | — |
-| `kitOnEditor` | function | 73–73 | 37 | `kitOnEditor()` | `workspace-studio`, `workspace-vfs` | kitSync | — |
-| `kitRenderRecent` | function | 75–82 | 623 | `kitRenderRecent()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | $, esc, kitFileIcon, wsFiles | ← kitOnTree · uses: $, esc, f, ?p, wsFiles, wsp |
-| `kitFileKind` | function | 85–101 | 904 | `kitFileKind(path)` | `workspace-studio` | — | ← kitFileIcon |
-| `kitFileIcon` | function | 102–106 | 238 | `kitFileIcon(r)` | `workspace-studio`, `workspace-vfs` | kitFileKind, wsIcon | ← kitEditorEmptyHTML, kitRenderRecent, kitTemplateButtons · uses: wsIcon |
-| `STARTER_HTML` | const | 108–142 | 1688 | `STARTER_HTML = `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <meta name="viewport" con…` | `workspace-studio` | — | — |
-| `FILE_TEMPLATES` | const | 144–285 | 4449 | `FILE_TEMPLATES = { html: { path: "index.html", content: STARTER_HTML }, js: { path: "app.js", content: [ "…` | `workspace-studio` | — | — |
-| `uniqueWsPath` | function | 287–293 | 389 | `uniqueWsPath(path)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | WspReplyCode.path, wsFiles | ← kitHarvestReply (ui/workspace-kit-harvest.js), kitCreateTemplate, kitAction (ui/workspace-kit-tools.js) · uses: f, wsFiles |
-| `kitCreateTemplate` | function (async) | 295–306 | 487 | `async kitCreateTemplate(key)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | toast, wspEdit, uniqueWsPath, kitTab, wspSave, wsExec +1 | ← kitAction (ui/workspace-kit-tools.js) · uses: kitTab, toast, wsExec, wsRefresh, wsp, wspEdit, wspSave |
-| `kitTemplateButtons` | function | 308–311 | 576 | `kitTemplateButtons(keys = ["html", "react", "vue", "game", "js", "ts", "css", "svg", "json", "md", "test"])` | `workspace-studio` | kitFileIcon | ← kitEditorEmptyHTML, kitTreeEmptyHTML |
-| `kitTreeEmptyHTML` | function | 313–332 | 1396 | `kitTreeEmptyHTML()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | esc, kitTemplateButtons, wsIcon | uses: chatCtl, esc, kit, ?kitReplyCodeCount, ?t, wsIcon, wsp |
-| `kitEditorEmptyHTML` | function | 334–342 | 799 | `kitEditorEmptyHTML()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | esc, ANALYZE_RE, wspSize, kitFileIcon, kitTemplateButtons, liveWsFiles +1 | uses: ANALYZE_RE, esc, f, liveWsFiles, wsIcon, wspSize |
-| `kitEmptyPreviewHTML` | function | 344–355 | 885 | `kitEmptyPreviewHTML()` | `workspace-studio`, `workspace-vfs` | wsIcon | uses: chatCtl, ?kitReplyCodeCount, wsIcon |
 
 ### `ui/workspace-kit-harvest.js` (12.3 KB, 241 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `WspReplyCode` | const | 3–40 | 1723 | `WspReplyCode = { path(value) { if (!value \|\| /[\\:\x00-\x1f]/.test(value) \|\| value.startsWith('/')) retu…` | `workspace-studio` | — | ← wspHarvestBlocks |
-| `WspReplyCode.path` | method | 4–10 | 315 | `path(value)` | `workspace-studio`, `toolbox-builtins`, `workspace-vfs` | r.value | ← roleFor (code-index/collect.ts), codeDependencies (code-index/mcp.ts), resolveIndexedFile (code-index/mcp.ts), shardDirOf (code-index/shards.ts) +53 |
-| `WspReplyCode.label` | method | 11–16 | 393 | `label(before)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | WspReplyCode.path | ← test: ide7 codegen fixes: every catalog fix transforms its defect (tests/editor_ide7_test.ts), test: [ui] work label names parallel segments; call label carries parallel ×N (tests/tool_parallel_test.ts), createSnapshot (toolbox/files/checkpoint.ts), editorIdeCommands (ui/editor-ide-commands.js) +3 |
+| `WspReplyCode.path` | method | 4–10 | 315 | `path(value)` | `workspace-studio`, `workspace-vfs`, `toolbox-builtins` | r.value | ← roleFor (code-index/collect.ts), codeDependencies (code-index/mcp.ts), resolveIndexedFile (code-index/mcp.ts), shardDirOf (code-index/shards.ts) +53 |
+| `WspReplyCode.label` | method | 11–16 | 393 | `label(before)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | WspReplyCode.path | ← test: ide7 codegen fixes: every catalog fix transforms its defect (tests/editor_ide7_test.ts), test: [ui] work label names parallel segments; call label carries parallel ×N (tests/tool_parallel_test.ts), createSnapshot (toolbox/files/checkpoint.ts), taskCallLabel (ui/chat-render-tasks.js) +4 |
 | `WspReplyCode.blocks` | method (gen) | 17–34 | 770 | `*blocks(source)` | `workspace-studio`, `agent-orchestration`, `dashboard-shell` | — | ← buildRequest (host/build.ts), collectPrompt (host/build.ts), test: studio harvest: splits reply code blocks and wires html/css/js together (tests/workspace_studio_test.ts), toMarkdown (toolbox/web/extract.ts) +6 |
 | `WspReplyCode.relative` | method | 35–39 | 211 | `relative(from, to)` | `workspace-studio` | — | ← walk (code-index/collect.ts), wspHarvestBlocks |
 | `wspHarvestBlocks` | function | 41–102 | 3705 | `wspHarvestBlocks(markdown)` | `workspace-studio`, `workspace-vfs` | WspReplyCode, WspReplyCode.blocks, WspReplyCode.label, WspReplyCode.path, WspReplyCode.relative | ← test: studio harvest: prose comments do not rename files and duplicates are deduped (tests/workspace_studio_test.ts), test: studio harvest: splits reply code blocks and wires html/css/js together (tests/workspace_studio_test.ts), kitHarvestReply, kitReplyCodeCount · uses: ?o, ?p |
@@ -130,6 +70,66 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `kitFindUI` | function | 3–222 | 14825 | `kitFindUI(config = {})` | `workspace-studio`, `chat-completions`, `workspace-vfs` | FakeEl.focus, copyText, $, esc, store, toast +6 | ← kitSymAction (ui/workspace-kit-wiring.js) · uses: $, ?b, ?box, ?button, copyText, ?ctx, ?e, edReplace |
 
+### `ui/workspace-kit.js` (13.4 KB, 295 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `wspKit` | const | 11–25 | 356 | `wspKit = globalThis.wspKit = { intent: wspProgrammingIntent, tab: kitTab, boot: kitBoot, minimize:…` | `workspace-studio`, `workspace-vfs`, `chat-completions` | — | ← kitAction (ui/workspace-kit-tools.js), kitGrep (ui/workspace-kit-tools.js) |
+| `WSP_TABS` | const | 27–27 | 67 | `WSP_TABS = ["chat", "files", "code", "preview", "console", "tools"]` | `workspace-vfs`, `workspace-studio` | — | ← kitTab |
+| `kit` | const | 28–48 | 391 | `kit = { dismissedEpoch: -1, userSwitched: false, lastTool: "", toolLog: [], ready: false, openi…` | `workspace-vfs`, `workspace-studio` | — | ← test: chat code blocks use editor theme; newest events always at bottom (tests/view_polish_test.ts) |
+| `liveWsFiles` | arrow | 50–50 | 76 | `liveWsFiles = ()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wsFiles | ← kitEditorEmptyHTML (ui/workspace-kit-status.js), kitSync (ui/workspace-kit-status.js), renderKit (ui/workspace-kit-tools.js), kitBestEditableFile +2 · uses: f, wsFiles |
+| `haptic` | arrow | 51–51 | 85 | `haptic = (ms = 8)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← kitFileMenu (ui/workspace-kit-harvest.js), kitSymAction (ui/workspace-kit-wiring.js), kitOnTurnDone, kitTab |
+| `wsIcon` | arrow | 52–52 | 96 | `wsIcon = (id, cls = "")` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← kitFindUI (ui/workspace-kit-editor-find.js), kitFileMenu (ui/workspace-kit-harvest.js), kitOnFrameMessage (ui/workspace-kit-recipes.js), kitEditorEmptyHTML (ui/workspace-kit-status.js) +9 |
+| `WSP_CODE_PATH` | const | 55–55 | 199 | `WSP_CODE_PATH = /(?:^\|[\s`"'(])(?:[\w@.-]+\/)*[\w.-]+\.(?:html?\|css\|m?js\|cjs\|jsx\|tsx?\|mts\|py\|rs\|go\|java\|k…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
+| `WSP_STACK` | const | 56–56 | 150 | `WSP_STACK = /\b(?:TypeError\|ReferenceError\|SyntaxError\|RangeError\|Traceback \(most recent call last\)…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
+| `WSP_LANGS` | const | 57–57 | 506 | `WSP_LANGS = /\b(?:javascript\|typescript\|python\|react\.?js?\|preact\|vue\.?js?\|svelte\|solid\.?js?\|angula…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
+| `WSP_DEV_NOUNS` | const | 58–58 | 734 | `WSP_DEV_NOUNS = /\b(?:web\s?app\|app\|website\|web\s?page\|landing\s?page\|dashboards?\|components?\|functions?\|…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
+| `WSP_BUILD_VERBS` | const | 59–59 | 250 | `WSP_BUILD_VERBS = /\b(?:build\|create\|implement\|code\|program\|scaffold\|generate\|develop\|write\|make\|debug\|fix\|…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
+| `WSP_ASK_CODE` | const | 60–60 | 178 | `WSP_ASK_CODE = /\b(?:explain\|walk\s?through\|review\|debug\|trace\|document\|comment\|convert\|translate\|center…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
+| `WSP_INLINE_CODE` | const | 61–61 | 290 | `WSP_INLINE_CODE = /```\|=>\|\b(?:const\|let\|var\|function\|def\|class\|import\|export\|print)\b(?:\s*\(\|\s+[\w'"[{*]…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
+| `WSP_NON_TECH` | const | 62–62 | 282 | `WSP_NON_TECH = /\b(?:write\|compose\|draft\|tell)\s+(?:an?\s+\|me\s+\|my\s+\|the\s+)*(?:poem\|poetry\|short\s+st…` | `workspace-studio`, `workspace-vfs` | — | ← wspProgrammingIntent |
+| `wspProgrammingIntent` | function | 64–78 | 809 | `wspProgrammingIntent(text)` | `workspace-studio`, `workspace-vfs` | WSP_ASK_CODE, WSP_BUILD_VERBS, WSP_CODE_PATH, WSP_DEV_NOUNS, WSP_INLINE_CODE, WSP_LANGS +2 | ← test: studio intent: programming requests auto-open, prose requests do not (tests/workspace_studio_test.ts), kitMaybeRestoreMobile, kitOnSend |
+| `kitAutoOpen` | function | 81–87 | 413 | `kitAutoOpen(reason, tabName = "files")` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | openWorkspace, kitTab, wspIsMobile | ← kitMaybeRestoreMobile, kitOnGate, kitOnSend, kitOnToolActivity · uses: chatGeneration, current, ?kitSync, openWorkspace, wsp, wspIsMobile |
+| `kitOnSend` | function | 89–103 | 645 | `kitOnSend(text, isBuilder = false, opts = {})` | `workspace-studio`, `workspace-vfs`, `chat-completions` | store, kitAutoOpen, wspProgrammingIntent, wspIsMobile | uses: ?kitSync, store, wsp, wspIsMobile |
+| `kitOnBusy` | function | 105–105 | 130 | `kitOnBusy()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | globalThis.konoTiming | uses: chatCtl, ?kitSync |
+| `kitOnToolActivity` | function | 107–121 | 555 | `kitOnToolActivity(tools, touched)` | `workspace-studio`, `workspace-vfs` | wspRenderTree, kitAutoOpen, liveWsFiles | uses: ?kitSync, ?t, wsp, wspRenderTree |
+| `kitOnGate` | function | 123–127 | 132 | `kitOnGate(g)` | `workspace-studio`, `workspace-vfs` | kitAutoOpen | uses: ?kitSync |
+| `kitOnTurnDone` | function | 129–143 | 501 | `kitOnTurnDone(k, _m, probePromise)` | `workspace-studio`, `workspace-vfs` | wspHasErrors, wspRenderTree, haptic, wspEntry | uses: chatGeneration, ?kitSync, wsp, wspEntry, wspHasErrors, wspRenderTree |
+| `kitMinimize` | function | 145–154 | 236 | `kitMinimize()` | `workspace-studio`, `workspace-vfs` | wspShow | uses: chatGeneration, ?kitSetInspect, wspShow |
+| `kitBoot` | function | 166–171 | 113 | `kitBoot()` | `workspace-studio`, `workspace-vfs` | kitMaybeRestoreMobile, wspIsMobile | uses: ?kitSync, wspIsMobile |
+| `kitLastUserText` | function | 173–176 | 176 | `kitLastUserText()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | textOf | ← kitMaybeRestoreMobile · uses: conv, textOf |
+| `kitConvTouchedWs` | function | 177–179 | 189 | `kitConvTouchedWs()` | `workspace-studio`, `workspace-vfs` | WSP_TOUCH | ← kitMaybeRestoreMobile · uses: WSP_TOUCH, conv, ?m, ?t |
+| `kitMaybeRestoreMobile` | function (async) | 180–194 | 716 | `async kitMaybeRestoreMobile()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | store, kitAutoOpen, kitConvTouchedWs, kitLastUserText, liveWsFiles, wspProgrammingIntent +3 | ← kitBoot, kitOnRestored · uses: chatCtl, conv, current, store, wsRefresh, wsp, wspEntry, wspIsMobile |
+| `kitOnRestored` | function | 195–195 | 64 | `kitOnRestored()` | `workspace-studio`, `workspace-vfs` | kitMaybeRestoreMobile | uses: ?kitSync |
+| `kitOnSession` | function | 196–201 | 278 | `kitOnSession()` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | $, wspIsMobile, wspShow | uses: $, conv, ?kitSync, wsp, wspIsMobile, wspShow |
+| `kitOnShow` | function | 203–212 | 321 | `kitOnShow(on)` | `workspace-studio`, `workspace-vfs` | kitTab, wspIsMobile | uses: ?kitSetInspect, ?kitSync, wsp, wspIsMobile |
+| `kitOnViewport` | function | 214–225 | 454 | `kitOnViewport()` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | $, foldSet, wspIsMobile | uses: $, current, foldSet, ?kitOpen, ?kitSync, wsp, wspIsMobile |
+| `kitBestEditableFile` | function | 228–236 | 465 | `kitBestEditableFile()` | `workspace-studio`, `workspace-vfs` | ANALYZE_RE, liveWsFiles, wspEntry | ← kitTab · uses: ANALYZE_RE, ?a, ?b, f, wsp, wspEntry |
+| `kitTab` | function | 239–293 | 2436 | `kitTab(name, { user = false } = {})` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | FakeEl.focus, pinThreadToBottom, $, toast, foldSet, wspEdit +12 | ← stagePrompt (ui/workspace-kit-editor.js), kitHarvestReply (ui/workspace-kit-harvest.js), kitCreateTemplate (ui/workspace-kit-status.js), kitAction (ui/workspace-kit-tools.js) +3 · uses: $, foldSet, ?kitEnsureTools, ?kitOpen, ?kitSync, pinThreadToBottom, ?renderKit, toast |
+
+### `ui/workspace-kit-status.js` (15.6 KB, 354 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `badge` | function | 2–7 | 163 | `badge(el, text, cls = "")` | `workspace-studio` | — | ← test: timeline: theme contrast for badge, rail and diff text in all four themes (tests/chat_timeline_styles_test.ts), kitSync |
+| `kitSync` | function | 9–67 | 3418 | `kitSync()` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | $, $$, wspErrorCount, wspHasErrors, wspHasFindings, wspWarningCount +4 | ← kitOnConsole, kitOnEditor, kitOnError, kitOnFiles +3 · uses: $, $$, chatCtl, current, f, kit, liveWsFiles, wsp |
+| `kitOnFiles` | function | 69–69 | 36 | `kitOnFiles()` | `workspace-studio`, `workspace-vfs` | kitSync | — |
+| `kitOnTree` | function | 70–70 | 54 | `kitOnTree()` | `workspace-studio`, `workspace-vfs` | kitRenderRecent, kitSync | — |
+| `kitOnConsole` | function | 71–71 | 38 | `kitOnConsole()` | `workspace-studio`, `workspace-vfs` | kitSync | — |
+| `kitOnError` | function | 72–72 | 36 | `kitOnError()` | `workspace-studio`, `workspace-vfs` | kitSync | — |
+| `kitOnEditor` | function | 73–73 | 37 | `kitOnEditor()` | `workspace-studio`, `workspace-vfs` | kitSync | — |
+| `kitRenderRecent` | function | 75–79 | 215 | `kitRenderRecent()` | `workspace-studio` | — | ← kitOnTree |
+| `kitFileKind` | function | 82–98 | 904 | `kitFileKind(path)` | `workspace-studio` | — | ← kitFileIcon |
+| `kitFileIcon` | function | 99–103 | 238 | `kitFileIcon(r)` | `workspace-studio`, `workspace-vfs` | kitFileKind, wsIcon | ← kitEditorEmptyHTML, kitTemplateButtons · uses: wsIcon |
+| `STARTER_HTML` | const | 105–139 | 1688 | `STARTER_HTML = `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <meta name="viewport" con…` | `workspace-studio` | — | — |
+| `FILE_TEMPLATES` | const | 141–282 | 4449 | `FILE_TEMPLATES = { html: { path: "index.html", content: STARTER_HTML }, js: { path: "app.js", content: [ "…` | `workspace-studio` | — | — |
+| `uniqueWsPath` | function | 284–290 | 389 | `uniqueWsPath(path)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | WspReplyCode.path, wsFiles | ← kitHarvestReply (ui/workspace-kit-harvest.js), kitCreateTemplate, kitAction (ui/workspace-kit-tools.js) · uses: f, wsFiles |
+| `kitCreateTemplate` | function (async) | 292–303 | 487 | `async kitCreateTemplate(key)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | toast, wspEdit, uniqueWsPath, kitTab, wspSave, wsExec +1 | ← kitAction (ui/workspace-kit-tools.js) · uses: kitTab, toast, wsExec, wsRefresh, wsp, wspEdit, wspSave |
+| `kitTemplateButtons` | function | 305–308 | 576 | `kitTemplateButtons(keys = ["html", "react", "vue", "game", "js", "ts", "css", "svg", "json", "md", "test"])` | `workspace-studio` | kitFileIcon | ← kitEditorEmptyHTML, kitTreeEmptyHTML |
+| `kitTreeEmptyHTML` | function | 310–329 | 1396 | `kitTreeEmptyHTML()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | esc, kitTemplateButtons, wsIcon | uses: chatCtl, esc, kit, ?kitReplyCodeCount, ?t, wsIcon, wsp |
+| `kitEditorEmptyHTML` | function | 331–339 | 799 | `kitEditorEmptyHTML()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | esc, ANALYZE_RE, wspSize, kitFileIcon, kitTemplateButtons, liveWsFiles +1 | uses: ANALYZE_RE, esc, f, liveWsFiles, wsIcon, wspSize |
+| `kitEmptyPreviewHTML` | function | 341–352 | 885 | `kitEmptyPreviewHTML()` | `workspace-studio`, `workspace-vfs` | wsIcon | uses: chatCtl, ?kitReplyCodeCount, wsIcon |
+
 ### `ui/workspace-kit-recipes.js` (14.2 KB, 110 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
@@ -162,14 +162,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | `renderKit` | function | 139–201 | 6761 | `renderKit()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | $, esc, store, toolList, wspErrorCount, wspHasFindings +7 | ← kitAction, kitEnsureTools, kitOpen, kitSymAction (ui/workspace-kit-wiring.js) · uses: $, AI_RECIPES, SNIPPETS, esc, f, kit, kitReplyCodeCount, liveWsFiles |
 | `kitAction` | function (async) | 203–270 | 4179 | `async kitAction(act, id)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | FakeEl.focus, Lru.clear, copyText, $, store, toast +37 | uses: $, AI_RECIPES, SNIPPETS, analyzeWorkspace, copyText, edReplace, editorAgenticReview, kitAskAboutFile |
 
-### `ui/workspace-kit-wiring.js` (12.2 KB, 245 lines)
+### `ui/workspace-kit-wiring.js` (12.1 KB, 240 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `holdTimer` | let | 95–95 | 13 | `holdTimer = 0` | `workspace-studio` | — | — |
-| `holdFired` | let | 95–95 | 17 | `holdFired = false` | `workspace-studio` | — | — |
-| `kitCliRun` | function | 108–120 | 700 | `kitCliRun(raw)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | $, wspGoto, kitSymAction | uses: $, wsp, wspGoto |
-| `kitSymAction` | function | 121–133 | 811 | `kitSymAction(ed, sym)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | FakeEl.focus, $, toast, wspSaveFile, kitFindUI, kitFormatEditor +9 | ← kitCliRun · uses: $, haptic, kit, kitFindUI, kitFormatEditor, kitIndent, kitIndentUnit, kitInsertToken |
-| `swipe` | let | 202–202 | 12 | `swipe = null` | `workspace-studio` | — | — |
-| `SWIPE_PANELS` | const | 203–203 | 80 | `SWIPE_PANELS = new Set(["chat", "files", "code", "preview", "console", "tools"])` | `workspace-studio` | — | ← swipeTargetOk |
-| `swipeTargetOk` | function | 204–209 | 349 | `swipeTargetOk(e)` | `workspace-studio` | SWIPE_PANELS | uses: wsp |
+| `holdTimer` | let | 90–90 | 13 | `holdTimer = 0` | `workspace-studio` | — | — |
+| `holdFired` | let | 90–90 | 17 | `holdFired = false` | `workspace-studio` | — | — |
+| `kitCliRun` | function | 103–115 | 700 | `kitCliRun(raw)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | $, wspGoto, kitSymAction | uses: $, wsp, wspGoto |
+| `kitSymAction` | function | 116–128 | 811 | `kitSymAction(ed, sym)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | FakeEl.focus, $, toast, wspSaveFile, kitFindUI, kitFormatEditor +9 | ← kitCliRun · uses: $, haptic, kit, kitFindUI, kitFormatEditor, kitIndent, kitIndentUnit, kitInsertToken |
+| `swipe` | let | 197–197 | 12 | `swipe = null` | `workspace-studio` | — | — |
+| `SWIPE_PANELS` | const | 198–198 | 80 | `SWIPE_PANELS = new Set(["chat", "files", "code", "preview", "console", "tools"])` | `workspace-studio` | — | ← swipeTargetOk |
+| `swipeTargetOk` | function | 199–204 | 349 | `swipeTargetOk(e)` | `workspace-studio` | SWIPE_PANELS | uses: wsp |

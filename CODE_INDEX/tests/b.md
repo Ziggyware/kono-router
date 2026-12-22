@@ -21,7 +21,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 15 files.
 | `tests/boost_workspace_test.ts` | 4194 | 54 | 3 | — | — |
 | `tests/boot_browser.mjs` | 1649 | 32 | 0 | — | — |
 | `tests/breaker_undefined_test.ts` | 1096 | 16 | 0 | — | OpenRouter breaker path: undefined error bodies/details must classify, // never crash on .replace/.trim/.slice of undefined. |
-| `tests/build_loop_test.ts` | 11561 | 150 | 3 | `tool-plane-core` | The build loop: browser test jobs (app_test ⇄ app_runner), the build gate, // and agent_team sub-agents. |
+| `tests/build_loop_test.ts` | 12817 | 165 | 3 | `tool-plane-core` | The build loop: browser test jobs (app_test ⇄ app_runner), the build gate, // and agent_team sub-agents. |
 | `tests/builder_brief_test.mjs` | 4136 | 70 | 1 | — | — |
 
 ## Symbols
@@ -159,7 +159,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 15 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `test: breaker undefined: openrouter error shapes classify without replace crash` | effect | 6–15 | 791 | `Deno.test("breaker undefined: openrouter error shapes classify without replace crash", () => { const f = classifyUpstreamHttpError(403, null, undefined); if (!f.message \|\| f.messa…` | `upstream-dispatch`, `chat-completions`, `routing-mesh` | classifyFailure, classifyUpstreamHttpError, unwrapUpstreamErrorBody, breakerProviderId | uses: breakerProviderId, classifyFailure, classifyUpstreamHttpError, unwrapUpstreamErrorBody |
 
-### `tests/build_loop_test.ts` (11.3 KB, 150 lines)
+### `tests/build_loop_test.ts` (12.5 KB, 165 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -169,9 +169,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 15 files.
 | `test: UI test files: cases, arrays and { cases }, with step validation` | effect | 20–36 | 1514 | `Deno.test("UI test files: cases, arrays and { cases }, with step validation", () => { const one = parseUiFile("t/a.test.json", JSON.stringify({ name: "adds", steps: [{ click: "#ad…` | — | assert, parseUiFile | uses: parseUiFile |
 | `test: app_test: a job round-trips through the browser runner and records the outcome` | effect (async) | 38–64 | 2473 | `Deno.test("app_test: a job round-trips through the browser runner and records the outcome", async () => { const caps = ns("bt"); await run("fs_write", { path: "index.html", conten…` | `toolbox-builtins`, `agent-loop` | assert, ns, run, buildGate | uses: buildGate |
 | `test: app_test: with no browser runner it says so instead of hanging` | effect (async) | 66–74 | 581 | `Deno.test("app_test: with no browser runner it says so instead of hanging", async () => { const caps = ns("bt_none"); await run("fs_write", { path: "index.html", content: "<p>hi</…` | `tool-plane-core` | assert, ns, run, executeTool | uses: executeTool |
-| `test: build gate: static → runtime → tests → untested → done` | effect (async) | 76–104 | 2935 | `Deno.test("build gate: static → runtime → tests → untested → done", async () => { const caps = ns("gate"); const start = await workspaceSigFor(caps); await run("fs_write", { path:…` | `agent-loop`, `workspace-vfs`, `toolbox-builtins` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor |
-| `test: agent_team: runs sub-agents concurrently, reports each, and never nests` | effect (async) | 106–130 | 1878 | `Deno.test("agent_team: runs sub-agents concurrently, reports each, and never nests", async () => { const caps = ns("team"); const started: number[] = []; const sub = async (t: Sub…` | `tool-plane-core` | assert, ns, run, executeTool | uses: executeTool, ?t |
-| `test: app_runner take long-polls: a job queued mid-wait is handed out, an empty wait returns null` | effect (async) | 132–149 | 1297 | `Deno.test("app_runner take long-polls: a job queued mid-wait is handed out, an empty wait returns null", async () => { const caps = ns("bt_longpoll"); await run("fs_write", { path…` | — | assert, ns, run | — |
+| `test: build gate: static → runtime → tests → untested → done` | effect (async) | 76–119 | 4191 | `Deno.test("build gate: static → runtime → tests → untested → done", async () => { const caps = ns("gate"); const start = await workspaceSigFor(caps); await run("fs_write", { path:…` | `agent-loop`, `workspace-vfs`, `toolbox-builtins` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor, ?x |
+| `test: agent_team: runs sub-agents concurrently, reports each, and never nests` | effect (async) | 121–145 | 1878 | `Deno.test("agent_team: runs sub-agents concurrently, reports each, and never nests", async () => { const caps = ns("team"); const started: number[] = []; const sub = async (t: Sub…` | `tool-plane-core` | assert, ns, run, executeTool | uses: executeTool, ?t |
+| `test: app_runner take long-polls: a job queued mid-wait is handed out, an empty wait returns null` | effect (async) | 147–164 | 1297 | `Deno.test("app_runner take long-polls: a job queued mid-wait is handed out, an empty wait returns null", async () => { const caps = ns("bt_longpoll"); await run("fs_write", { path…` | — | assert, ns, run | — |
 
 ### `tests/builder_brief_test.mjs` (4.0 KB, 70 lines)
 
@@ -280,8 +280,8 @@ Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`, `agent-loop`,
 - L38 `app_test: a job round-trips through the browser runner and records the outcome` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 - L66 `app_test: with no browser runner it says so instead of hanging` → `tool-plane-core`, `toolbox-builtins`, `chat-completions`
 - L76 `build gate: static → runtime → tests → untested → done` → `toolbox-builtins`, `agent-loop`, `tool-plane-core`
-- L106 `agent_team: runs sub-agents concurrently, reports each, and never nests` → `tool-plane-core`, `chat-completions`, `speciation`
-- L132 `app_runner take long-polls: a job queued mid-wait is handed out, an empty wait returns null` → `toolbox-builtins`, `tool-plane-core`
+- L121 `agent_team: runs sub-agents concurrently, reports each, and never nests` → `tool-plane-core`, `chat-completions`, `speciation`
+- L147 `app_runner take long-polls: a job queued mid-wait is handed out, an empty wait returns null` → `toolbox-builtins`, `tool-plane-core`
 
 ### `tests/builder_brief_test.mjs` (4 tests)
 

@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#118 ui/workspace-find.js` | 4013 | 77 | 6 | `workspace-vfs` | Bounded glob matching without regular-expression backtracking. Paths use '/'; // users may type Windows-style separators. Provides globals: `findCompile, findGlob, findMatchesPath, findParseFilters, findTextMatchPositions, findTextMatches` |
+| `#125 ui/workspace-find.js` | 4013 | 77 | 6 | `workspace-vfs` | Bounded glob matching without regular-expression backtracking. Paths use '/'; // users may type Windows-style separators. Provides globals: `findCompile, findGlob, findMatchesPath, findParseFilters, findTextMatchPositions, findTextMatches` |
 
 ## Symbols
 
@@ -17,7 +17,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `findGlob` | function | 3–23 | 966 | `findGlob(pattern, path)` | `workspace-vfs` | — | ← findMatchesPath |
-| `findParseFilters` | function | 24–37 | 1000 | `findParseFilters(value)` | `workspace-vfs`, `tool-plane-core`, `agent-orchestration` | r.value | ← test: supports paths, globs, case sensitive names, file exclusions, and rejects traversal (tests/workspace_find_test.mjs) · uses: ?s |
+| `findParseFilters` | function | 24–37 | 1000 | `findParseFilters(value)` | `workspace-vfs`, `tool-plane-core` | r.value | ← test: supports paths, globs, case sensitive names, file exclusions, and rejects traversal (tests/workspace_find_test.mjs) · uses: ?s |
 | `findMatchesPath` | function | 38–46 | 621 | `findMatchesPath(path, filters)` | `workspace-vfs`, `workspace-studio` | findGlob, WspReplyCode.path | ← test: folders and files combine as unions within type, intersections across types, exclusions win (tests/workspace_find_test.mjs), test: supports paths, globs, case sensitive names, file exclusions, and rejects traversal (tests/workspace_find_test.mjs) · uses: ?dir, ?pattern |
 | `findCompile` | function | 47–56 | 466 | `findCompile(query, options = {})` | `workspace-vfs` | — | ← findTextMatches |
 | `findTextMatches` | function | 57–73 | 667 | `findTextMatches(line, query, options = {})` | `workspace-vfs`, `workspace-studio`, `chat-completions` | findCompile | ← test: structured matches preserve offsets, lengths and text for rendering/replacement (tests/workspace_find_test.mjs), test: text search is literal, with case, whole-word and per-line exclusions (tests/workspace_find_test.mjs), findTextMatchPositions, kitFindUI (ui/workspace-kit-editor-find.js) · uses: ?s |

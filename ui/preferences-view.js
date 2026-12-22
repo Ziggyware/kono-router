@@ -62,12 +62,12 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     }
   });
   row.append(copy, globalThis.konoControlWrap ? konoControlWrap(input) : input);
-  const container = (rule.group === "how-it-works" ? $("#how-preference-fields") : rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields);
+  const container = (rule.group === "how-it-works" ? $("#how-preference-fields") : rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : rule.group === "research" ? $("#research-preference-fields") : preferenceFields);
   (ADVANCED_PREFERENCE(key, rule) ? advancedBox(container) : container)?.append(row);
 }
 function persistPreferences(group) {
   const saved = store.set("preferences", preferences);
-  const status = { appearance: '#appearance-preference-status', components: '#component-preference-status', editor: '#editor-preference-status', source: '#source-preference-status' }[group] || '#preference-status';
+  const status = { appearance: '#appearance-preference-status', components: '#component-preference-status', editor: '#editor-preference-status', source: '#source-preference-status', research: '#research-preference-status' }[group] || '#preference-status';
   const _st=$(status); if(_st) _st.textContent = saved ? "Saved on this device." : "Not saved: browser storage is unavailable. Changes apply until reload.";
 }
 function applyPreferences() {
@@ -88,6 +88,12 @@ function applyPreferences() {
   // chat prose keeps the interface theme).
   const chatPane = $("#thread");
   document.documentElement.dataset.uiTheme = preferences.uiTheme;
+  // Look-and-feel (settings → Environment · General): Corner style / Surface depth / Accent glow / Film grain.
+  const rootEl = document.documentElement;
+  rootEl.dataset.corner = preferences.uiCorner || "standard";
+  rootEl.dataset.depth = preferences.uiDepth || "standard";
+  rootEl.dataset.accentGlow = preferences.uiAccentGlow ? "on" : "off";
+  rootEl.dataset.grain = preferences.uiGrain ? "on" : "off";
   for (const [key, name] of Object.entries({editorBackground: 'background', editorText: 'text', editorKeyword: 'keyword', editorString: 'string', editorNumber: 'number', editorComment: 'comment', editorFunction: 'function'})) {
     document.documentElement.style.removeProperty('--editor-custom-' + name);
     edPane.style.setProperty('--editor-custom-' + name, preferences[key]);

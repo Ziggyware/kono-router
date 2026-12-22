@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/gitignore.ts` | 4697 | 119 | 5 | `toolbox-builtins` | .gitignore matching, properly: comments, negation, directory-only // patterns, anchored (leading or embedded slash) vs basename patterns, // *, ?, **, and nested .gitignore files scoped to their directory. // Last matching rule wins; deeper .gitignore files are consulted after // Exports: `GitignoreRule, gitignoreRulesFrom, isGitignored, loadGitignoreRules, parseGitignore` |
-| `toolbox/testing/gate.ts` | 15873 | 223 | 1 | `toolbox-builtins`, `agent-loop` | — Exports: `GateOptions, GateVerdict, buildGate` |
+| `toolbox/testing/gate.ts` | 19789 | 285 | 4 | `agent-loop`, `toolbox-builtins` | — Exports: `GateOptions, GateVerdict, buildGate, needsReadme` |
 
 ## Symbols
 
@@ -24,10 +24,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `gitignoreRulesFrom` | function (exp) | 98–104 | 417 | `gitignoreRulesFrom(files: Iterable<{ path: string; text: string }>): GitignoreRule[]` | `toolbox-builtins` | parseGitignore | ← loadGitignoreRules · uses: ?a, ?b, f |
 | `loadGitignoreRules` | function (exp async) | 107–118 | 553 | `async loadGitignoreRules(manifests: M[], read: (m: M) => Promise<Uint8Array>): Promise<GitignoreRule[]>` | `toolbox-builtins` | gitignoreRulesFrom | ← gitignoreFor (toolbox/rag-live.ts), indexWorkspaceLive (toolbox/rag-live.ts) |
 
-### `toolbox/testing/gate.ts` (15.5 KB, 223 lines)
+### `toolbox/testing/gate.ts` (19.3 KB, 285 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `GateVerdict` | interface (exp) | 13–13 | 79 | `interface GateVerdict` | `agent-loop`, `toolbox-builtins` | — | — |
-| `GateOptions` | interface (exp) | 14–30 | 682 | `interface GateOptions` | `agent-loop`, `toolbox-builtins` | — | — |
-| `buildGate` | function (exp async) | 39–222 | 14067 | `async buildGate(caps: ToolCaps, opts: GateOptions): Promise<GateVerdict>` | `toolbox-builtins`, `agent-loop`, `tool-plane-core` | checkProject, orderViolation, allManifests, readAll, workspaceSig, latestReport +14 | ← prepareChatSetup (routes/chat/setup.ts), test: app_test: a job round-trips through the browser runner and records the outcome (tests/build_loop_test.ts), test: build gate: static → runtime → tests → untested → done (tests/build_loop_test.ts), test: build gate: clean+tasked but dated app is sent back; modern app signs off (tests/modern_gate_test.ts) +6 · uses: UI_TEST, UNIT_TEST, allManifests, checkProject, ?d, ?e, f, fileSections |
+| `GateVerdict` | interface (exp) | 14–14 | 79 | `interface GateVerdict` | `agent-loop`, `toolbox-builtins` | — | — |
+| `GateOptions` | interface (exp) | 15–31 | 682 | `interface GateOptions` | `agent-loop`, `toolbox-builtins` | — | — |
+| `needsReadme` | function (exp) | 42–48 | 496 | `needsReadme(paths: string[]): boolean` | `agent-loop`, `toolbox-builtins` | — | ← buildGate · uses: ?p |
+| `GATE_TASK_ASKS` | const | 51–51 | 18 | `GATE_TASK_ASKS = 2` | `toolbox-builtins`, `agent-loop` | — | — |
+| `stallHash` | arrow | 52–56 | 175 | `stallHash = (text: string): string` | `agent-loop`, `toolbox-builtins` | text | ← buildGate |
+| `parkStalledTasks` | function (async) | 58–68 | 656 | `async parkStalledTasks(s: ReturnType<typeof store>, open: Array<{ id?: string }>): Promise<void>` | `agent-loop`, `toolbox-builtins` | withTaskTransition | ← buildGate · uses: withTaskTransition |
+| `buildGate` | function (exp async) | 70–284 | 16214 | `async buildGate(caps: ToolCaps, opts: GateOptions): Promise<GateVerdict>` | `toolbox-builtins`, `agent-loop`, `tool-plane-core` | checkProject, orderViolation, allManifests, readAll, workspaceSig, latestReport +17 | ← prepareChatSetup (routes/chat/setup.ts), test: app_test: a job round-trips through the browser runner and records the outcome (tests/build_loop_test.ts), test: build gate: static → runtime → tests → untested → done (tests/build_loop_test.ts), test: task gate: asks twice about the same open tasks, then parks them as blocked and lets the run finish (tests/hang_guards_test.ts) +8 · uses: UI_TEST, UNIT_TEST, allManifests, checkProject, ?d, ?e, f, fileSections |

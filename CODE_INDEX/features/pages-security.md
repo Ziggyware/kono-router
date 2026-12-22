@@ -30,12 +30,12 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `routes/key-pool.ts`: `registerKeyPoolRoutes` (L9–41)
   - `routes/rag-admin.ts`: `registerRagAdminRoutes` (L34–207)
   - `engine/registry.ts`: `loadTextFile` (L164–171)
-  - `main.ts`: `smallBodyLimit` (L82–82), `largeBodyLimit` (L84–84), `gcFn` (L175–175), `app` (L193–201)
+  - `main.ts`: `smallBodyLimit` (L87–87), `largeBodyLimit` (L89–89), `gcFn` (L181–181), `app` (L199–207)
   - `host/support.ts`: `errText` (L144–147)
-  - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27)
+  - `routes/onnx.ts`: `registerOnnxRoutes` (L9–31)
   - `constants.ts`: `encoder` (L31–31)
   - `engine/bandwidth.ts`: `STATIC_PATHS` (L34–42)
-- **Tests (131):**
+- **Tests (132):**
   - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
   - `tests/admin_password_test.ts :: env ADMIN_SECRET: trailing whitespace no longer rejects the correct password`
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
@@ -124,7 +124,6 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/editor_completion_test.ts :: modern browser library supplies Promise and Map completions`
   - `tests/editor_completion_test.ts :: static HTML element IDs provide browser types to code, without GL-specific rules`
   - `tests/editor_completion_test.ts :: unfiltered member completions include large APIs and replace identifier suffixes`
-  - `tests/environment_test.ts :: environment API requires explicitly configured admin, never returns secrets, and disables caching`
   - `tests/failing_messages_regression_test.ts :: msg: admin password save bare 'error' — named errors, bootstrap + change work`
   - `tests/failing_messages_regression_test.ts :: msg: stream died silently / bare 502 — terminal error frame + [DONE], real error named`
   - `tests/fastfail_repro_test.ts :: fastfail (c): SSE error envelope after commit errors fast with a classified frame, never hangs`
@@ -133,6 +132,8 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/fastfail_repro_test.ts :: fastfail (d): truly empty completions terminate instead of re-dispatching unboundedly`
   - `tests/fastfail_repro_test.ts :: fastfail (e): request with a pre-commit dead upstream ends fast with a clear error`
   - `tests/fastfail_repro_test.ts :: fastfail (e): streaming request with a stalled committed upstream terminates well under the gateway kill`
+  - `tests/google_auth_test.ts :: google auth: state mismatch refused; sync without session refused`
+  - `tests/google_auth_test.ts :: google auth: unconfigured → clear setup message, no crash`
   - `tests/modern_production_audit_test.ts :: github linked: validation, secret names, cap prioritizes source over docs`
   - `tests/multi_conversation_test.ts :: multi-conv: concurrent server saves stay isolated per session`
   - `tests/openapi_drift_test.ts :: openapi drift: every $ref resolves to a defined component schema`

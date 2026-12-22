@@ -70,7 +70,7 @@ export interface ToolRoundOutcome {
  *  signal, so a fix to the guard applies identically at both entries. */
 export async function executeOwnedToolCalls(
   calls: unknown[],
-  opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps; declaredTools?: unknown[]; runId?: string } = {},
+  opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps; declaredTools?: unknown[]; runId?: string; researchQuality?: string } = {},
 ): Promise<ToolRoundOutcome> {
   opts.signal?.throwIfAborted();
   const { mine } = partitionToolCalls(calls, { clientNames: opts.clientNames, namespace: opts.caps?.namespace });
@@ -79,7 +79,7 @@ export async function executeOwnedToolCalls(
   const guard = guardFor(opts.signal);
   const skills = await hydrateToolSkills().catch(() => TOOL_SKILLS);
   opts.signal?.throwIfAborted();
-  const locals: Json = { tool_skills: toolSkillRecordsFor(opts.caps?.namespace) as Json };
+  const locals: Json = { tool_skills: toolSkillRecordsFor(opts.caps?.namespace) as Json, ...(opts.researchQuality === "deep" ? { research_quality: "deep" } : {}) };
   const specs = new Map(listTools(opts.caps?.namespace).map((t) => [t.name, t]));
 
   type NormCall = (typeof mine)[number];

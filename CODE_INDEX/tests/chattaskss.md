@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/chat_tasks_streaming_view_test.ts` | 5684 | 86 | 4 | — | Live tasks view: in-flight task calls fold from streaming arguments, // the board opens while the turn is live with the active task + latest // result in its header, and result text renders in full under the task. |
+| `tests/chat_tasks_streaming_view_test.ts` | 5751 | 86 | 4 | — | Live tasks view: in-flight task calls fold from streaming arguments, // the board opens while the turn is live with the active task + latest // result in its header, and result text renders in full under the task. |
 
 ## Symbols
 
@@ -24,14 +24,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `m` | arrow | 30–30 | 54 | `m = ()` | — | — | ← test: streaming view: board opens live, header carries progress + latest result, test: streaming view: running task update is visible before its result lands |
 | `test: streaming view: running task update is visible before its result lands` | effect (async) | 32–52 | 1473 | `Deno.test("streaming view: running task update is visible before its result lands", async () => { const api = await loadApi([ { name: "task", ok: true, request: JSON.stringify({ o…` | — | assert, eq, loadApi, m, deriveTaskSnapshot, taskHeaderSummary | uses: ?t |
 | `test: streaming view: board opens live, header carries progress + latest result` | effect (async) | 54–69 | 1041 | `Deno.test("streaming view: board opens live, header carries progress + latest result", async () => { const api = await loadApi([]); const tasks: TaskEntry[] = [ { id: "a", title: …` | — | assert, loadApi, m, taskEntryHtml | — |
-| `test: streaming view: sticky board + wrapping result CSS` | effect (async) | 71–85 | 1410 | `Deno.test("streaming view: sticky board + wrapping result CSS", async () => { const css = await Deno.readTextFile(new URL("../ui/chat-compact.css", import.meta.url)); assert(css.i…` | — | assert | uses: ?meta |
+| `test: streaming view: sticky board + wrapping result CSS` | effect (async) | 71–85 | 1477 | `Deno.test("streaming view: sticky board + wrapping result CSS", async () => { const css = await Deno.readTextFile(new URL("../ui/chat-compact.css", import.meta.url)); assert(css.i…` | — | assert | uses: ?meta |
 
 ## Test suite index
 
 ### `tests/chat_tasks_streaming_view_test.ts` (3 tests)
 
-Covers: `chat-completions`, `workspace-studio`, `workspace-vfs`
+Covers: `chat-completions`, `tool-plane-core`, `shared-contracts`, `workspace-studio`, `workspace-vfs`
 
-- L32 `streaming view: running task update is visible before its result lands` → `chat-completions`
+- L32 `streaming view: running task update is visible before its result lands` → `chat-completions`, `tool-plane-core`, `shared-contracts`
 - L54 `streaming view: board opens live, header carries progress + latest result` → `chat-completions`, `workspace-studio`, `workspace-vfs`
 - L71 `streaming view: sticky board + wrapping result CSS` → —

@@ -26,7 +26,7 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `engine/learning.ts`: `resetBenchedEndpoints` (L357–374)
   - `util.ts`: `toolPlaneEnabled` (L223–225), `armCellKey` (L17–17)
   - `toolbox/store.ts`: `systemStore` (L286–288)
-  - `engine/providers/sync.ts`: `runCatalogSyncBody` (L190–225)
+  - `engine/providers/sync.ts`: `runCatalogSyncBody` (L196–239)
   - `routes/provider-scoreboard.ts`: `registerProviderScoreboard` (L14–56), `GET /v1/providers/scoreboard` (L15–55)
   - `host/intake.ts`: `hostModeBudget` (L52–52), `mergeLimits` (L247–266)
   - `kv-store.ts`: `withRetry` (L142–159)
@@ -48,7 +48,20 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182)
   - `toolbox/web/search.ts`: `searchDDG` (L56–71), `searchDDGLite` (L73–85), `searchMojeek` (L87–99), `searchBing` (L117–127)
   - `types.ts`: `MeshModelRecord` (L4–56), `LearningCellRecord` (L58–62), `ArmCellRecord` (L64–67), `StoredDecision` (L69–75), `PendingDecision` (L77–91), `ForgedToolDef` (L93–110), `RoutingMode` (L112–112), `CompletionResult` (L114–125), `CompletionOptions` (L127–146), `ToolCallDelta` (L148–153), `Delta` (L155–164), `UpstreamStream` (L166–172), `ProviderSpec` (L174–190), `Json` (L192–192), `ServiceJsonEndpoint` (L194–207), `ServiceJsonRegistry` (L209–214), `ScoredCandidate` (L216–247), `RankOptions` (L249–261)
-- **Tests (15):**
+- **Tests (42):**
+  - `tests/chat_production_gaps_test.ts :: gaps: task snapshot derivation bounds hostile ids/assignees/board size`
+  - `tests/chat_tasks_streaming_view_test.ts :: streaming view: running task update is visible before its result lands`
+  - `tests/chat_tasks_test.ts :: tasks derivation: agent_team settled done/blocked with titles from request args`
+  - `tests/chat_tasks_test.ts :: tasks derivation: agent_workflow outcomes map done/failed/blocked`
+  - `tests/chat_tasks_test.ts :: tasks derivation: aliases todo/plan/checklist fold like task`
+  - `tests/chat_tasks_test.ts :: tasks derivation: cap 50 per turn`
+  - `tests/chat_tasks_test.ts :: tasks derivation: clear drops the done tasks`
+  - `tests/chat_tasks_test.ts :: tasks derivation: duplicate ids collapse; done never regresses to active`
+  - `tests/chat_tasks_test.ts :: tasks derivation: durable workflow states map running/pending/done/failed`
+  - `tests/chat_tasks_test.ts :: tasks derivation: list refreshes known tasks without dropping unlisted ones`
+  - `tests/chat_tasks_test.ts :: tasks derivation: list result joined from the answered role:tool message`
+  - `tests/chat_tasks_test.ts :: tasks derivation: no task rows → no tasks section; failed calls change nothing`
+  - `tests/chat_tasks_test.ts :: tasks derivation: workflow_status folds run-record steps`
   - `tests/chat_tool_display_test.ts :: display truncates large results with explicit markers without truncating model messages`
   - `tests/chat_tool_display_test.ts :: file tool results are never display-truncated`
   - `tests/chat_tool_display_test.ts :: tool display joins actual results by id, preserves errors and assistant messages`
@@ -63,4 +76,18 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `tests/learning_test.ts :: shrinkage beats unpooled estimation on sparse cells (known truth)`
   - `tests/modern_tool_settings_test.ts :: tool argument time defaults and ceilings are live, validated atomically and projected`
   - `tests/modern_tool_settings_test.ts :: tool output visibility and per-round budgets change live without mutating model results`
+  - `tests/task_calls_under_test.ts :: calls: a failed call shows its error line under the task`
+  - `tests/task_calls_under_test.ts :: calls: earlier-turn calls are carried and new ones append`
+  - `tests/task_calls_under_test.ts :: calls: explicit task_id binding attaches even outside the active window`
+  - `tests/task_calls_under_test.ts :: calls: nothing nests on a task that never started`
+  - `tests/task_calls_under_test.ts :: calls: the task row renders the call lines under it`
+  - `tests/task_calls_under_test.ts :: calls: tool calls made while a task is active nest under that task`
+  - `tests/task_display_dedupe_test.ts :: duplication: a finished add shows ONE row — its stream:… row is dropped`
+  - `tests/task_display_dedupe_test.ts :: duplication: a retry still in flight shows a second row only while running`
+  - `tests/task_stream_msgs_test.ts :: msgs: earlier turns' messages carry; the user's request text never nests`
+  - `tests/task_stream_msgs_test.ts :: msgs: the live tail refreshes in place as it streams`
+  - `tests/task_stream_msgs_test.ts :: msgs: the row renders the message lines under the calls`
+  - `tests/task_stream_msgs_test.ts :: msgs: what the agent said while the task ran nests under it`
   - `tests/workspace_read_loop_test.ts :: failed preview reads are not automatically retried until version changes or explicit reload`
+  - `tests/workspace_restore_recovery_test.ts :: restore protects its target checkpoint during retention pruning`
+  - `tests/workspace_restore_recovery_test.ts :: safety checkpoint restore works with Deno KV`

@@ -24,8 +24,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/fastfail_repro_test.ts :: fastfail (d): truly empty completions terminate instead of re-dispatching unboundedly`
   - `tests/fastfail_repro_test.ts :: fastfail (e): request with a pre-commit dead upstream ends fast with a clear error`
   - `tests/fastfail_repro_test.ts :: fastfail (e): streaming request with a stalled committed upstream terminates well under the gateway kill`
-  - `tests/file_tasks_test.ts :: changed file with no open task adds update-references task, deduped`
-  - `tests/file_tasks_test.ts :: terminal file task is replaced on next change; generated paths skipped`
+  - `tests/file_completeness_test.ts :: completeness: a failed write envelope never shows schema-default repair notes as issues`
+  - `tests/file_completeness_test.ts :: completeness: append chunks and binary are not judged mid-stream`
   - `tests/fs_write_deadline_test.ts :: chunked workspace storage overlaps its round trips`
   - `tests/fs_write_deadline_test.ts :: fs_write overwrites without re-reading the old body, and appends with it`
   - `tests/fs_write_deadline_test.ts :: fs_write reports a diff only when it previews one`

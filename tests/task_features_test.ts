@@ -168,10 +168,14 @@ Deno.test("client plan: an enumerated request becomes one feature per feature", 
   assert(plan("Fix the login bug").length === 1, "a single request is one feature");
 });
 
-Deno.test("client plan: queued calls create features, with only real acceptance criteria", async () => {
+Deno.test("client plan: queued calls create flat tasks, with only real acceptance criteria", async () => {
   const { calls } = await clientApi();
   const out = calls({ text: "Add a CSV export button" });
-  assert(out.length === 1 && out[0].arguments.kind === "feature", "feature add");
+  // Flat tasks, not kind:"feature": a feature fans out to six board
+  // entries per request (feature + five phase sub-tasks); that churn is
+  // what the 2026-12 streamlining pass removed. kind stays available
+  // explicitly via the task tool.
+  assert(out.length === 1 && out[0].arguments.kind === undefined, "flat task add: " + JSON.stringify(out[0].arguments));
   assert(out[0].arguments.split_parts === undefined, "no split_parts opt-out any more");
   assert(out[0].arguments.acceptance === undefined, "boilerplate acceptance is not sent");
   const gated = calls({ text: "Implement the parser.: Parses 1MB in under 50 ms\nImplement the writer.: Round-trips the parser output\nacceptance: Parses 1MB in under 50 ms\nacceptance: Round-trips the parser output" });

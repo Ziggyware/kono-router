@@ -4,9 +4,10 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (23) by file:**
+- **Functions & symbols (24) by file:**
   - `routes/chat/ask-user-gate.ts`: `readQuestion` (L96–102), `listRunQuestions` (L105–111), `openQuestion` (L122–154), `answerQuestion` (L169–213), `expireQuestion` (L218–236), `waitForAnswer` (L246–275), `isRecord` (L86–94), `questionResultContent` (L280–305), `questionKey` (L82–84), `mergeQuestionOutcome` (L309–343), `askUserGateEnabled` (L73–76), `isAskUserCall` (L78–80), `QUESTION_RECORD_TTL_MS` (L46–46), `QUESTION_ANSWER_MAX` (L47–47), `QuestionStatus` (L49–49), `QuestionRecord` (L51–64), `QuestionCall` (L66–70), `AnswerOutcome` (L156–158)
   - `routes/protocols/a2a.ts`: `handleA2a` (L262–299), `a2aSendStream` (L158–203)
+  - `routes/auth.ts`: `registerAuthRoutes` (L37–163)
   - `toolbox/ask-user.ts`: `normalizeAskUserArgs` (L54–101)
   - `engine/admin-password.ts`: `setAdminPassword` (L140–154), `clearAdminPasswordForTest` (L157–162)
 - **Tests (15):**

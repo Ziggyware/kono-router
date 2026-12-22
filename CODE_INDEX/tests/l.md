@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/lavish_ui_test.ts` | 3182 | 53 | 1 | — | Ultra-lavish overlay contracts (2026-12-13): lavish.css loads last, keeps the spine (44px targets, compact events, no sideways scroll), respects reduced motion, never paints the editor line mirror, and stays inside a lean gzip budget (Render bandwidth is scarce). |
+| `tests/lavish_ui_test.ts` | 3729 | 60 | 1 | — | Ultra-lavish theme contracts (2026-12-13, amended 2026-12-22). lavish.css and chat-linear.css remain in-tree as alternate single-surface themes (chat_view_reveal_test consumes them) but are NOT linked at runtime: the shipped index.html loads look-and-feel.css before polish.css, a |
 | `tests/layout_polish_browser.mjs` | 1676 | 28 | 0 | — | — |
 | `tests/learning_test.ts` | 29321 | 581 | 8 | `learning-kernel` | — |
 | `tests/live_verify_test.ts` | 5011 | 88 | 2 | — | — |
@@ -16,19 +16,19 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 
 ## Symbols
 
-### `tests/lavish_ui_test.ts` (3.1 KB, 53 lines)
+### `tests/lavish_ui_test.ts` (3.6 KB, 60 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `html` | const | 5–5 | 73 | `html = await Deno.readTextFile(new URL("../index.html", import.meta.url))` | — | — | ← test: lavish overlay loads after every other stylesheet |
-| `css` | const | 6–6 | 75 | `css = await Deno.readTextFile(new URL("../ui/lavish.css", import.meta.url))` | — | — | ← test: lavish covers every surface with the signature system, test: lavish never paints the editor line mirror |
-| `assert` | function | 7–9 | 107 | `assert(value: unknown, message: string): asserts value` | — | — | ← test: lavish covers every surface with the signature system, test: lavish is CSS-only richness inside a lean gzip budget, test: lavish keeps tap targets, compact events, no sideways scroll, test: lavish motion respects prefers-reduced-motion +2 |
-| `test: lavish overlay loads after every other stylesheet` | effect | 10–19 | 637 | `Deno.test("lavish overlay loads after every other stylesheet", () => { const lavish = html.indexOf('<link rel="stylesheet" href="/ui/lavish.css">'); assert(lavish > 0, "lavish.css…` | — | assert, html | — |
-| `test: lavish keeps tap targets, compact events, no sideways scroll` | effect | 20–26 | 550 | `Deno.test("lavish keeps tap targets, compact events, no sideways scroll", () => { assert(/#nav button \{[^}]*min-height: 44px/.test(css), "nav targets 44px"); assert(/\.q-opt \{[^…` | — | assert | — |
-| `test: lavish motion respects prefers-reduced-motion` | effect | 27–30 | 249 | `Deno.test("lavish motion respects prefers-reduced-motion", () => { assert(/@media \(prefers-reduced-motion: reduce\)/.test(css), "reduced-motion block exists"); assert(/animation-…` | — | assert | — |
-| `test: lavish never paints the editor line mirror` | effect | 31–34 | 291 | `Deno.test("lavish never paints the editor line mirror", () => { assert(!/\.wi-line-mirror\s*\{[^}]*color:/.test(css), "mirror stays transparent (Dec 13 pannable-color bug)"); asse…` | — | assert, css | — |
-| `test: lavish is CSS-only richness inside a lean gzip budget` | effect (async) | 35–41 | 358 | `Deno.test("lavish is CSS-only richness inside a lean gzip budget", async () => { assert(!/url\(/.test(css), "no assets, fonts, or images"); const gz = await new Response( new Blob…` | — | assert | — |
-| `test: lavish covers every surface with the signature system` | effect | 42–52 | 536 | `Deno.test("lavish covers every surface with the signature system", () => { for (const hook of [ "--lux-grad", ".tl-card", ".q-card", ".patch-card", ".composer .wrapc", "#csend", "…` | — | assert, css | — |
+| `html` | const | 8–8 | 73 | `html = await Deno.readTextFile(new URL("../index.html", import.meta.url))` | — | — | ← test: lavish/chat-linear stay unlinked; polish.css is the final stylesheet |
+| `css` | const | 9–9 | 75 | `css = await Deno.readTextFile(new URL("../ui/lavish.css", import.meta.url))` | — | — | ← test: lavish covers every surface with the signature system, test: lavish never paints the editor line mirror |
+| `assert` | function | 10–12 | 107 | `assert(value: unknown, message: string): asserts value` | — | — | ← test: lavish covers every surface with the signature system, test: lavish is CSS-only richness inside a lean gzip budget, test: lavish keeps tap targets, compact events, no sideways scroll, test: lavish motion respects prefers-reduced-motion +2 |
+| `test: lavish/chat-linear stay unlinked; polish.css is the final stylesheet` | effect | 13–26 | 966 | `Deno.test("lavish/chat-linear stay unlinked; polish.css is the final stylesheet", () => { // The overlay design was superseded by the polish layer (view_polish_test // pins polish…` | — | assert, html | — |
+| `test: lavish keeps tap targets, compact events, no sideways scroll` | effect | 27–33 | 550 | `Deno.test("lavish keeps tap targets, compact events, no sideways scroll", () => { assert(/#nav button \{[^}]*min-height: 44px/.test(css), "nav targets 44px"); assert(/\.q-opt \{[^…` | — | assert | — |
+| `test: lavish motion respects prefers-reduced-motion` | effect | 34–37 | 249 | `Deno.test("lavish motion respects prefers-reduced-motion", () => { assert(/@media \(prefers-reduced-motion: reduce\)/.test(css), "reduced-motion block exists"); assert(/animation-…` | — | assert | — |
+| `test: lavish never paints the editor line mirror` | effect | 38–41 | 291 | `Deno.test("lavish never paints the editor line mirror", () => { assert(!/\.wi-line-mirror\s*\{[^}]*color:/.test(css), "mirror stays transparent (Dec 13 pannable-color bug)"); asse…` | — | assert, css | — |
+| `test: lavish is CSS-only richness inside a lean gzip budget` | effect (async) | 42–48 | 358 | `Deno.test("lavish is CSS-only richness inside a lean gzip budget", async () => { assert(!/url\(/.test(css), "no assets, fonts, or images"); const gz = await new Response( new Blob…` | — | assert | — |
+| `test: lavish covers every surface with the signature system` | effect | 49–59 | 536 | `Deno.test("lavish covers every surface with the signature system", () => { for (const hook of [ "--lux-grad", ".tl-card", ".q-card", ".patch-card", ".composer .wrapc", "#csend", "…` | — | assert, css | — |
 
 ### `tests/layout_polish_browser.mjs` (1.6 KB, 28 lines)
 
@@ -93,12 +93,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 
 Covers: —
 
-- L10 `lavish overlay loads after every other stylesheet` → —
-- L20 `lavish keeps tap targets, compact events, no sideways scroll` → —
-- L27 `lavish motion respects prefers-reduced-motion` → —
-- L31 `lavish never paints the editor line mirror` → —
-- L35 `lavish is CSS-only richness inside a lean gzip budget` → —
-- L42 `lavish covers every surface with the signature system` → —
+- L13 `lavish/chat-linear stay unlinked; polish.css is the final stylesheet` → —
+- L27 `lavish keeps tap targets, compact events, no sideways scroll` → —
+- L34 `lavish motion respects prefers-reduced-motion` → —
+- L38 `lavish never paints the editor line mirror` → —
+- L42 `lavish is CSS-only richness inside a lean gzip budget` → —
+- L49 `lavish covers every surface with the signature system` → —
 
 ### `tests/learning_test.ts` (12 tests)
 

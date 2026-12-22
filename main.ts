@@ -7,7 +7,7 @@ import { runEvolutionCycle } from "./engine/speciation.ts";
 import { registerAgentProtocols } from "./routes/agent-protocols.ts";
 import { registerAgentRun } from "./routes/agent-run.ts";
 import { registerModels } from "./routes/models.ts";
-import { registerEnvironmentRoutes } from "./routes/environment.ts";
+import { registerOnnxRoutes } from "./routes/onnx.ts";
 import { registerAdminPasswordRoutes } from "./routes/admin-password.ts";
 import { warmAdminPassword } from "./engine/admin-password.ts";
 import { registerChat } from "./routes/chat.ts";
@@ -29,6 +29,7 @@ import { honoApp, kv } from "./state.ts";
 import { hydrateForgedTools } from "./hydrate.ts";
 import { startBackfillBootSweep } from "./toolbox/rag-backfill-boot.ts";
 import { prewarmNeuralEmbed } from "./toolbox/neural-embed.ts";
+import { prewarmOnnxFallback } from "./engine/onnx-chat.ts";
 import { discoverEmbedEndpoint } from "./toolbox/embed-client.ts";
 import { bearerToken, isDelegationTokenFormat, validateDelegation, verifyDelegationMac } from "./engine/mesh/delegation.ts";
 import { bodyLimit } from "hono/body-limit";
@@ -67,6 +68,9 @@ void discoverEmbedEndpoint().catch((e) => console.warn("embed discovery boot:", 
 if (Deno.env.get("KONO_EMBED_PREWARM") === "1") {
   prewarmNeuralEmbed();
 }
+// Local fallback chat model: opt-in prewarm only (KONO_ONNX_PREWARM=1);
+// otherwise it loads lazily on the first all-providers-failed turn.
+prewarmOnnxFallback();
 
 // Outbound-bandwidth cuts first so every response passes through:
 // gzip + ETag/304 + cache headers (SSE untouched). Render Hobby
@@ -132,7 +136,7 @@ honoApp.use("/v1/*", async (c, next) => {
 registerTraces();
 registerAdminPasswordRoutes(honoApp);
 void warmAdminPassword(); // saved-password record ready for sync guards
-registerEnvironmentRoutes(honoApp);
+registerOnnxRoutes(honoApp);
 registerSpecificEndpoints(honoApp);
 
 registerFeedback();

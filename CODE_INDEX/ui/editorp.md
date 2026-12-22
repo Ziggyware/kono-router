@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#71 ui/editor-project.js` | 7869 | 143 | 6 | `workspace-vfs` | Shared, bounded virtual project helpers. They only inspect the supplied workspace; // imports and tsconfig never cause filesystem or network access. Provides globals: `editorHtmlScan, editorHtmlScript, editorHtmlTypes, editorProjectFile, editorProjectOptions, editorProjectSelect` |
+| `#76 ui/editor-project.js` | 7869 | 143 | 6 | `workspace-vfs` | Shared, bounded virtual project helpers. They only inspect the supplied workspace; // imports and tsconfig never cause filesystem or network access. Provides globals: `editorHtmlScan, editorHtmlScript, editorHtmlTypes, editorProjectFile, editorProjectOptions, editorProjectSelect` |
 
 ## Symbols
 

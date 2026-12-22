@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `main.ts` | 10343 | 229 | 0 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
+| `main.ts` | 10625 | 235 | 0 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
 | `kv-store.ts` | 15280 | 355 | 9 | `persistence` | kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso). Exports: `KvListOptions, KvListSelector, createTursoKv, encodeKey, keyPrefixRange, kvListPageSql, kvListRange, kvOpTimeoutMs`… |
 | `state.ts` | 12111 | 279 | 3 | `persistence`, `learning-kernel`, `images` | state.ts — shared runtime state extracted from main.ts (singletons, caches, registries). Exports: `ARM_CELLS, ARM_DEFS, DECISION_TTL_MS, FORGED_TOOLS, FREE_TIER_DAILY, IMAGE_BLOCKED, IMAGE_MODELS, KV_STORAGE_STATUS`… |
 | `catalog-sync.ts` | 1283 | 40 | 2 | `routing-mesh`, `shared-contracts` | catalog-sync.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ensureCatalogSynced` |
@@ -21,18 +21,18 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `util.ts` | 9956 | 257 | 16 | `tool-plane-core`, `pages-security`, `routing-mesh`, `learning-kernel` | util.ts — shared helper functions extracted from main.ts. Exports: `DEFAULT_UPSTREAM_UA, armCellKey, buildRotatedHeaders, classifyPromptIntent, errText, extractMessageText, isEndpointConfigured, learnCellKey`… |
 | `tools-schema.ts` | 445 | 8 | 0 | `tool-plane-core` | JSON Schema subset & repair public API — see schema/*.ts. Exports: `JsonValue, SchemaIssue, ValidateOptions, ValidationResult, asNumber, asString, cloneJson, utf8Bytes`… |
 | `tools-text.ts` | 15566 | 439 | 13 | `tool-plane-core` | tools-text.ts — text tool-call parsing extracted from tools.ts. Exports: `BAR_STRING_DELIM, DetailedTextToolCall, Json, TEXT_CALL_OPENERS, TextDialect, TextToolCall, isPlainObject, parseAttributedBody`… |
-| `tools.ts` | 2624 | 23 | 0 | `tool-plane-core` | Tool plane public API — see tool-plane/*.ts for implementation modules. Exports: `CallArgumentKey, CallNameKey, CanonicalToolCall, DEFAULT_AUTO_TOOLS, DEFAULT_MAX_RESULT_BYTES, DEFAULT_TOOL_TIMEOUT_MS, DetailedTextToolCall, ExecuteOptions`… |
+| `tools.ts` | 2663 | 23 | 0 | `tool-plane-core` | Tool plane public API — see tool-plane/*.ts for implementation modules. Exports: `CallArgumentKey, CallNameKey, CanonicalToolCall, DEFAULT_AUTO_TOOLS, DEFAULT_MAX_RESULT_BYTES, DEFAULT_TOOL_TIMEOUT_MS, DetailedTextToolCall, ENGINEERING_STANDARDS`… |
 
 ## Symbols
 
-### `main.ts` (10.1 KB, 229 lines)
+### `main.ts` (10.4 KB, 235 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `smallBodyLimit` | const | 82–82 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
-| `largeBodyLimit` | const | 84–84 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
-| `gcFn` | const | 175–175 | 45 | `gcFn = (globalThis as { gc?: () => void }).gc` | `pages-security` | — | — |
-| `app` | const | 193–201 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), call (tests/admin_password_test.ts), rpc (tests/agent_protocols_test.ts) +151 |
+| `smallBodyLimit` | const | 87–87 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
+| `largeBodyLimit` | const | 89–89 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
+| `gcFn` | const | 181–181 | 45 | `gcFn = (globalThis as { gc?: () => void }).gc` | `pages-security` | — | — |
+| `app` | const | 199–207 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), call (tests/admin_password_test.ts), rpc (tests/agent_protocols_test.ts) +154 |
 
 ### `kv-store.ts` (14.9 KB, 355 lines)
 
@@ -64,7 +64,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `MemEntry` | type | 19–19 | 92 | `type MemEntry = { key: unknown[]; value: unknown; stamp: string; expiresAt: number \| null }` | `persistence` | — | — |
 | `createMemoryKv` | function | 20–99 | 3714 | `createMemoryKv(): Deno.Kv` | `persistence` | store | uses: ?a, ?b, ?c, ?checks, ?cur, ?e, ?entry, ?key |
 | `kvSelection` | const | 100–132 | 1776 | `kvSelection: { kv: Deno.Kv; backend: "turso" \| "deno-kv" \| "memory"; persistent: boolean; warning?: string } = await (async () => { // Explicit local KV selection wins over hosted…` | `persistence` | — | — |
-| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← clearAdminPasswordForTest (engine/admin-password.ts), setAdminPassword (engine/admin-password.ts), warmAdminPassword (engine/admin-password.ts), loadFromKv (engine/arena-prior.ts) +96 |
+| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← clearAdminPasswordForTest (engine/admin-password.ts), setAdminPassword (engine/admin-password.ts), warmAdminPassword (engine/admin-password.ts), loadFromKv (engine/arena-prior.ts) +101 |
 | `kvSetMany` | function (exp async) | 139–161 | 917 | `async kvSetMany(entries: Array<{ key: Deno.KvKey; value: unknown; expireIn?: number }>): Promise<void>` | `persistence`, `chat-completions`, `tool-plane-core` | kv | ← publishManifest (routes/chat/checkpoint-store.ts), writeConversation (routes/conversations.ts), POST /v1/tools/:name/parameter-defaults (routes/tools.ts), registerToolsRoutes (routes/tools.ts) · uses: ?r, ?tx |
 | `kvDeleteMany` | function (exp async) | 162–169 | 308 | `async kvDeleteMany(keys: Deno.KvKey[]): Promise<void>` | `persistence`, `tool-plane-core`, `chat-completions` | kv | ← removeChunks (routes/chat/checkpoint-store.ts), removeChunks (routes/conversations.ts), DELETE /v1/tools/:name/parameter-defaults (routes/tools.ts), POST /v1/tools/:name/parameter-defaults (routes/tools.ts) +1 |
 | `KV_STORAGE_STATUS` | const (exp) | 171–176 | 269 | `KV_STORAGE_STATUS = { backend: kvSelection.backend, persistent: kvSelection.persistent, durability: kvSelecti…` | `persistence` | — | — |
@@ -83,7 +83,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `FORGED_TOOLS` | const (exp) | 229–229 | 47 | `FORGED_TOOLS = new Map<string, ForgedToolDef>()` | `speciation`, `persistence`, `tool-plane-core` | — | ← getForgedDef (engine/mesh/forged.ts), registerForgedTool (engine/mesh/forged.ts), retireForgedTool (engine/mesh/forged.ts), admitVariant (engine/speciation/gauntlet.ts) +6 |
 | `UNIVERSAL_MODEL_ALIAS` | const (exp) | 235–235 | 37 | `UNIVERSAL_MODEL_ALIAS = "gpt-4o-mini"` | `persistence` | — | — |
 | `SSE_HEADERS` | const (exp) | 239–239 | 125 | `SSE_HEADERS = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", "Conne…` | `persistence` | — | — |
-| `honoApp` | const (exp) | 243–243 | 20 | `honoApp = new Hono()` | `chat-completions`, `tool-plane-core`, `observability` | — | ← runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), mutateWithModel (engine/speciation/operators.ts), internalChat (routes/agent-run/internal.ts) +21 |
+| `honoApp` | const (exp) | 243–243 | 20 | `honoApp = new Hono()` | `chat-completions`, `tool-plane-core`, `observability` | — | ← runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), mutateWithModel (engine/speciation/operators.ts), internalChat (routes/agent-run/internal.ts) +22 |
 | `FREE_TIER_DAILY` | const (exp) | 255–255 | 20 | `FREE_TIER_DAILY = 50` | `persistence` | — | — |
 | `IMAGE_MODELS` | const (exp) | 269–273 | 254 | `IMAGE_MODELS = [ { id: "kono-image", provider: "pollinations", upstreamModel: "turbo" }, { id: "kono-ima…` | `images`, `routing-mesh`, `tool-plane-core` | — | ← buildModelList (engine/mesh/status.ts), POST /v1/images/generations (routes/images.ts), registerImages (routes/images.ts) |
 | `IMAGE_BLOCKED` | const (exp) | 278–278 | 33 | `IMAGE_BLOCKED = new Set<string>()` | `images`, `shared-contracts`, `persistence` | — | ← openAIImageBackends (engine/mesh/status.ts), hydrateImageBlocks (hydrate.ts), POST /v1/images/probe (routes/images.ts), noteImageOutcome (routes/images.ts) +1 |
@@ -248,7 +248,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `classifyPromptIntent` | function (exp) | 127–154 | 952 | `classifyPromptIntent(messages: Array<{ role: string; content: unknown }>, hasTools = false, reasoningEffort?: string): RoutingMode` | `routing-mesh`, `tool-plane-core`, `learning-kernel` | extractMessageText | ← registerMeshTools (engine/mesh/tools.ts), prepareChatSetup (routes/chat/setup.ts) |
 | `isEndpointConfigured` | function (exp) | 164–172 | 380 | `isEndpointConfigured(endpoint: ServiceJsonEndpoint): boolean` | `routing-mesh`, `pages-security` | — | ← makeServiceJsonProvider (engine/registry.ts), providerModelHints (engine/registry.ts), serviceJsonProviders (engine/registry.ts), validateServiceJsonProvider (engine/registry.ts) |
 | `logErr` | arrow (exp) | 176–176 | 55 | `logErr = (e: unknown)` | `pages-security`, `learning-kernel` | — | ← writeLesson (engine/learning.ts) |
-| `errText` | arrow (exp) | 179–179 | 70 | `errText = (e: unknown)` | `chat-completions`, `tool-plane-core`, `learning-kernel` | — | ← openUpstreamAdaptive (engine/dispatch/upstream.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runVariantExecution (engine/speciation/dispatch.ts) +24 |
+| `errText` | arrow (exp) | 179–179 | 70 | `errText = (e: unknown)` | `chat-completions`, `tool-plane-core`, `learning-kernel` | — | ← openUpstreamAdaptive (engine/dispatch/upstream.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runVariantExecution (engine/speciation/dispatch.ts) +26 |
 | `toolNamespace` | function (exp) | 212–218 | 501 | `toolNamespace(c: Context): string` | `tool-plane-core`, `chat-completions`, `learning-kernel` | normalizeToolName, req | ← toolCaps (engine/dispatch/normalize.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runBufferedChat (routes/chat/buffered.ts) +13 · uses: normalizeToolName |
 | `toolPlaneEnabled` | function (exp) | 223–225 | 92 | `toolPlaneEnabled(): boolean` | `tool-plane-core`, `chat-completions`, `shared-contracts` | — | ← prepareChatSetup (routes/chat/setup.ts), GET /v1/tools (routes/tools.ts), registerToolsRoutes (routes/tools.ts) |
 | `maxToolRounds` | function (exp) | 235–241 | 371 | `maxToolRounds(requested?: unknown): number` | `tool-plane-core`, `chat-completions`, `routing-mesh` | — | ← buildHealthPayload (engine/mesh/status.ts), prepareChatSetup (routes/chat/setup.ts), GET /v1/tools (routes/tools.ts), registerToolsRoutes (routes/tools.ts) +2 · uses: ?clampNum |

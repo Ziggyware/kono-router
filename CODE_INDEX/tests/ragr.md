@@ -26,7 +26,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/rag_remote_catchup_test.ts` (2 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`
 
-- L16 `catchup re-embeds stale chunks only, in batches` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L53 `catchup with no remote endpoint does nothing` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L16 `catchup re-embeds stale chunks only, in batches` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L53 `catchup with no remote endpoint does nothing` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`

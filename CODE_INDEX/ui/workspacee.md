@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#107 ui/workspace-editor.js` | 38213 | 620 | 22 | `workspace-vfs` | — Provides globals: `detachEditor, savedLayout, wspChoosePane, wspCloseFile, wspDragPath, wspDropClear, wspDropDir, wspDropMove`… |
+| `#114 ui/workspace-editor.js` | 38224 | 620 | 22 | `workspace-vfs` | — Provides globals: `detachEditor, savedLayout, wspChoosePane, wspCloseFile, wspDragPath, wspDropClear, wspDropDir, wspDropMove`… |
 
 ## Symbols
 
@@ -19,7 +19,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `wspRows` | function | 2–41 | 1964 | `wspRows()` | `workspace-vfs`, `workspace-studio` | buildFileTree, wsFiles | ← wspRenderTree · uses: ?a, ?b, buildFileTree, ?n, ?node, ?r, wsFiles, wsp |
 | `wspSize` | arrow | 42–42 | 114 | `wspSize = (b)` | `workspace-vfs`, `workspace-studio` | — | ← wspInspect, wspSizeHTML, kitFileMenu (ui/workspace-kit-harvest.js), kitEditorEmptyHTML (ui/workspace-kit-status.js) +1 |
 | `wspSizeHTML` | arrow | 45–48 | 177 | `wspSizeHTML = (b)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | esc, wspSize | ← wspRenderTree · uses: esc |
-| `wspRenderTree` | function | 49–63 | 1611 | `wspRenderTree()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | Lru.clear, $, esc, wspRows, wspSizeHTML, wspEntry | ← wspEdit (ui/workspace-analyze.js), wspSelect, wspToggleDir, kitFileMenu (ui/workspace-kit-harvest.js) +6 · uses: $, esc, ?r, wsp, wspEntry |
+| `wspRenderTree` | function | 49–63 | 1622 | `wspRenderTree()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | Lru.clear, $, esc, wspRows, wspSizeHTML, wspEntry | ← wspEdit (ui/workspace-analyze.js), wspSelect, wspToggleDir, kitFileMenu (ui/workspace-kit-harvest.js) +6 · uses: $, esc, ?r, wsp, wspEntry |
 | `wspToggleDir` | function | 64–67 | 164 | `wspToggleDir(path, open)` | `workspace-vfs`, `workspace-studio` | wspRenderTree | uses: wsp, ?wspSave |
 | `wspDragPath` | let | 106–106 | 18 | `wspDragPath = null` | `workspace-vfs` | — | — |
 | `wspDropDir` | arrow | 107–113 | 203 | `wspDropDir = (e)` | `workspace-vfs` | — | — |

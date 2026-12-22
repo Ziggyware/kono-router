@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/ui_dom_jsdom_test.ts` | 32233 | 585 | 7 | — | deno-lint-ignore-file no-explicit-any // [ui] DOM verification pass (Packet E): the editor context-menu DOM layer // (ui/editor-ctx-nav.js + ui/editor-ctx-menu.js over the pure model in // ui/editor-ctx-core.js / ui/editor-ctx-gen.js) and the tasks/questions // transcript renderi |
-| `tests/ui_preferences_view_test.mjs` | 3633 | 40 | 1 | — | — |
+| `tests/ui_preferences_view_test.mjs` | 4736 | 53 | 1 | — | — |
 | `tests/ui_quality_test.ts` | 11303 | 298 | 1 | — | Exercise the same budget helpers used by the workspace, not a copy. |
 | `tests/ui_src.ts` | 1424 | 30 | 3 | — | Reads a logical dashboard classic-script bundle (`ui/chat.js`, `ui/workspace-kit.js`, …) by concatenating its physical slices (`ui/<name>.js` + `ui/<name>-<part>.js`) in the exact `<script src="/ui/...">` order declared in `index.html`. Raw-source assertions and section-marker sl Exports: `readUiBundle, uiBundleSlices, uiScriptOrder` |
 | `tests/upstream_403_test.ts` | 19411 | 322 | 4 | `upstream-dispatch`, `learning-kernel` | — |
@@ -32,15 +32,16 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `loadTranscript` | function (async) | 336–369 | 2077 | `async loadTranscript(document: any, conv: any)` | — | assert, readUiBundle | uses: ?meta, readUiBundle, ?src |
 | `transcriptFixture` | function | 371–405 | 1556 | `transcriptFixture()` | — | — | — |
 
-### `tests/ui_preferences_view_test.mjs` (3.5 KB, 40 lines)
+### `tests/ui_preferences_view_test.mjs` (4.6 KB, 53 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `schema` | const | 6–6 | 52 | `schema = await readFile('ui/preferences.js', 'utf8')` | — | — | — |
 | `view` | const | 7–7 | 55 | `view = await readFile('ui/preferences-view.js', 'utf8')` | — | — | — |
-| `fixture` | function | 8–22 | 1603 | `fixture()` | `chat-completions`, `tool-plane-core` | Parser.parse | ← test: settings change live, validate, persist and reset by group · uses: ?children, ?fn, ?item, ?k, label, ?node, ?type, ?v |
+| `fixture` | function | 8–22 | 1661 | `fixture()` | `chat-completions`, `tool-plane-core` | Parser.parse | ← test: research group renders and look-and-feel attributes land on :root, test: settings change live, validate, persist and reset by group · uses: ?children, ?fn, ?item, ?k, label, ?node, ?type, ?v |
 | `test: settings change live, validate, persist and reset by group` | effect | 23–34 | 1231 | `test('settings change live, validate, persist and reset by group',()=>{ const {nodes,vars,root,saved}=fixture(); const change=(key,value)=>{const el=nodes.get('#pref-'+key); if(el…` | — | fixture | uses: assert, ?el |
-| `test: settings reject malformed persisted color, choices and bounds` | effect | 35–39 | 530 | `test('settings reject malformed persisted color, choices and bounds',()=>{ const ctx=vm.createContext({}); vm.runInContext(schema,ctx); const data=JSON.parse(vm.runInContext(`JSON…` | `chat-completions`, `tool-plane-core` | Parser.parse | uses: assert, vm |
+| `test: research group renders and look-and-feel attributes land on :root` | effect | 35–47 | 1044 | `test('research group renders and look-and-feel attributes land on :root',()=>{ const {nodes,root,saved}=fixture(); const change=(key,value)=>{const el=nodes.get('#pref-'+key); if(…` | — | fixture | uses: assert, ?el |
+| `test: settings reject malformed persisted color, choices and bounds` | effect | 48–52 | 530 | `test('settings reject malformed persisted color, choices and bounds',()=>{ const ctx=vm.createContext({}); vm.runInContext(schema,ctx); const data=JSON.parse(vm.runInContext(`JSON…` | `chat-completions`, `tool-plane-core` | Parser.parse | uses: assert, vm |
 
 ### `tests/ui_quality_test.ts` (11.0 KB, 298 lines)
 
@@ -68,7 +69,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `uiScriptOrder` | function (exp) | 8–10 | 161 | `uiScriptOrder(html: string): string[]` | — | — | ← uiBundleSlices, test: viz slices are wired in dependency order, exist, and stay under 24 KiB (tests/viz_contract_test.ts) |
 | `uiBundleSlices` | function (exp) | 12–22 | 573 | `uiBundleSlices(html: string, logical: string): string[]` | — | uiScriptOrder | ← readUiBundle |
-| `readUiBundle` | function (exp async) | 24–29 | 340 | `async readUiBundle(logical: string): Promise<string>` | `chat-completions` | uiBundleSlices | ← loadApi (tests/chat_stream_thinking_display_test.ts), test: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker (tests/chat_tasks_questions_persistence_test.ts), test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: malformed entries are dropped, never repaired with an invented value (tests/chat_tasks_questions_persistence_test.ts) +38 · uses: ?meta |
+| `readUiBundle` | function (exp async) | 24–29 | 340 | `async readUiBundle(logical: string): Promise<string>` | `chat-completions` | uiBundleSlices | ← test: conversation save skips a PUT whose messages the server already has (tests/call_dedupe_test.ts), loadApi (tests/chat_stream_thinking_display_test.ts), test: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker (tests/chat_tasks_questions_persistence_test.ts), test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts) +43 · uses: ?meta |
 
 ### `tests/upstream_403_test.ts` (19.0 KB, 322 lines)
 
@@ -119,12 +120,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 ## Test suite index
 
-### `tests/ui_preferences_view_test.mjs` (2 tests)
+### `tests/ui_preferences_view_test.mjs` (3 tests)
 
 Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 
 - L23 `settings change live, validate, persist and reset by group` → `chat-completions`, `tool-plane-core`
-- L35 `settings reject malformed persisted color, choices and bounds` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L35 `research group renders and look-and-feel attributes land on :root` → `chat-completions`, `tool-plane-core`
+- L48 `settings reject malformed persisted color, choices and bounds` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 
 ### `tests/ui_quality_test.ts` (8 tests)
 

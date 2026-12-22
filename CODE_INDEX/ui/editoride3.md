@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#81 ui/editor-ide3-core.js` | 13147 | 252 | 29 | — | IDE layer 3: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide3_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `IDE3_CATALOG, IDE3_FIXES, i3Camel, i3Fields, i3Lines, i3Pascal, ide3ConstantCaseNames, ide3ExtractLinks`… |
+| `#86 ui/editor-ide3-core.js` | 13147 | 252 | 29 | — | IDE layer 3: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide3_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `IDE3_CATALOG, IDE3_FIXES, i3Camel, i3Fields, i3Lines, i3Pascal, ide3ConstantCaseNames, ide3ExtractLinks`… |
 
 ## Symbols
 

@@ -77,7 +77,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 44 files.
 | `r.addText` | method | 18–19 | 30 | `addText(e)` | — | n | — |
 | `r.openNode` | method | 19–23 | 316 | `openNode(e)` | — | e, n, s | — |
 | `r.closeNode` | method | 23–24 | 45 | `closeNode(e)` | — | s | — |
-| `r.value` | method | 24–24 | 27 | `value()` | `tool-plane-core`, `agent-orchestration`, `toolbox-builtins` | — | ← readBoundedErrorBody (engine/dispatch/upstream.ts), coerceTextValue (engine/mesh/forged.ts), refIds (host/decompose.ts), intake (host/intake.ts) +21 |
+| `r.value` | method | 24–24 | 27 | `value()` | `tool-plane-core`, `agent-orchestration`, `toolbox-builtins` | — | ← readBoundedErrorBody (engine/dispatch/upstream.ts), coerceTextValue (engine/mesh/forged.ts), validateNumber (engine/onnx-config.ts), refIds (host/decompose.ts) +23 |
 | `r.span` | method | 24–25 | 44 | `span(e)` | — | — | — |
 | `o` | arrow | 25–26 | 62 | `o = (e={})` | — | — | ← a.openNode |
 | `a` | class | 26–37 | 772 | `class a` | — | — | ← ee.E, ee._, a._collapse, ee |
@@ -96,7 +96,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 44 files.
 | `c.startScope` | method | 38–38 | 31 | `startScope(e)` | — | — | ← ee.E, ee |
 | `c.endScope` | method | 38–39 | 29 | `endScope()` | — | — | ← ee.E, ee |
 | `c.__addSublanguage` | method | 39–40 | 77 | `__addSublanguage(e, t)` | — | — | ← ee.E, ee, E.u |
-| `c.toHTML` | method | 40–41 | 50 | `toHTML()` | `tool-plane-core`, `agent-orchestration`, `toolbox-builtins` | r.value | ← ee.E, ee |
+| `c.toHTML` | method | 40–41 | 50 | `toHTML()` | `tool-plane-core` | r.value | ← ee.E, ee |
 | `c.finalize` | method | 41–42 | 43 | `finalize()` | — | a.closeAllNodes | ← ee.E, ee |
 | `l` | function | 42–43 | 59 | `l(e)` | — | — | ← ee.E, Z, ee, f +3 |
 | `g` | function | 43–43 | 36 | `g(e)` | — | h | ← D, ee.E, ee, E.h +1 |

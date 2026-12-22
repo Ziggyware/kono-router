@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 8 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `learning/compute.ts` | 1807 | 40 | 1 | `learning-kernel` | 6. COMPUTE ALLOCATION BY VALUE OF INFORMATION Exports: `ComputeDecision, decideCompute` |
-| `learning/context.ts` | 11321 | 241 | 8 | `learning-kernel` | 1. TASK CONTEXT — a small, stable, deterministic class set Exports: `LESSON_CORRECTIONS, TASK_CLASSES, TaskClass, TaskContext, TaskFeatures, VERIFIER_KINDS, classifyTask, correctionFor`… |
+| `learning/context.ts` | 11353 | 241 | 8 | `learning-kernel` | 1. TASK CONTEXT — a small, stable, deterministic class set Exports: `LESSON_CORRECTIONS, TASK_CLASSES, TaskClass, TaskContext, TaskFeatures, VERIFIER_KINDS, classifyTask, correctionFor`… |
 | `learning/lessons.ts` | 5667 | 171 | 7 | `learning-kernel` | 7. LESSONS — each lesson is itself an arm, with efficacy tracking Exports: `DecisionLog, Lesson, drEstimate, evaluateArmPolicies, ipsEstimate, lessonMean, rankLessons, shouldPruneLesson` |
 | `learning/posterior.ts` | 3456 | 89 | 8 | `learning-kernel` | 3. CONTEXTUAL POSTERIOR — Beta per (arm, class), empirical-Bayes shrinkage Exports: `BetaCell, betaMean, betaVariance, discountCell, effectivePosterior, emptyCell, estimateShrinkageKappa, observeCell`… |
 | `learning/reporting.ts` | 3682 | 85 | 5 | `learning-kernel` | 9. REPORTING — regret curve, calibration, reward per extra token, caps Exports: `DecisionRecord, calibrationBuckets, fitRegretExponent, pruneCells, regretCurve, rewardPerExtraToken` |
@@ -46,7 +46,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 8 files.
 | `classifyTask` | function (exp) | 140–202 | 3384 | `classifyTask(input: { messages: MessageLike[]; hasTools?: boolean; toolChoice?: unknown; responseFormat?: unknown; reasoningEffort?: string; }): TaskContext` | `routing-mesh`, `learning-kernel`, `chat-completions` | detectLanguage, messageText, nearestCentroid | ← prepareChatSetup (routes/chat/setup.ts), test: classifier: stable small class set, deterministic rules (tests/learning_test.ts), base (tests/router_think_test.ts), heavyBuild (tests/router_think_test.ts) +1 |
 | `VERIFIER_KINDS` | const (exp) | 208–213 | 136 | `VERIFIER_KINDS: Record<string, string> = { math: "calculate", json: "json_schema", tool: "tool_schema", code: "sandbox_tests", }` | `learning-kernel` | — | — |
 | `failureSignature` | function (exp) | 215–219 | 264 | `failureSignature(kind: string, detail = ""): string` | `learning-kernel` | — | ← runBufferedChat (routes/chat/buffered.ts), toolVerdictLessons (routes/dispatch/verdict.ts), POST /v1/feedback (routes/feedback.ts), registerFeedback (routes/feedback.ts) · uses: ?s |
-| `LESSON_CORRECTIONS` | const (exp) | 221–233 | 1822 | `LESSON_CORRECTIONS: Record<string, string> = { verifier_math_mismatch: "Recompute every arithmetic step with the calculate tool and st…` | `learning-kernel` | — | — |
+| `LESSON_CORRECTIONS` | const (exp) | 221–233 | 1854 | `LESSON_CORRECTIONS: Record<string, string> = { verifier_math_mismatch: "Recompute every arithmetic step with the calculate tool and st…` | `learning-kernel` | — | — |
 | `correctionFor` | function (exp) | 235–240 | 270 | `correctionFor(signature: string): string` | `learning-kernel` | — | ← writeLesson (engine/learning.ts) |
 
 ### `learning/lessons.ts` (5.5 KB, 171 lines)

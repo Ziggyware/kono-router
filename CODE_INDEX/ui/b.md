@@ -16,8 +16,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 10 files.
 | `ui/boost-source.js` | 4479 | 49 | 4 | — | — |
 | `ui/boost-view.js` | 6512 | 65 | 4 | `chat-completions` | — |
 | `#1 ui/boot-theme.js` | 477 | 9 | 0 | `dashboard-shell` | Pre-paint theme boot: runs synchronously in <head> before any CSS // applies, so the first frame already carries the saved theme. |
-| `#57 ui/builder-brief.js` | 5790 | 84 | 9 | — | Project brief: local draft per chat; workspace persistence is explicit. Provides globals: `BUILDER_BRIEF_FIELDS, BUILDER_BRIEF_LIMIT, BUILDER_BRIEF_PATH, builderBriefCurrent, builderBriefEmpty, builderBriefKey, builderBriefOpen, builderBriefPrompt`… |
-| `#144 ui/boot.js` | 959 | 21 | 1 | `dashboard-shell` | BOOT // Provides globals: `storageBannerAutoDismiss` |
+| `#60 ui/builder-brief.js` | 5790 | 84 | 9 | — | Project brief: local draft per chat; workspace persistence is explicit. Provides globals: `BUILDER_BRIEF_FIELDS, BUILDER_BRIEF_LIMIT, BUILDER_BRIEF_PATH, builderBriefCurrent, builderBriefEmpty, builderBriefKey, builderBriefOpen, builderBriefPrompt`… |
+| `#151 ui/boot.js` | 959 | 21 | 1 | `dashboard-shell` | BOOT // Provides globals: `storageBannerAutoDismiss` |
 
 ## Symbols
 

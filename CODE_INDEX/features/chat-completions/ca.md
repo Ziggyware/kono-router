@@ -9,7 +9,10 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tool-plane/call-parser.ts`: `toolCallView` (L282–299), `parseStructuredToolCall` (L123–182)
   - `toolbox/testing/cases.ts`: `parseUiFile` (L69–78)
   - `engine/providers/candidates.ts`: `allSweepCandidates` (L113–156), `runCanaryProbeOnTopCandidates` (L211–260)
-- **Tests (3):**
+- **Tests (6):**
+  - `tests/call_dedupe_test.ts :: a smoke-test round is refused without running anything; a second one ends the loop`
+  - `tests/call_dedupe_test.ts :: conversation save skips a PUT whose messages the server already has`
+  - `tests/call_dedupe_test.ts :: rounds that execute nothing new end the loop after the idle limit`
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
   - `tests/call_parser_test.ts :: canonical parser: native malformed, empty, duplicate`
   - `tests/call_parser_test.ts :: canonical parser: per-site policies preserve historical readings`

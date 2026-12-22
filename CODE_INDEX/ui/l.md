@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#110 ui/library.js` | 21486 | 378 | 21 | `library-sync`, `chat-completions` | conversation library: named snapshots of the one live conversation. // The router is the durable home (/v1/conversations); the localStorage // library stays as cache and offline fallback, and entries that exist // only locally are marked as such instead of claiming a save happene Provides globals: `b64decodeText, b64encodeText, chatRail, chatRailToggle, closeMobileChatRail, convListMerged, convRemote, crc32`… |
-| `#113 ui/library-intel.js` | 6785 | 113 | 4 | `library-sync`, `workspace-studio` | // A read-only analysis pass over the real workspace: structure, // endpoints, dependencies, tests, loose ends, and a checklist of the // things a healthy project has. Everything shown is computed from the // files themselves — no invented grades. Provides globals: `amodelEl, analyzeWorkspace, cmodelEl, openWorkspace, wsDrawerOpen, wsOpenAny` |
-| `#114 ui/library-forge.js` | 8017 | 171 | 8 | `library-sync` | — Provides globals: `FGP_TYPES, FORGE_EXAMPLES, fgpCoerceDefault, fgpCollect, fgpCompatible, fgpDefaultText, fgpEl, fgpMode`… |
+| `#117 ui/library.js` | 21486 | 378 | 21 | `library-sync`, `chat-completions` | conversation library: named snapshots of the one live conversation. // The router is the durable home (/v1/conversations); the localStorage // library stays as cache and offline fallback, and entries that exist // only locally are marked as such instead of claiming a save happene Provides globals: `b64decodeText, b64encodeText, chatRail, chatRailToggle, closeMobileChatRail, convListMerged, convRemote, crc32`… |
+| `#120 ui/library-intel.js` | 6785 | 113 | 4 | `library-sync`, `workspace-studio` | // A read-only analysis pass over the real workspace: structure, // endpoints, dependencies, tests, loose ends, and a checklist of the // things a healthy project has. Everything shown is computed from the // files themselves — no invented grades. Provides globals: `amodelEl, analyzeWorkspace, cmodelEl, openWorkspace, wsDrawerOpen, wsOpenAny` |
+| `#121 ui/library-forge.js` | 8017 | 171 | 8 | `library-sync` | — Provides globals: `FGP_TYPES, FORGE_EXAMPLES, fgpCoerceDefault, fgpCollect, fgpCompatible, fgpDefaultText, fgpEl, fgpMode`… |
 
 ## Symbols
 

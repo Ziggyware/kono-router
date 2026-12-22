@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/chat_builder_test.ts` | 12851 | 281 | 11 | — | — |
+| `tests/chat_builder_test.ts` | 13378 | 290 | 11 | — | — |
 
 ## Symbols
 
-### `tests/chat_builder_test.ts` (12.5 KB, 281 lines)
+### `tests/chat_builder_test.ts` (13.1 KB, 290 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `test: builder profile: deterministic scoring is a pure function of the record` | effect | 139–165 | 1180 | `test("builder profile: deterministic scoring is a pure function of the record", () => { const now = 1_763_000_000_000; const rec = { ...syntheticRecord("prov-x", "qwen/qwen3-coder…` | `routing-mesh`, `learning-kernel` | syntheticRecord, scoreRecord | uses: scoreRecord, syntheticRecord |
 | `test: builder profile: no strategy arm is applied and tools are implied` | effect (async) | 167–212 | 2441 | `test("builder profile: no strategy arm is applied and tools are implied", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; const session = "builder-arm-"…` | — | app, answerCompletion, asJson, chatRequest, installMock, pickHealthyUrl +3 | uses: app, ?t |
 | `test: builder profile: the agent loop runs on implied tools and continues the conversation` | effect (async) | 214–243 | 1551 | `test("builder profile: the agent loop runs on implied tools and continues the conversation", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; const sessi…` | — | app, answerCompletion, asJson, chatRequest, installMock, pickHealthyUrl +3 | uses: app, ?m |
-| `test: builder profile: kono_gate:false is ignored — the build gate still sends broken work back` | effect (async) | 245–280 | 2600 | `test("builder profile: kono_gate:false is ignored — the build gate still sends broken work back", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; const …` | — | app, answerCompletion, asJson, chatRequest, installMock, pickHealthyUrl +4 | uses: app, ?e |
+| `test: builder profile: kono_gate:false is ignored — the build gate still sends broken work back` | effect (async) | 245–289 | 3127 | `test("builder profile: kono_gate:false is ignored — the build gate still sends broken work back", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; const …` | — | app, answerCompletion, asJson, chatRequest, installMock, pickHealthyUrl +4 | uses: app, ?e |
 
 ## Test suite index
 

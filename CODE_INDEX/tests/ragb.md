@@ -182,15 +182,15 @@ Covers: `toolbox-builtins`, `chat-completions`, `learning-kernel`, `persistence`
 
 ### `tests/rag_backfill_pause_test.ts` (8 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `workspace-studio`, `workspace-vfs`
+Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `agent-loop`, `workspace-studio`, `workspace-vfs`
 
 - L103 `backfill pause: stops mid-job, checkpoint intact, resume continues to done` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L144 `backfill cancel: terminal — never runs again, pause refused` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L199 `boot sweep: paused/cancelled are held, never resumed; stale running still resumes` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L199 `boot sweep: paused/cancelled are held, never resumed; stale running still resumes` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 - L237 `backfill pause: finds the job across session namespaces via the index` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
 - L256 `yield-to-chat: embedding windows wait out active chat + idle tail, then proceed` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L312 `yield-to-chat: pause during a yield stops the job instead of trapping it` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L358 `backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L358 `backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 - L394 `[ui] rag panel: job row shows pause/resume/cancel wired to the endpoints` → `toolbox-builtins`, `workspace-studio`, `workspace-vfs`
 
 ### `tests/rag_backfill_stall_test.ts` (1 tests)
@@ -201,13 +201,13 @@ Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 
 ### `tests/rag_backfill_test.ts` (8 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `agent-orchestration`
+Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `agent-orchestration`, `agent-loop`
 
 - L149 `rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L233 `rag backfill: a second run is a free no-op (content-addressed dupes)` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L254 `rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L307 `rag backfill: bounded per run — a tiny chunk budget stops the job with bounded_stop` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 - L326 `rag backfill: resume continues from the persisted checkpoint cursor` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L364 `rag reindex: re-embeds every chunk under the current model and reports mismatches fixed` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L436 `rag backfill HTTP: POST starts a job, GET polls it to done` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L364 `rag reindex: re-embeds every chunk under the current model and reports mismatches fixed` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L436 `rag backfill HTTP: POST starts a job, GET polls it to done` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 - L489 `rag reindex HTTP: re-embeds a collection under the current model` → `toolbox-builtins`

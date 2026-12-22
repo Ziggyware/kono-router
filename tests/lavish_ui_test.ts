@@ -1,21 +1,28 @@
-/** Ultra-lavish overlay contracts (2026-12-13): lavish.css loads last,
- *  keeps the spine (44px targets, compact events, no sideways scroll),
- *  respects reduced motion, never paints the editor line mirror, and
- *  stays inside a lean gzip budget (Render bandwidth is scarce). */
+/** Ultra-lavish theme contracts (2026-12-13, amended 2026-12-22).
+ *  lavish.css and chat-linear.css remain in-tree as alternate single-surface
+ *  themes (chat_view_reveal_test consumes them) but are NOT linked at
+ *  runtime: the shipped index.html loads look-and-feel.css before polish.css,
+ *  and polish.css is the single final stylesheet (pinned by
+ *  view_polish_test). The Dec-13 "lavish/chat-linear load last" contract was
+ *  superseded by the polish layer and is asserted accordingly. */
 const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
 const css = await Deno.readTextFile(new URL("../ui/lavish.css", import.meta.url));
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
 }
-Deno.test("lavish overlay loads after every other stylesheet", () => {
-  const lavish = html.indexOf('<link rel="stylesheet" href="/ui/lavish.css">');
-  assert(lavish > 0, "lavish.css is loaded");
+Deno.test("lavish/chat-linear stay unlinked; polish.css is the final stylesheet", () => {
+  // The overlay design was superseded by the polish layer (view_polish_test
+  // pins polish.css last). The theme files ship in-tree for the
+  // chat_view_reveal_test file assertions but must not be linked.
+  assert(!html.includes('/ui/lavish.css">'), "lavish.css is not linked");
+  assert(!html.includes('/ui/chat-linear.css">'), "chat-linear.css is not linked");
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="\/ui\/[^"]+">/g)];
   assert(sheets.length > 1, "other stylesheets exist");
-  // Linear single-surface (Dec 14) loads after lavish by design.
-  const linear = html.indexOf('<link rel="stylesheet" href="/ui/chat-linear.css">');
-  assert(linear > lavish, "chat-linear.css loads after lavish");
-  assert(sheets[sheets.length - 1].index === linear, "chat-linear.css is last");
+  const polish = html.indexOf('<link rel="stylesheet" href="/ui/polish.css">');
+  assert(polish > 0, "polish.css is loaded");
+  assert(sheets[sheets.length - 1].index === polish, "polish.css is last");
+  const lnf = html.indexOf('<link rel="stylesheet" href="/ui/look-and-feel.css">');
+  assert(lnf > 0 && lnf < polish, "look-and-feel.css loads before polish.css");
 });
 Deno.test("lavish keeps tap targets, compact events, no sideways scroll", () => {
   assert(/#nav button \{[^}]*min-height: 44px/.test(css), "nav targets 44px");

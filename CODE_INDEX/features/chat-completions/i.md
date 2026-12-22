@@ -4,13 +4,13 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (46) by file:**
+- **Functions & symbols (45) by file:**
   - `routes/chat/idle.ts`: `idleMs` (L21–21), `requestError` (L23–42), `enrichChatError` (L72–92), `enrichedErrorFrame` (L101–117), `resolveTailError` (L165–179), `enrichedDispatchFailure` (L184–196), `handleTailError` (L219–285), `keepalive` (L363–411), `chatEventBody` (L415–446), `idleBuffered` (L448–496), `outerStreamErrorFrames` (L294–308), `tailErrorDisposition` (L318–331), `routingHeartbeatMs` (L20–20), `emptyCompletionTerminal` (L351–361), `emptyCompletionExhaustedFrame` (L336–347), `isStreamCommitted` (L132–135), `errTextOf` (L94–96), `failoverCap` (L143–147), `ChatErrorContext` (L48–55), `EnrichedChatError` (L57–68), `StreamCommitState` (L121–127), `MAX_MIDSTREAM_FAILOVERS` (L152–152), `MAX_EMPTY_COMPLETIONS` (L153–153), `TailErrorSink` (L201–212), `HEARTBEAT_MS` (L19–19), `MAX_RATE_LIMIT_FAILOVERS` (L154–154), `TailErrorAction` (L156–159), `TailDisposition` (L310–310)
   - `routes/agent-run/internal.ts`: `internalChat` (L64–110)
   - `ui/improvement-db.js`: `improvementStore` (L22–36), `improvementExclusive` (L38–47), `improvementClear` (L55–61)
-  - `ui/improvement.js`: `improvementJob` (L9–14), `improvementRunLocked` (L15–128)
   - `ui/improvement-data.js`: `improvementKey` (L33–33), `improvementProposal` (L2–17)
-  - `ui/improvement-view.js`: `improvementRender` (L35–66), `improvementRefresh` (L67–81), `globalThis.improvementUI` (L82–87), `improvementRenderComparison` (L11–33)
+  - `ui/improvement.js`: `improvementJob` (L9–14)
+  - `ui/improvement-view.js`: `improvementRefresh` (L67–81), `improvementRender` (L35–66), `globalThis.improvementUI` (L82–87), `improvementRenderComparison` (L11–33)
   - `routes/images.ts`: `registerImages` (L146–331), `POST /v1/images/generations` (L180–330), `generateViaPollinations` (L75–96)
   - `ui/improvement-io.js`: `improvementTool` (L5–11)
   - `ui/improvement-loop.js`: `improvementTick` (L16–20)

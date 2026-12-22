@@ -110,7 +110,7 @@ Covers: `toolbox-builtins`, `chat-completions`, `wire-hygiene`, `tool-plane-core
 
 - L132 `ask_user: args validate (caps, kinds, empty options dropped)` → `toolbox-builtins`, `chat-completions`
 - L149 `ask_user: run() returns a record-only acknowledgement, never an answer` → `toolbox-builtins`, `wire-hygiene`
-- L164 `ask_user: registered in the toolbox, listed to models, NOT in the auto set` → `tool-plane-core`, `toolbox-builtins`, `pages-security`
+- L164 `ask_user: registered in the toolbox, listed to models, NOT in the auto set` → `toolbox-builtins`, `tool-plane-core`, `pages-security`
 - L177 `ask_user: POST /v1/tools/execute runs it server-side (record-only)` → `pages-security`, `learning-kernel`, `chat-completions`
 - L192 `client-execution mechanism: partition only trusts caller-declared names` → `tool-plane-core`, `wire-hygiene`, `chat-completions`
 - L208 `deriveQuestions: two calls stay distinct by call id; exact join only` → `tool-plane-core`, `wire-hygiene`, `chat-completions`

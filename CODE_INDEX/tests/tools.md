@@ -14,9 +14,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `tests/tools_page_ui_test.ts` | 12526 | 184 | 4 | — | [ui] Tools page (2026-12-13 cleanup): one grouped list, search, // All/Used/Unused/Off chips, tap-to-expand detail, run, disable/enable. // Real index.html section + real ui/tools.js on a jsdom document; only // the network (req) and shell helpers are stubbed. |
 | `tests/tools_registry_test.ts` | 8887 | 330 | 4 | `tool-plane-core` | — |
 | `tests/tools_repair_test.ts` | 5126 | 182 | 4 | `tool-plane-core` | — |
-| `tests/tools_test.ts` | 24619 | 804 | 4 | `tool-plane-core` | — |
+| `tests/tools_test.ts` | 24805 | 810 | 4 | `tool-plane-core` | — |
 | `tests/tools_web_test.ts` | 9646 | 312 | 4 | `tool-plane-core` | — |
-| `tests/tools_workspace_test.ts` | 33278 | 1027 | 4 | `tool-plane-core` | — |
+| `tests/tools_workspace_test.ts` | 33486 | 1032 | 4 | `tool-plane-core` | — |
 
 ## Symbols
 
@@ -93,7 +93,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `run` | function (async) | 71–91 | 514 | `async run(name: string, args: unknown, opts: { namespace?: string; fetch?: typeof fetch } = {}): Promise<any>` | `tool-plane-core` | executeTool | uses: executeTool |
 | `test: repair ladder: fences, prose, single quotes, bare keys, Python literals, truncation` | effect | 97–181 | 2762 | `Deno.test("repair ladder: fences, prose, single quotes, bare keys, Python literals, truncation", () => { const schema = { type: "object", properties: { query: { type: "string" }, …` | `tool-plane-core` | assert, extractJsonCandidate, parseToolArguments, repairJsonText | uses: extractJsonCandidate, parseToolArguments, repairJsonText |
 
-### `tests/tools_test.ts` (24.0 KB, 804 lines)
+### `tests/tools_test.ts` (24.2 KB, 810 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `test: text-format tool calls: <Function> element + <function_calls>/<invoke> forms` | effect | 563–607 | 1795 | `Deno.test("text-format tool calls: <Function> element + <function_calls>/<invoke> forms", () => { const el = parseTextToolCalls( 'Working.\n<Function name="calculate">{"expression…` | `tool-plane-core` | assert, parseTextToolCalls | uses: parseTextToolCalls |
 | `test: text-format tool calls: <|tool_call> dialect with <|"|> string delimiters` | effect | 609–660 | 2071 | `Deno.test('text-format tool calls: <\|tool_call> dialect with <\|"\|> string delimiters', () => { // The exact shape that leaked into chat prose on 2026-11-12: an fs_patch // whose s…` | `tool-plane-core` | assert, parseTextToolCalls | uses: parseTextToolCalls |
 | `test: fs_move: renames files and directories, honours aliases and overwrite` | effect (async) | 662–706 | 1396 | `Deno.test("fs_move: renames files and directories, honours aliases and overwrite", async () => { const ns = "move-" + crypto.randomUUID(); await run("fs_write", { path: "src/main.…` | `tool-plane-core` | assert, fail, run, executeTool | uses: executeTool |
-| `test: autoToolsForClass: intent-shaped exposure keeps focus + forged tools` | effect | 708–804 | 2636 | `Deno.test("autoToolsForClass: intent-shaped exposure keeps focus + forged tools", () => { const full = [...DEFAULT_AUTO_TOOLS]; const chat = autoToolsForClass("chat", full); asser…` | `tool-plane-core`, `toolbox-builtins` | assert, autoToolsForClass, toolPreamble, registerTool, unregisterTool | uses: DEFAULT_AUTO_TOOLS, autoToolsForClass, registerTool, toolPreamble, unregisterTool |
+| `test: autoToolsForClass: intent-shaped exposure keeps focus + forged tools` | effect | 708–810 | 2822 | `Deno.test("autoToolsForClass: intent-shaped exposure keeps focus + forged tools", () => { const full = [...DEFAULT_AUTO_TOOLS]; const chat = autoToolsForClass("chat", full); asser…` | `tool-plane-core`, `toolbox-builtins` | assert, autoToolsForClass, toolPreamble, registerTool, unregisterTool | uses: DEFAULT_AUTO_TOOLS, autoToolsForClass, registerTool, toolPreamble, unregisterTool |
 
 ### `tests/tools_web_test.ts` (9.4 KB, 312 lines)
 
@@ -126,7 +126,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `test: http_request: methods, JSON bodies, binary output and response limits` | effect (async) | 175–263 | 2815 | `Deno.test("http_request: methods, JSON bodies, binary output and response limits", async () => { const seen: Array<{ method: string; body: string }> = []; const fetchStub = stubFe…` | `tool-plane-core`, `chat-completions` | assert, run, stubFetch, executeTool, Parser.parse | uses: ?char, executeTool, ?init, stubFetch |
 | `test: web_search: parallel engines, RRF fusion and de-duplication` | effect (async) | 265–311 | 1806 | `Deno.test("web_search: parallel engines, RRF fusion and de-duplication", async () => { const DDG = `<div class="result"><h2><a rel="nofollow" class="result__a" href="//duckduckgo.…` | — | assert, run, stubFetch | uses: ?r, stubFetch, ?url |
 
-### `tests/tools_workspace_test.ts` (32.5 KB, 1027 lines)
+### `tests/tools_workspace_test.ts` (32.7 KB, 1032 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -146,8 +146,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `test: clipboard: named slots, revisions and undo` | effect (async) | 794–824 | 1032 | `Deno.test("clipboard: named slots, revisions and undo", async () => { const ns = "clip-test"; await run("clipboard", { op: "set", slot: "draft", text: "one" }, { namespace: ns, })…` | — | assert, run | — |
 | `test: clipboard: undo preserves the remaining slot TTL` | effect (async) | 826–852 | 832 | `Deno.test("clipboard: undo preserves the remaining slot TTL", async () => { const ns = `clip-ttl-${crypto.randomUUID()}`; await run("clipboard", { op: "set", slot: "timed", text: …` | — | assert, run | — |
 | `test: task: a durable, deterministic plan board` | effect (async) | 854–889 | 1086 | `Deno.test("task: a durable, deterministic plan board", async () => { const ns = "task-test"; const a = await run("task", { op: "add", title: "read the repo", priority: 1, }, { nam…` | — | assert, run | — |
-| `test: task board: dependencies schedule work and acceptance evidence gates completion` | effect (async) | 891–1005 | 3472 | `Deno.test("task board: dependencies schedule work and acceptance evidence gates completion", async () => { const ns = `task-gates-${crypto.randomUUID()}`; const invalidDue = await…` | `tool-plane-core` | assert, run, executeTool | uses: executeTool, ?t |
-| `test: fs_read: byte paging survives a rewrite via generation snapshots` | effect (async) | 1007–1026 | 1106 | `Deno.test("fs_read: byte paging survives a rewrite via generation snapshots", async () => { const namespace = `fs-gen-${crypto.randomUUID()}`; const v1 = "a".repeat(40000); const …` | — | assert, run | — |
+| `test: task board: dependencies schedule work and acceptance evidence gates completion` | effect (async) | 891–1010 | 3680 | `Deno.test("task board: dependencies schedule work and acceptance evidence gates completion", async () => { const ns = `task-gates-${crypto.randomUUID()}`; const invalidDue = await…` | `tool-plane-core` | assert, run, executeTool | uses: executeTool, ?t |
+| `test: fs_read: byte paging survives a rewrite via generation snapshots` | effect (async) | 1012–1031 | 1106 | `Deno.test("fs_read: byte paging survives a rewrite via generation snapshots", async () => { const namespace = `fs-gen-${crypto.randomUUID()}`; const v1 = "a".repeat(40000); const …` | — | assert, run | — |
 
 ## Test suite index
 
@@ -230,4 +230,4 @@ Covers: `tool-plane-core`, `chat-completions`, `speciation`, `toolbox-builtins`,
 - L826 `clipboard: undo preserves the remaining slot TTL` → `toolbox-builtins`, `tool-plane-core`
 - L854 `task: a durable, deterministic plan board` → `tool-plane-core`, `agent-compiler`, `toolbox-builtins`
 - L891 `task board: dependencies schedule work and acceptance evidence gates completion` → `tool-plane-core`, `chat-completions`, `speciation`
-- L1007 `fs_read: byte paging survives a rewrite via generation snapshots` → `toolbox-builtins`, `tool-plane-core`
+- L1012 `fs_read: byte paging survives a rewrite via generation snapshots` → `toolbox-builtins`, `tool-plane-core`

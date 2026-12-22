@@ -10,11 +10,12 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
 
 - **Entry points:** `GET /v1/conversations/current`, `PUT /v1/conversations/current`, `GET /v1/conversations`, `POST /v1/conversations`, `DELETE /v1/conversations/:id`, `GET /v1/conversations/:id`, `POST /v1/tools/:name/parameter-defaults`
 - **Related features:** `chat-completions`, `tool-plane-core`, `learning-kernel`, `speciation`, `routing-mesh`
-- **Files (3):**
+- **Files (4):**
   - `kv-store.ts` — primary module
   - `routes/conversations.ts` — primary module
   - `state.ts` — primary module
-- **Functions & symbols (115) by file:**
+  - `engine/google-auth.ts` — primary feature of createGoogleSession
+- **Functions & symbols (120) by file:**
   - `kv-store.ts`: `createTursoKv` (L170–354), `kvListRange` (L95–112), `encodeKey` (L47–49), `keyPrefixRange` (L51–54), `withRetry` (L142–159), `kvListPageSql` (L85–89), `timedKvFetch` (L126–135), `kvOpTimeoutMs` (L121–124), `isKvTimeoutError` (L137–140), `KvListSelector` (L56–62), `KvListOptions` (L64–79), `KvKey` (L161–161), `EntryLike` (L162–162), `UPSERT` (L165–168), `SEP` (L45–45), `LIVE_SQL` (L81–81), `RETRY_DELAYS_MS` (L114–114), `SetOpts` (L163–163)
   - `routes/conversations.ts`: `removeChunks` (L104–106), `readConversation` (L107–126), `writeConversation` (L127–157), `deleteConversationIfUnchanged` (L168–171), `mutateIndex` (L189–201), `registerConversations` (L203–312), `readIndex` (L183–185), `deleteConversation` (L158–165), `readPayload` (L52–86), `chunkKey` (L93–93), `isManifest` (L95–103), `validIndex` (L175–182), `ownerKey` (L41–46), `json` (L35–37), `ID_RE` (L33–33), `Manifest` (L91–91), `CHUNK_BYTES` (L92–92), `MAX_CHUNKS` (L94–94), `MAX_SNAPSHOTS` (L28–28), `Ctx` (L21–21), `Json` (L23–23), `CONV_KEY` (L25–25), `MAX_MESSAGES` (L26–26), `MAX_BODY_BYTES` (L27–27), `JSON_HEADERS` (L29–29), `MAX_TITLE_CHARS` (L30–30), `MAX_SAVED_SKEW_MS` (L31–31), `MAX_DEPTH` (L32–32), `LibIndexEntry` (L173–173)
   - `state.ts`: `kv` (L133–133), `kvSetMany` (L139–161), `kvDeleteMany` (L162–169), `L1_CACHE` (L180–180), `VIRTUAL_TUPLES` (L188–188), `ARM_CELLS` (L217–217), `LESSONS` (L223–223), `LEARNING_CELLS` (L214–214), `ARM_DEFS` (L220–220), `kvSelection` (L100–132), `KV_STORAGE_STATUS` (L171–176), `FORGED_TOOLS` (L229–229), `TOOL_SKILLS` (L195–195), `MemEntry` (L19–19), `createMemoryKv` (L20–99), `LEARN_ARM_DEF_PREFIX` (L198–198), `LEARN_DECISION_PREFIX` (L201–201), `DECISION_TTL_MS` (L204–204), `TENANT_EVIDENCE_MIN` (L207–207), `MAX_LEARN_CELLS` (L210–210), `UNIVERSAL_MODEL_ALIAS` (L235–235), `SSE_HEADERS` (L239–239), `FREE_TIER_DAILY` (L255–255), `IMAGE_BLOCKED` (L278–278)
@@ -27,7 +28,7 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `routes/chat/checkpoint-store.ts`: `publishManifest` (L122–161)
   - `toolbox/rag-backfill-sources.ts`: `defaultCatalogRows` (L22–46), `defaultSkillRecords` (L48–67)
   - `toolbox/rag-live.ts`: `indexConversationMessages` (L486–531)
-  - `engine/providers/sync.ts`: `seedVirtualRecords` (L85–128)
+  - `engine/providers/sync.ts`: `seedVirtualRecords` (L87–130)
   - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L53–143)
   - `routes/chat/ask-user-gate.ts`: `openQuestion` (L122–154), `answerQuestion` (L169–213), `expireQuestion` (L218–236)
   - `engine/learning.ts`: `compactLearningCells` (L170–181)
@@ -35,7 +36,8 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `engine/speciation/views.ts`: `runEvolutionCycle` (L93–139), `selectTargets` (L76–91)
   - `engine/admin-password.ts`: `warmAdminPassword` (L70–84), `setAdminPassword` (L140–154), `clearAdminPasswordForTest` (L157–162)
   - `engine/arena-prior.ts`: `refreshArenaPrior` (L115–142), `loadFromKv` (L144–150)
-  - `engine/key-pool.ts`: `warmKeyPool` (L117–136), `persistAddedKeys` (L138–142)
+  - `engine/google-auth.ts`: `createGoogleSession` (L95–103), `getGoogleSession` (L105–115), `saveGoogleSession` (L117–119), `deleteGoogleSession` (L121–123)
+  - `engine/key-pool.ts`: `warmKeyPool` (L124–152), `persistAddedKeys` (L154–158), `setPoolEndpointStored` (L230–269)
   - `engine/mesh/delegation.ts`: `ensureDelegationKey` (L102–133), `getRow` (L196–206), `putRow` (L208–218)
   - `engine/providers/catalog-rows.ts`: `loadCatalogRows` (L20–41)
   - `learning/thompson.ts`: `DEFAULT_STRATEGY_ARMS` (L118–124)

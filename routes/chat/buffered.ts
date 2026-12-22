@@ -10,6 +10,7 @@ import type { RewardSignal } from "../../learning.ts";
 import type { CompletionResult, ScoredCandidate } from "../../types.ts";
 import { errText, logErr, strictErrors, toolNamespace } from "../../util.ts";
 import { degradedCompletion, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";import type { ToolCallVerdict } from "../chat-dispatch.ts";
+import { localFallbackCompletion } from "./local-fallback.ts";
 import { finalizeLearning, verifyJsonAnswer, verifyMathAnswer } from "../chat-learning.ts";
 import type { Context } from "hono";
 import { idleBuffered, enrichChatError } from "./idle.ts";
@@ -411,7 +412,7 @@ return await idleBuffered(buffered(), async (e) => {
         endDegraded(e);
         return strictErrors()
           ? c.json({ error: { message: sanitizeUpstreamError(errText(e), 2000), ...(isProvidersExhausted(e) ? { code: e.code, exhausted: true, provider_attempts: e.attempts, providers_tried: e.providers, deadline_hit: e.deadlineHit } : {}) } }, 502)
-          : degradedCompletion(c, degradedOpts(e), {});
+          : await (state.lifetime.signal.aborted ? degradedCompletion(c, degradedOpts(e), {}) : localFallbackCompletion(c, degradedOpts(e), {}, messages));
       }, { ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) }, state.lifetime);
 } finally {
   unregisterDrain();

@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#109 ui/workspace-layout.js` | 17332 | 369 | 9 | `workspace-vfs` | — Provides globals: `wsOpen, wsRunProject, wspIsMobile, wspLayout, wspOnFiles, wspSave, wspShow, wspSupported`… |
+| `#116 ui/workspace-layout.js` | 17332 | 369 | 9 | `workspace-vfs` | — Provides globals: `wsOpen, wsRunProject, wspIsMobile, wspLayout, wspOnFiles, wspSave, wspShow, wspSupported`… |
 
 ## Symbols
 

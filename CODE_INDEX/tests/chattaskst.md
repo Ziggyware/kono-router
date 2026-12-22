@@ -103,22 +103,22 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 ### `tests/chat_tasks_test.ts` (15 tests)
 
-Covers: `chat-completions`, `workspace-vfs`, `workspace-studio`, `library-sync`
+Covers: `chat-completions`, `workspace-vfs`, `tool-plane-core`, `shared-contracts`, `library-sync`, `workspace-studio`
 
-- L75 `tasks derivation: add + update fold into one snapshot in status order` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L102 `tasks derivation: list refreshes known tasks without dropping unlisted ones` → `chat-completions`
-- L120 `tasks derivation: agent_team settled done/blocked with titles from request args` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L156 `tasks derivation: agent_workflow outcomes map done/failed/blocked` → `chat-completions`
-- L182 `tasks derivation: durable workflow states map running/pending/done/failed` → `chat-completions`
-- L211 `tasks derivation: workflow_status folds run-record steps` → `chat-completions`
-- L233 `tasks derivation: duplicate ids collapse; done never regresses to active` → `chat-completions`
-- L249 `tasks derivation: no task rows → no tasks section; failed calls change nothing` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L269 `tasks derivation: clear drops the done tasks` → `chat-completions`
-- L284 `tasks derivation: list result joined from the answered role:tool message` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L75 `tasks derivation: add + update fold into one snapshot in status order` → `chat-completions`, `workspace-vfs`, `tool-plane-core`
+- L102 `tasks derivation: list refreshes known tasks without dropping unlisted ones` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L120 `tasks derivation: agent_team settled done/blocked with titles from request args` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L156 `tasks derivation: agent_workflow outcomes map done/failed/blocked` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L182 `tasks derivation: durable workflow states map running/pending/done/failed` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L211 `tasks derivation: workflow_status folds run-record steps` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L233 `tasks derivation: duplicate ids collapse; done never regresses to active` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L249 `tasks derivation: no task rows → no tasks section; failed calls change nothing` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L269 `tasks derivation: clear drops the done tasks` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L284 `tasks derivation: list result joined from the answered role:tool message` → `chat-completions`, `tool-plane-core`, `shared-contracts`
 - L299 `tasks derivation: restored turn renders terminal status from snapshot, no invented durations` → `chat-completions`, `workspace-vfs`, `library-sync`
 - L323 `tasks html: untrusted titles and evidence are escaped; status vocabulary is exact` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L341 `tasks derivation: cap 50 per turn` → `chat-completions`
-- L349 `tasks derivation: aliases todo/plan/checklist fold like task` → `chat-completions`
+- L341 `tasks derivation: cap 50 per turn` → `chat-completions`, `tool-plane-core`, `shared-contracts`
+- L349 `tasks derivation: aliases todo/plan/checklist fold like task` → `chat-completions`, `tool-plane-core`, `shared-contracts`
 - L362 `tasks html: entry key is tasks:<messageIndex> when ctx carries it, bare tasks otherwise` → `chat-completions`, `workspace-studio`, `workspace-vfs`
 
 ### `tests/chat_tasks_timeline_plumbing_test.ts` (16 tests)

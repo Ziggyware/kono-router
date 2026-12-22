@@ -6,7 +6,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (6) by file:**
   - `cli/kono.ts`: `Client.request` (L98–129), `Client.chat` (L131–210), `cmdTools` (L281–295)
-  - `engine/key-pool.ts`: `keyAccessProviderIds` (L249–251)
+  - `engine/key-pool.ts`: `keyAccessProviderIds` (L318–320)
   - `toolbox/knowledge.ts`: `getJson` (L54–58)
   - `routes/key-pool.ts`: `registerKeyPoolRoutes` (L9–41)
 - **Tests (12):**

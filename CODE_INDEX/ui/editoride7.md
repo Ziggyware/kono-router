@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#85 ui/editor-ide7-core.js` | 46309 | 1031 | 72 | `chat-completions` | IDE layer 7: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide7_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `I7_MORSE, IDE7_CATALOG, IDE7_FIXES, i7Camel, i7Lines, i7Pascal, ide7AlignEquals, ide7CaesarShift`… |
+| `#90 ui/editor-ide7-core.js` | 46309 | 1031 | 72 | `chat-completions` | IDE layer 7: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide7_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `I7_MORSE, IDE7_CATALOG, IDE7_FIXES, i7Camel, i7Lines, i7Pascal, ide7AlignEquals, ide7CaesarShift`… |
 
 ## Symbols
 

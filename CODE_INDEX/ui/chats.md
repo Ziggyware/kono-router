@@ -8,23 +8,23 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#40 ui/chat-stream-rows.js` | 10093 | 215 | 0 | — | Per-provider stream rows, live during chat streaming. // // One row per hedged/failover attempt, exact user format: // "${first_8} ... Provides globals: `StreamRows` |
-| `#41 ui/chat-stream.js` | 13643 | 235 | 1 | `chat-completions` | One SSE chat response streamed into the live assistant message. // Extracted verbatim from attempt() inside complete() in // ui/chat-complete.js (Packet D resume work): the body is unchanged // apart from the ctx parameter — the attempt's live state arrives as // one object inste Provides globals: `streamInto` |
-| `#48 ui/chat-simplify.js` | 7252 | 153 | 0 | `chat-completions` | Chat simplification (user Dec 15): every 10 seconds, the visible // assistant messages are sent to the AI in ONE batched request and // rewritten shorter without losing meaning. Efficiency rules: // - only messages intersecting the chat viewport are candidates; // - only changed |
+| `#43 ui/chat-stream-rows.js` | 10959 | 230 | 0 | — | Per-provider stream rows, live during chat streaming. // // One row per hedged/failover attempt, exact user format: // "${first_8} ... Provides globals: `StreamRows` |
+| `#44 ui/chat-stream.js` | 14190 | 243 | 1 | `chat-completions` | One SSE chat response streamed into the live assistant message. // Extracted verbatim from attempt() inside complete() in // ui/chat-complete.js (Packet D resume work): the body is unchanged // apart from the ctx parameter — the attempt's live state arrives as // one object inste Provides globals: `streamInto` |
+| `#51 ui/chat-simplify.js` | 7252 | 153 | 0 | `chat-completions` | Chat simplification (user Dec 15): every 10 seconds, the visible // assistant messages are sent to the AI in ONE batched request and // rewritten shorter without losing meaning. Efficiency rules: // - only messages intersecting the chat viewport are candidates; // - only changed |
 
 ## Symbols
 
-### `ui/chat-stream-rows.js` (9.9 KB, 215 lines)
+### `ui/chat-stream-rows.js` (10.7 KB, 230 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `StreamRows` | const | 15–214 | 9270 | `StreamRows = (() => { const FILE_TOOL = /^(fs_\|workspace_\|editor_)/; const PATH_KEYS = ["path", "file"…` | `chat-completions` | — | ← streamInto (ui/chat-stream.js) |
+| `StreamRows` | const | 15–229 | 10136 | `StreamRows = (() => { const FILE_TOOL = /^(fs_\|workspace_\|editor_)/; const PATH_KEYS = ["path", "file"…` | `chat-completions` | — | ← streamInto (ui/chat-stream.js) |
 
-### `ui/chat-stream.js` (13.3 KB, 235 lines)
+### `ui/chat-stream.js` (13.9 KB, 243 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `streamInto` | function (async) | 13–234 | 12835 | `async streamInto(res, allowResume, ctx)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | Parser.parse, ChatDeadlineView, errorFrameInfo, konoRunFrame, ChatPatchGate, saveConv +6 | ← test: F6: second cutoff during a resume surfaces instead of ending silently (tests/chat_activity_test.mjs), test: gaps: streamInto tolerates malformed frames and hostile tool-call indices (tests/chat_production_gaps_test.ts), test: [ui] failover progress + exhaustion payload through real chat-stream consumer (tests/provider_exhaustion_test.ts), complete (ui/chat-complete.js) · uses: ChatDeadlineView, ChatPatchGate, ChatQuestionGate, StreamRows, ?b, chatGeneration, cleanErrorText, errorFrameInfo |
+| `streamInto` | function (async) | 13–242 | 13382 | `async streamInto(res, allowResume, ctx)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | Parser.parse, ChatDeadlineView, errorFrameInfo, konoRunFrame, ChatPatchGate, saveConv +6 | ← test: F6: second cutoff during a resume surfaces instead of ending silently (tests/chat_activity_test.mjs), test: gaps: streamInto tolerates malformed frames and hostile tool-call indices (tests/chat_production_gaps_test.ts), test: [ui] failover progress + exhaustion payload through real chat-stream consumer (tests/provider_exhaustion_test.ts), complete (ui/chat-complete.js) · uses: ChatDeadlineView, ChatPatchGate, ChatQuestionGate, StreamRows, ?b, chatGeneration, cleanErrorText, errorFrameInfo |
 
 ### `ui/chat-simplify.js` (7.1 KB, 153 lines)
 

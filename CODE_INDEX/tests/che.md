@@ -36,13 +36,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/checkin_packet_g_test.ts` (8 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `toolbox-builtins`, `code-index`
+Covers: `chat-completions`, `tool-plane-core`, `toolbox-builtins`, `code-index`, `agent-loop`
 
 - L66 `checkin: manifest + verify list from worktree diff, blob SHAs match git hash-object` → `chat-completions`, `tool-plane-core`, `toolbox-builtins`
 - L96 `checkin: validation reports binary, workflow, oversize and deletion all at once` → `toolbox-builtins`, `code-index`
 - L124 `checkin: invalid UTF-8 and .code-index paths are blocked` → `toolbox-builtins`, `code-index`
 - L143 `checkin: branch union pre-flights overlaps, dedupes identical changes` → `toolbox-builtins`, `code-index`
 - L211 `boot sweep: stale running resumes, fresh/active untouched, corrupt/done/missing pruned` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L261 `boot sweep: real resume runs an orphaned job to done from its cursor` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L261 `boot sweep: real resume runs an orphaned job to done from its cursor` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 - L284 `createBackfillJob writes the boot-sweep index entry` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L304 `index: incremental shards are byte-identical to full regen` → `code-index`, `toolbox-builtins`

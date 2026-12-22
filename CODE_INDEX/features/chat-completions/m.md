@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/models-picker.js`: `showModelResults` (L10–28), `chooseModel` (L30–37), `pickCmodel` (L142–150), `showCmodelMenu` (L101–135), `cmodelMetaLine` (L55–68)
   - `ui/models.js`: `renderModelList` (L107–113)
   - `ui/models-budget.js`: `updateModelHint` (L33–43), `estimatePromptTokens` (L6–10), `chatTokenBudget` (L21–25)
-  - `main.ts`: `app` (L193–201)
+  - `main.ts`: `app` (L199–207)
   - `routes/protocols/mcp.ts`: `handleMcp` (L9–57)
 - **Tests (16):**
   - `tests/minimal_ui_test.mjs :: preferences reject hostile persisted values and round-trip valid input`

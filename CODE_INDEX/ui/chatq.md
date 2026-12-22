@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#39 ui/chat-question-gate.js` | 11393 | 245 | 0 | — | Tappable ask_user question cards (wait-for-human, Packet A). // The server holds the ask_user call and suspends the run // (routes/chat/ask-user-gate.ts); this module renders each `question` // SSE frame as a keyed card on the live assistant message — same // discipline as the pa Provides globals: `ChatQuestionGate` |
-| `#43 ui/chat-queue-tasks.js` | 13620 | 284 | 11 | `chat-completions` | Queued requests become tasks while the current reply is still running. // // A follow-up sent during a live reply used to sit as an inert chip until // the turn settled. Provides globals: `QUEUE_TASK_BATCH_MAX, QUEUE_TASK_BATCH_MS, REQUEST_ACTION_VERBS, activateQueuedTask, cancelQueuedTask, flushQueuedTasks, queuedTaskCalls, queuedTaskExecute`… |
+| `#42 ui/chat-question-gate.js` | 11393 | 245 | 0 | — | Tappable ask_user question cards (wait-for-human, Packet A). // The server holds the ask_user call and suspends the run // (routes/chat/ask-user-gate.ts); this module renders each `question` // SSE frame as a keyed card on the live assistant message — same // discipline as the pa Provides globals: `ChatQuestionGate` |
+| `#46 ui/chat-queue-tasks.js` | 15664 | 316 | 12 | `chat-completions` | Queued requests become tasks while the current reply is still running. // // A follow-up sent during a live reply used to sit as an inert chip until // the turn settled. Provides globals: `GENERIC_TASK_ACCEPTANCE, QUEUE_TASK_BATCH_MAX, QUEUE_TASK_BATCH_MS, REQUEST_ACTION_VERBS, activateQueuedTask, cancelQueuedTask, flushQueuedTasks, queuedTaskCalls`… |
 
 ## Symbols
 
@@ -19,7 +19,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `ChatQuestionGate` | const | 18–244 | 10271 | `ChatQuestionGate = (() => { function stateLabel(entry, now) { switch (entry.state) { case 'pending': { const…` | `chat-completions` | — | ← complete (ui/chat-complete.js), streamInto (ui/chat-stream.js) |
 
-### `ui/chat-queue-tasks.js` (13.3 KB, 284 lines)
+### `ui/chat-queue-tasks.js` (15.3 KB, 316 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -29,11 +29,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `REQUEST_ACTION_VERBS` | const | 28–28 | 609 | `REQUEST_ACTION_VERBS = "fix\|add\|update\|create\|build\|implement\|remove\|delete\|change\|make\|ensure\|allow\|prevent\|res…` | — | — | — |
 | `requestTaskAssignee` | function | 29–36 | 436 | `requestTaskAssignee(title)` | — | — | ← requestTaskPlan |
 | `requestTaskTitle` | function | 37–46 | 453 | `requestTaskTitle(fragment)` | — | — | ← requestTaskPlan |
-| `requestTaskPlan` | function | 47–139 | 4947 | `requestTaskPlan(text)` | `chat-completions` | requestTaskAssignee, requestTaskTitle, f | ← sendChat (ui/chat-complete.js), activateQueuedTask, flushQueuedTasks, queuedTaskCalls +1 · uses: ?l, ?s |
-| `queuedTaskCalls` | function | 140–157 | 776 | `queuedTaskCalls(item)` | — | requestTaskPlan | ← flushQueuedTasks · uses: ?task |
-| `queuedTaskLabel` | function | 159–165 | 378 | `queuedTaskLabel(item)` | `chat-completions` | requestTaskPlan | ← paintQueueBar (ui/chat-complete.js) |
-| `queuedTaskExecute` | function (async) | 167–177 | 472 | `async queuedTaskExecute(cs, calls)` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | req | ← activateQueuedTask, cancelQueuedTask, flushQueuedTasks · uses: req |
-| `flushQueuedTasks` | function (async) | 182–233 | 2013 | `async flushQueuedTasks(cs)` | `chat-completions` | cancelQueuedTask, queuedTaskCalls, queuedTaskExecute, requestTaskPlan | ← test: multi-conv: queued requests become tasks while waiting; dispatch activates (tests/multi_conversation_test.ts), activateQueuedTask, scheduleQueuedTaskSync · uses: ?c, ?call, ?calls, ?item, ?paintChatRail, ?paintQueueBar, ?pending, ?r |
-| `scheduleQueuedTaskSync` | function | 235–241 | 222 | `scheduleQueuedTaskSync(cs)` | `chat-completions` | flushQueuedTasks | ← sendChat (ui/chat-complete.js) |
-| `cancelQueuedTask` | function | 245–259 | 479 | `cancelQueuedTask(cs, item)` | `chat-completions` | queuedTaskExecute | ← test: multi-conv: queued requests become tasks while waiting; dispatch activates (tests/multi_conversation_test.ts), paintQueueBar (ui/chat-complete.js), flushQueuedTasks |
-| `activateQueuedTask` | function (async) | 263–283 | 866 | `async activateQueuedTask(cs, item)` | `chat-completions` | flushQueuedTasks, queuedTaskExecute, requestTaskPlan | ← dispatchQueued (ui/chat-complete.js) |
+| `GENERIC_TASK_ACCEPTANCE` | const | 47–47 | 79 | `GENERIC_TASK_ACCEPTANCE = /^(?:completed and verified\|checked and reported)\b/i` | — | — | ← queuedTaskCalls |
+| `requestFeatureItems` | function | 52–70 | 1160 | `requestFeatureItems(fragment)` | — | — | ← requestTaskPlan · uses: ?x |
+| `requestTaskPlan` | function | 71–167 | 5108 | `requestTaskPlan(text)` | `chat-completions` | requestFeatureItems, requestTaskAssignee, requestTaskTitle, f | ← sendChat (ui/chat-complete.js), activateQueuedTask, flushQueuedTasks, queuedTaskCalls +1 · uses: ?l, ?s |
+| `queuedTaskCalls` | function | 168–189 | 1134 | `queuedTaskCalls(item)` | — | GENERIC_TASK_ACCEPTANCE, requestTaskPlan | ← flushQueuedTasks · uses: ?task |
+| `queuedTaskLabel` | function | 191–197 | 378 | `queuedTaskLabel(item)` | `chat-completions` | requestTaskPlan | ← paintQueueBar (ui/chat-complete.js) |
+| `queuedTaskExecute` | function (async) | 199–209 | 472 | `async queuedTaskExecute(cs, calls)` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | req | ← activateQueuedTask, cancelQueuedTask, flushQueuedTasks · uses: req |
+| `flushQueuedTasks` | function (async) | 214–265 | 2013 | `async flushQueuedTasks(cs)` | `chat-completions` | cancelQueuedTask, queuedTaskCalls, queuedTaskExecute, requestTaskPlan | ← test: multi-conv: queued requests become tasks while waiting; dispatch activates (tests/multi_conversation_test.ts), activateQueuedTask, scheduleQueuedTaskSync · uses: ?c, ?call, ?calls, ?item, ?paintChatRail, ?paintQueueBar, ?pending, ?r |
+| `scheduleQueuedTaskSync` | function | 267–273 | 222 | `scheduleQueuedTaskSync(cs)` | `chat-completions` | flushQueuedTasks | ← sendChat (ui/chat-complete.js) |
+| `cancelQueuedTask` | function | 277–291 | 479 | `cancelQueuedTask(cs, item)` | `chat-completions` | queuedTaskExecute | ← test: multi-conv: queued requests become tasks while waiting; dispatch activates (tests/multi_conversation_test.ts), paintQueueBar (ui/chat-complete.js), flushQueuedTasks |
+| `activateQueuedTask` | function (async) | 295–315 | 866 | `async activateQueuedTask(cs, item)` | `chat-completions` | flushQueuedTasks, queuedTaskExecute, requestTaskPlan | ← dispatchQueued (ui/chat-complete.js) |

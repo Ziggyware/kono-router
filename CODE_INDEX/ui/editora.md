@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#74 ui/editor-adorn.js` | 27123 | 527 | 4 | `workspace-vfs` | Exact caret position from the highlight layer's own glyph rects: // char-count math drifts on tabs (tab stops), wide glyphs and wrapped // lines. Falls back to tab-expanded char math when the highlight DOM // is unavailable or its text no longer matches the buffer. Provides globals: `editorAdornAttach, editorGlyphXY, editorLineNumbers, editorPendingChanges` |
-| `#76 ui/editor-actions.js` | 7061 | 130 | 6 | `workspace-vfs` | Editor smart actions (context transforms): extract-to-const, // toggle quotes, wrap try/catch, and the actions menu. Line // duplicate/move stays in workspace-kit-editor.js with its keybindings. Provides globals: `kitCanExtract, kitExtractToConst, kitExtractWithName, kitSmartActions, kitToggleQuotes, kitWrapTry` |
-| `#120 ui/editor-agentic.js` | 3747 | 28 | 1 | `workspace-vfs` | An explicit, inspectable orchestration brief, not an automatic background job. Provides globals: `EditorRefactorPlan, editorAgenticReview` |
+| `#79 ui/editor-adorn.js` | 27123 | 527 | 4 | `workspace-vfs` | Exact caret position from the highlight layer's own glyph rects: // char-count math drifts on tabs (tab stops), wide glyphs and wrapped // lines. Falls back to tab-expanded char math when the highlight DOM // is unavailable or its text no longer matches the buffer. Provides globals: `editorAdornAttach, editorGlyphXY, editorLineNumbers, editorPendingChanges` |
+| `#81 ui/editor-actions.js` | 7061 | 130 | 6 | `workspace-vfs` | Editor smart actions (context transforms): extract-to-const, // toggle quotes, wrap try/catch, and the actions menu. Line // duplicate/move stays in workspace-kit-editor.js with its keybindings. Provides globals: `kitCanExtract, kitExtractToConst, kitExtractWithName, kitSmartActions, kitToggleQuotes, kitWrapTry` |
+| `#127 ui/editor-agentic.js` | 3747 | 28 | 1 | `workspace-vfs` | An explicit, inspectable orchestration brief, not an automatic background job. Provides globals: `EditorRefactorPlan, editorAgenticReview` |
 
 ## Symbols
 

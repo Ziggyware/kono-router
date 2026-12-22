@@ -5,7 +5,10 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
 - **Functions & symbols (2) by file:**
-  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–241), `declaredToolNames` (L34–43)
-- **Tests (2):**
+  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L71–268), `declaredToolNames` (L34–43)
+- **Tests (5):**
   - `tests/github_linked_test.ts :: search/indexing/link respect gitignore; github content search wired`
   - `tests/github_linked_test.ts :: search_contents tool exists with levels`
+  - `tests/google_auth_test.ts :: google auth: full sign-in → key sync → sign-out`
+  - `tests/google_auth_test.ts :: google auth: state mismatch refused; sync without session refused`
+  - `tests/google_auth_test.ts :: google auth: unconfigured → clear setup message, no crash`

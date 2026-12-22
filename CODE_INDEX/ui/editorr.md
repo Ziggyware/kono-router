@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#72 ui/editor-rules.js` | 7414 | 139 | 4 | `workspace-vfs` | Local code-rules engine for the editor: cheap, deterministic checks over // the open buffer (no worker, no network). Findings render as adornment // boxes and are listed from the status readout. Provides globals: `editorApplySaveTransforms, editorConfigGlobMatch, editorRulesRun, parseEditorConfig` |
+| `#77 ui/editor-rules.js` | 7414 | 139 | 4 | `workspace-vfs` | Local code-rules engine for the editor: cheap, deterministic checks over // the open buffer (no worker, no network). Findings render as adornment // boxes and are listed from the status readout. Provides globals: `editorApplySaveTransforms, editorConfigGlobMatch, editorRulesRun, parseEditorConfig` |
 | `ui/editor-refactor-worker.js` | 645 | 13 | 1 | `workspace-vfs` | The source stays in this same-origin worker; no network calls carry code. |
 | `ui/editor-refactor.js` | 15779 | 260 | 3 | `workspace-vfs` | Conservative, single-file TypeScript language-service rename. No I/O. |
 

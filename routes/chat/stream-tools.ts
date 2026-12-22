@@ -211,7 +211,7 @@ export async function* runStreamToolRound(opts: {
   // the client handoff below.
   const rawOutcome = executableCalls.length === 0
     ? { loop: true, messages: [], executed: [] }
-    : await state.lifetime.wait(async () => (executeOwnedToolCalls(executableCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(opts.c), clientNames: clientToolNames, runId: state.runId, caps: gateCaps, declaredTools: opts.declaredTools })));
+    : await state.lifetime.wait(async () => (executeOwnedToolCalls(executableCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(opts.c), clientNames: clientToolNames, runId: state.runId, caps: gateCaps, declaredTools: opts.declaredTools, researchQuality: (opts.body as Record<string, unknown>).kono_research_quality === "deep" ? "deep" : "standard" })));
   let outcome = gatedDecisions.size > 0 ? mergeGatedOutcome(rawOutcome, roundCalls.map((call) => ({ ...toolCallView(call), id: call.id })), gatedDecisions) : rawOutcome;
   // Suspend for the human AFTER the round's other tools ran: the
   // checkpointed prefix (assistant tool_calls + executed results, with
@@ -288,6 +288,17 @@ export async function* runStreamToolRound(opts: {
       completionOptions.tool_choice = "none";
       opts.messages.push({ role: "system", content: outcome.loopNote ?? "[router] Repeated identical file reads made no progress. The file contents are already in tool messages. Stop reading and answer now using those results; state any remaining blocker honestly." });
       root.event("read_loop_stopped", { round: toolRound });
+    }
+    // Error streak: every executed call in the round failed. Feeding the
+    // raw errors back for another round is how small provider/tool hiccups
+    // turn into a tail of retries and fresh board tasks. Force the final
+    // answer instead: no tools, no retries, no new tasks.
+    const executedAll = outcome.executed ?? [];
+    if (executedAll.length >= 2 && executedAll.every((entry) => !entry.ok)) {
+      completionOptions.tool_choice = "none";
+      const firstError = String(executedAll.find((entry) => !entry.ok)?.error ?? "unknown error").replace(/\s+/g, " ").slice(0, 200);
+      opts.messages.push({ role: "system", content: `[router] All ${executedAll.length} tool calls in the last round failed (first error: ${firstError}). Do not retry them unchanged and do not create new tasks or board entries to work around the failures; take a materially different approach once, or answer now and state the blocker honestly.` });
+      root.event("tool_error_streak_stopped", { round: toolRound, failures: executedAll.length });
     }
     opts.tried.delete(cand.tupleId);
     yield opts.status({

@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/workspace_semantic_test.ts` | 1685 | 20 | 1 | — | — |
-| `tests/workspace_studio_test.ts` | 11563 | 214 | 3 | `workspace-studio` | Workspace Studio: programming-intent auto-open, reply-code harvesting, // touch-editor formatting, and wiring invariants across shell + scripts. |
+| `tests/workspace_studio_test.ts` | 11549 | 214 | 3 | `workspace-studio` | Workspace Studio: programming-intent auto-open, reply-code harvesting, // touch-editor formatting, and wiring invariants across shell + scripts. |
 
 ## Symbols
 
@@ -38,7 +38,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `test: studio harvest: prose comments do not rename files and duplicates are deduped` | effect | 98–116 | 643 | `Deno.test("studio harvest: prose comments do not rename files and duplicates are deduped", () => { const md = [ "```js", "// Open index.html in your browser to see the result.", "…` | `workspace-studio` | eq, wspHarvestBlocks | uses: wspHarvestBlocks |
 | `test: studio formatter: JSON, JS strings/regexes, CSS and HTML stay valid` | effect | 118–138 | 1520 | `Deno.test("studio formatter: JSON, JS strings/regexes, CSS and HTML stay valid", () => { const json = wspFormatCode('{"b":[1,2],"a":{"x":true}}', "json"); eq(json.code, '{\n "b": …` | `workspace-studio` | assert, eq, wspFormatCode | uses: wspFormatCode |
 | `test: studio contract: every wspKit hook called across ui/ is implemented` | effect (async) | 140–154 | 969 | `Deno.test("studio contract: every wspKit hook called across ui/ is implemented", async () => { const called = new Set<string>(); for (const name of ["chat.js", "core.js", "library…` | `chat-completions` | readUiBundle, assert, kitSrc, slice | uses: readUiBundle |
-| `test: studio DOM integrity: top-level kit element ids and SVG symbols all resolve` | effect | 156–179 | 2091 | `Deno.test("studio DOM integrity: top-level kit element ids and SVG symbols all resolve", () => { const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1])); const…` | — | assert, html, kitSrc, slice, wsSrc | — |
+| `test: studio DOM integrity: top-level kit element ids and SVG symbols all resolve` | effect | 156–179 | 2077 | `Deno.test("studio DOM integrity: top-level kit element ids and SVG symbols all resolve", () => { const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1])); const…` | — | assert, html, kitSrc, slice, wsSrc | — |
 | `test: studio assets & mobile CSS: load order, safe areas, scaling, no overflow` | effect | 181–213 | 1673 | `Deno.test("studio assets & mobile CSS: load order, safe areas, scaling, no overflow", () => { const cssLink = html.indexOf('href="/ui/workspace.css"'); assert(cssLink > html.index…` | — | assert, dashCss, eq, html, kitCss, libSrc | — |
 
 ## Test suite index

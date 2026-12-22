@@ -4,19 +4,21 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (110) by file:**
+- **Functions & symbols (134) by file:**
+  - `toolbox/task-features.ts`: `completionBlockers` (L198–293), `evidenceProblem` (L181–188), `TEST_EVIDENCE_RE` (L169–170), `EXPECTED_VALUE_RE` (L171–172), `ARTIFACT_RE` (L173–173), `GRAPHICS_EVIDENCE_RE` (L174–174), `UNIT_EVIDENCE_RE` (L175–175), `clip` (L64–64), `PLACEHOLDER_EVIDENCE` (L166–167), `SCOPE_DESIGN_MIN` (L176–176), `CompletionInput` (L190–193), `descendantIds` (L296–304), `evidenceKey` (L69–72)
   - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180)
   - `ui/task-modes-components.js`: `loadComponentMap` (L204–224), `renderComponentSection` (L280–338), `initComponentModes` (L354–383), `getComponentMapSync` (L194–202), `toggleComponentMode` (L340–352), `clearComponentModes` (L169–174), `currentDetectionInput` (L262–269), `readComponentModes` (L153–158), `setComponentModes` (L160–167), `detectActiveComponent` (L133–146), `selectedComponentId` (L275–278), `componentTitle` (L148–151), `toolCallPaths` (L123–131), `effectiveModesForTurn` (L180–187)
   - `ui/task-modes.js`: `renderModePicker` (L360–389), `setModes` (L391–395), `initTaskModes` (L412–423), `syncShowMeToPreferences` (L347–358), `deriveSettings` (L272–313), `readSelectedModes` (L338–340), `currentBehaviorSelections` (L329–336), `toggleMode` (L397–410), `overridesFromSelections` (L317–325), `normalizeModes` (L178–183)
   - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spPromote` (L245–256), `spRetire` (L258–266), `spRenderLineage` (L116–214), `spRenderKpis` (L97–114), `spGate` (L48–54), `spRenderCycles` (L216–223)
   - `ui/tools.js`: `tpRun` (L166–199), `tpSaveDefaults` (L201–215), `tpClearDefaults` (L216–226), `renderToolSettings` (L230–238), `tpToggle` (L251–263), `enter.tools` (L375–375), `tpAdminStatus` (L295–311), `tpDetail` (L101–127), `toolList` (L13–13), `tpVisible` (L90–99)
   - `ui/traces-detail.js`: `toggleLive` (L345–355), `openTrace` (L356–372), `renderTraces` (L137–154), `trRenderRowInspector` (L200–260), `loadTraces` (L332–344), `enter.traces` (L434–434), `renderWaterfall` (L305–331), `trEnsureDetail` (L187–194), `trRenderList` (L106–136), `trGroupHtml` (L27–32), `trTurnHtml` (L33–38), `trRowWrapHtml` (L39–42), `trToggleRow` (L277–289), `trPatchRows` (L155–185), `trScopeTraces` (L261–269), `trRerenderOpenInspectors` (L270–272)
+  - `ui/task-board-ui.js`: `taskBoardPinHtml` (L87–106), `taskBoardApply` (L130–159), `taskBoardFeatureHtml` (L73–84), `taskBoardRowHtml` (L66–71), `taskBoardOpenMap` (L22–24), `taskBoardFormHtml` (L58–64), `taskBoardCall` (L160–166), `taskBoardSubmit` (L168–199), `taskBoardUnmarkCancelled` (L121–126), `taskBoardAfterPaint` (L109–114)
   - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–30)
   - `ui/tools-source.js`: `tpEditWithChat` (L175–199), `tpSaveTool` (L126–151), `tpSourceHtml` (L10–29), `tpLoadSource` (L31–52), `tpWsWrite` (L84–90), `tpWsRead` (L91–97), `tpOpenWorkspace` (L152–161)
-  - `ui/thinking-markdown.js`: `codeBlockHtml` (L46–51), `extractStreamingFile` (L189–207), `thinkingHtml` (L155–159), `mdProseHtml` (L87–152), `codeRichHtml` (L54–58), `mdInlineHtml` (L64–86), `splitCodeFences` (L7–38), `hasCodeFence` (L59–59), `langForPath` (L39–45)
+  - `ui/thinking-markdown.js`: `codeBlockHtml` (L46–51), `extractStreamingFile` (L189–210), `thinkingHtml` (L155–159), `mdProseHtml` (L87–152), `codeRichHtml` (L54–58), `mdInlineHtml` (L64–86), `splitCodeFences` (L7–38), `hasCodeFence` (L59–59), `langForPath` (L39–45)
   - `ui/traces-viz.js`: `renderTraceLatency` (L128–177), `tvSpanInspector` (L30–48), `renderTraceFlame` (L57–92)
   - `routes/chat/turn-meta.ts`: `hasVerifierFor` (L21–24), `acceptanceChecks` (L10–12), `turnLogLine` (L31–49)
-  - `routes/tools.ts`: `registerToolsRoutes` (L72–426), `GET /v1/tools/:name/parameter-defaults` (L141–149), `POST /v1/tools/:name/parameter-defaults` (L151–176), `DELETE /v1/tools/:name/parameter-defaults` (L178–190), `GET /v1/tools` (L77–135), `POST /v1/tools/forge` (L290–301)
+  - `routes/tools.ts`: `registerToolsRoutes` (L72–426), `POST /v1/tools/execute` (L192–286), `GET /v1/tools/:name/parameter-defaults` (L141–149), `POST /v1/tools/:name/parameter-defaults` (L151–176), `DELETE /v1/tools/:name/parameter-defaults` (L178–190), `GET /v1/tools` (L77–135), `POST /v1/tools/forge` (L290–301)
   - `routes/tool-source.ts`: `registerToolSourceRoutes` (L12–121), `PUT /v1/tools/:name/source` (L76–119), `GET /v1/tools/:name/source` (L25–74)
   - `toolbox/team.ts`: `parseAgentReport` (L64–94)
   - `ui/traces.js`: `upsert` (L18–26), `trRowHtml` (L354–357), `trParseJson` (L69–74), `trDescHtml` (L347–353), `rootOf` (L27–27), `trOpenGet` (L367–367), `trOpenSet` (L368–368), `traces` (L4–4)
@@ -24,10 +26,36 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113)
   - `tools-text.ts`: `parseFunctionBody` (L431–438), `parseBarToolCalls` (L256–303), `textArgValue` (L307–313), `parseCallBody` (L411–427)
   - `engine/stall/turns.ts`: `nextStallTurn` (L52–70)
-- **Tests (102):**
-  - `tests/task_dedupe_test.ts :: file task and agent add with same title converge`
-  - `tests/task_dedupe_test.ts :: pre-existing open duplicate without marker is adopted, not duplicated`
+- **Tests (128):**
+  - `tests/task_calls_under_test.ts :: calls: a failed call shows its error line under the task`
+  - `tests/task_calls_under_test.ts :: calls: earlier-turn calls are carried and new ones append`
+  - `tests/task_calls_under_test.ts :: calls: explicit task_id binding attaches even outside the active window`
+  - `tests/task_calls_under_test.ts :: calls: nothing nests on a task that never started`
+  - `tests/task_calls_under_test.ts :: calls: the task row renders the call lines under it`
+  - `tests/task_calls_under_test.ts :: calls: tool calls made while a task is active nest under that task`
   - `tests/task_dedupe_test.ts :: task update: rename/reopen into an existing open title is refused`
+  - `tests/task_display_dedupe_test.ts :: breadth: a title past one line is refused with where the detail belongs`
+  - `tests/task_display_dedupe_test.ts :: display: row text has separators — no runningCreate / title@@assignee run-on`
+  - `tests/task_display_dedupe_test.ts :: duplication: a finished add shows ONE row — its stream:… row is dropped`
+  - `tests/task_display_dedupe_test.ts :: duplication: a retry still in flight shows a second row only while running`
+  - `tests/task_features_test.ts :: evidenceProblem: lenient for artifacts, strict for placeholders`
+  - `tests/task_features_test.ts :: rollup + strict completion: feature is done only when its sub-tasks are`
+  - `tests/task_perf_multitask_test.ts :: multi-tasking: batch assign activates pending tasks for concurrent agents`
+  - `tests/task_quality_speed_test.ts :: quality units: vague criteria and suggested acceptance shape`
+  - `tests/task_quality_speed_test.ts :: quality: 6+ criteria reads as several tasks (INVEST: Small) and points at sub-tasks`
+  - `tests/task_quality_speed_test.ts :: quality: suggestions are advisory — gates still pass without them and are not auto-inserted`
+  - `tests/task_quality_speed_test.ts :: quality: unmeasurable criteria are flagged with Given/When/Then guidance`
+  - `tests/task_quality_speed_test.ts :: quality: vague titles are flagged (SMART: Specific) with a rewrite hint`
+  - `tests/task_quality_speed_test.ts :: speed: auto-advance never bypasses completion gates`
+  - `tests/task_quality_speed_test.ts :: speed: completing a feature phase auto-starts the next chained phase`
+  - `tests/task_quality_speed_test.ts :: speed: finishing a task auto-starts the pending work waiting on it (activated_next)`
+  - `tests/task_quality_speed_test.ts :: speed: multi-dependency tasks activate once, when the last blocker clears`
+  - `tests/task_quality_speed_test.ts :: subtasks: one call decomposes a feature into (optionally chained) sub-tasks`
+  - `tests/task_quality_speed_test.ts :: subtasks: unchained entries are parallel work with no depends_on`
+  - `tests/task_stream_msgs_test.ts :: msgs: earlier turns' messages carry; the user's request text never nests`
+  - `tests/task_stream_msgs_test.ts :: msgs: the live tail refreshes in place as it streams`
+  - `tests/task_stream_msgs_test.ts :: msgs: the row renders the message lines under the calls`
+  - `tests/task_stream_msgs_test.ts :: msgs: what the agent said while the task ran nests under it`
   - `tests/tech_stacks_workspace_test.ts :: check: broken stacks report errors; unchecked types named, never silent`
   - `tests/tech_stacks_workspace_test.ts :: check: every stack checks clean (html/ts/tsx/react/vue/json+css imports/cjs/svg/md)`
   - `tests/tech_stacks_workspace_test.ts :: preview modules: JSON/CSS/text/asset/CJS imports become real modules`

@@ -4,18 +4,18 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (38) by file:**
-  - `tool-plane/partition.ts`: `normalizeToolCalls` (L42–56), `partitionToolCalls` (L86–102), `mergeToolDeclarations` (L110–134), `defaultAutoToolNames` (L205–208), `autoToolsForClass` (L247–260), `resolveAutoToolNames` (L264–289), `PartitionOptions` (L72–82), `TOOL_PLANE_CORE` (L226–230), `NormalizedToolCall` (L17–26), `ToolCallPartition` (L60–65), `DEFAULT_AUTO_TOOLS` (L141–197), `CLASS_TOOL_FOCUS` (L231–242)
-  - `tool-plane/projections.ts`: `toStrictSchema` (L17–71), `toToolSpecs` (L127–145), `toolPreamble` (L176–192), `toGeminiSchema` (L87–108), `ToolFlavor` (L11–11), `GEMINI_TYPE_MAP` (L75–83), `NO_NARRATION` (L164–165), `PLAN_DISCIPLINE` (L168–169), `ToolProjectionOptions` (L112–122), `WORKSPACE_DISCIPLINE` (L151–158), `TEAM_DISCIPLINE` (L171–172)
-  - `toolbox/peers.ts`: `callPeer` (L85–144), `readRpcEvents` (L53–83), `parsePeerConfig` (L11–30)
+- **Functions & symbols (41) by file:**
+  - `tool-plane/partition.ts`: `normalizeToolCalls` (L42–56), `partitionToolCalls` (L86–102), `mergeToolDeclarations` (L110–134), `defaultAutoToolNames` (L187–190), `autoToolsForClass` (L228–241), `resolveAutoToolNames` (L245–270), `PartitionOptions` (L72–82), `TOOL_PLANE_CORE` (L208–211), `NormalizedToolCall` (L17–26), `ToolCallPartition` (L60–65), `DEFAULT_AUTO_TOOLS` (L141–169), `CLASS_TOOL_FOCUS` (L212–223)
+  - `tool-plane/projections.ts`: `toStrictSchema` (L17–71), `toToolSpecs` (L127–145), `toolPreamble` (L208–226), `toGeminiSchema` (L87–108), `ToolFlavor` (L11–11), `WEBGL_PRACTICE` (L195–201), `GEMINI_TYPE_MAP` (L75–83), `NO_NARRATION` (L164–165), `CALL_DISCIPLINE` (L170–171), `PLAN_DISCIPLINE` (L174–175), `ToolProjectionOptions` (L112–122), `WORKSPACE_DISCIPLINE` (L151–158), `SOURCE_COMPLETENESS` (L180–181), `ENGINEERING_STANDARDS` (L185–190), `TEAM_DISCIPLINE` (L203–204)
+  - `toolbox/peers.ts`: `callPeer` (L85–144), `parsePeerConfig` (L11–30), `readRpcEvents` (L53–83)
   - `routes/chat/patch-resume.ts`: `settleDecidedPatches` (L36–67)
   - `routes/chat/patch-gate.ts`: `previewPatchCalls` (L252–292), `consumePatchProposal` (L182–194)
   - `compiler/plan.ts`: `parsePlan` (L35–98)
-  - `ui/preferences.js`: `parseImportedPreferences` (L167–178)
+  - `ui/preferences.js`: `parseImportedPreferences` (L174–185)
   - `ui/provider-scoreboard.js`: `loadProviderScoreboard` (L31–40)
   - `routes/pages.ts`: `GET /health` (L278–278)
-  - `toolbox/project.ts`: `workspaceBrief` (L135–165)
-  - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
+  - `toolbox/project.ts`: `workspaceBrief` (L136–166)
+  - `toolbox/testing/probe.ts`: `requestProbe` (L16–20), `takeProbe` (L23–29)
   - `compiler/prompts.ts`: `observe` (L46–49)
 - **Tests (16):**
   - `tests/pages_test.ts :: OpenAPI documents bounded chat and image-generation options`

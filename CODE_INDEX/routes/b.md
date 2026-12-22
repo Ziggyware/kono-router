@@ -8,21 +8,21 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/chat/buffered-tools.ts` | 6897 | 135 | 1 | `chat-completions` | Buffered tool-round execution, extracted from routes/chat/buffered.ts // (which sat 159 B under the 24 KB cohesive ceiling at base): cap the batch, // synthesize missing call ids, execute the router-owned calls, and either // loop the turn (tool results back to the model) or leav Exports: `BufferedToolLogEntry, BufferedToolRoundResult, runBufferedToolRound` |
-| `routes/chat/buffered.ts` | 24172 | 420 | 1 | `chat-completions` | Buffered (stream=false) chat execution: dispatch, build gate, tool rounds, anti-pause continuations, verification, graded learning and idle-bounded response. Exports: `runBufferedChat` |
+| `routes/chat/buffered-tools.ts` | 8073 | 146 | 1 | `chat-completions` | Buffered tool-round execution, extracted from routes/chat/buffered.ts // (which sat 159 B under the 24 KB cohesive ceiling at base): cap the batch, // synthesize missing call ids, execute the router-owned calls, and either // loop the turn (tool results back to the model) or leav Exports: `BufferedToolLogEntry, BufferedToolRoundResult, runBufferedToolRound` |
+| `routes/chat/buffered.ts` | 24335 | 421 | 1 | `chat-completions` | Buffered (stream=false) chat execution: dispatch, build gate, tool rounds, anti-pause continuations, verification, graded learning and idle-bounded response. Exports: `runBufferedChat` |
 
 ## Symbols
 
-### `routes/chat/buffered-tools.ts` (6.7 KB, 135 lines)
+### `routes/chat/buffered-tools.ts` (7.9 KB, 146 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `BufferedToolLogEntry` | interface (exp) | 23–40 | 378 | `interface BufferedToolLogEntry` | `chat-completions` | — | — |
 | `BufferedToolRoundResult` | interface (exp) | 42–49 | 287 | `interface BufferedToolRoundResult` | `chat-completions` | — | — |
-| `runBufferedToolRound` | function (exp async) | 51–134 | 4903 | `async runBufferedToolRound(opts: { res: CompletionResult & { finish?: string }; toolRound: number; readLoopStopped: boolean; cand: ScoredCandidate; state: ChatRequestState; setup:…` | `chat-completions`, `tool-plane-core`, `agent-loop` | isAdminContext, toolCaps, capToolBatch, ChatLifetime.wait, toolRoundDisplay, executeOwnedToolCalls +2 | ← runBufferedChat (routes/chat/buffered.ts) · uses: MAX_TOOL_CALLS_PER_ROUND, capToolBatch, ?e, executeOwnedToolCalls, isAdminContext, ?synthesizeCallId, toolCallView, toolCaps |
+| `runBufferedToolRound` | function (exp async) | 51–145 | 6079 | `async runBufferedToolRound(opts: { res: CompletionResult & { finish?: string }; toolRound: number; readLoopStopped: boolean; cand: ScoredCandidate; state: ChatRequestState; setup:…` | `chat-completions`, `tool-plane-core`, `agent-loop` | isAdminContext, toolCaps, capToolBatch, ChatLifetime.wait, toolRoundDisplay, executeOwnedToolCalls +2 | ← runBufferedChat (routes/chat/buffered.ts) · uses: MAX_TOOL_CALLS_PER_ROUND, capToolBatch, ?e, ?entry, executeOwnedToolCalls, isAdminContext, ?synthesizeCallId, toolCallView |
 
-### `routes/chat/buffered.ts` (23.6 KB, 420 lines)
+### `routes/chat/buffered.ts` (23.8 KB, 421 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `runBufferedChat` | function (exp async) | 28–419 | 22255 | `async runBufferedChat(setup: ChatSetup, state: ChatRequestState, c: Context): Promise<Response>` | `chat-completions`, `learning-kernel`, `upstream-dispatch` | isUpstreamSilenceTimeout, isProvidersExhausted, isRetryableElsewhere, gatewayCutoffDisposition, shouldExposeReasoning, collectUpstream +31 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts) · uses: TurnUsageTracker, ?cand, checkpointTurn, collectUpstream, ?compacted, compressHistoryInPlace, ?cutSave, degradedCompletion |
+| `runBufferedChat` | function (exp async) | 29–420 | 22355 | `async runBufferedChat(setup: ChatSetup, state: ChatRequestState, c: Context): Promise<Response>` | `chat-completions`, `learning-kernel`, `upstream-dispatch` | isUpstreamSilenceTimeout, isProvidersExhausted, isRetryableElsewhere, gatewayCutoffDisposition, shouldExposeReasoning, collectUpstream +32 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts) · uses: TurnUsageTracker, ?cand, checkpointTurn, collectUpstream, ?compacted, compressHistoryInPlace, ?cutSave, degradedCompletion |

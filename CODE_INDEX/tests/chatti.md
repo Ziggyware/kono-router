@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/chat_timeline_persistence_test.ts` | 30540 | 582 | 41 | `chat-completions` | Loads ui/chat-persistence.js as a classic script with stubbed browser |
-| `tests/chat_timeline_styles_test.ts` | 21098 | 404 | 6 | — | Chat-transcript timeline styles (Packet S). // Source-string acceptance tests on ui/dashboard.css: every class Packet R // emits must have a rule, the rules must use only repo CSS variables // (no hex literals), the rail / chevron / focus / truncation / narrow-screen // behaviour |
+| `tests/chat_timeline_styles_test.ts` | 22264 | 421 | 6 | — | Chat-transcript timeline styles (Packet S). // Source-string acceptance tests on ui/dashboard.css: every class Packet R // emits must have a rule, the rules must use only repo CSS variables // (no hex literals), the rail / chevron / focus / truncation / narrow-screen // behaviour |
 | `tests/chat_timeout_test.mjs` | 7139 | 111 | 4 | `chat-completions` | Virtual clock: the silence guard in chatRequest uses the context's |
 
 ## Symbols
@@ -71,14 +71,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `miniMessageEl` | function | 432–440 | 251 | `miniMessageEl(): MiniEl` | — | — | ← test: timeline displays live from memory and a mid-stream save leaves it unchanged |
 | `test: timeline displays live from memory and a mid-stream save leaves it unchanged` | effect (async) | 442–581 | 8381 | `Deno.test("timeline displays live from memory and a mid-stream save leaves it unchanged", async () => { const persistSrc = await readUiBundle("ui/chat-persistence"); const renderS…` | `chat-completions` | assert, eq, loadPersistence, miniMessageEl, readUiBundle, ChatDeadlineView +2 | uses: ?article, ?card, ?el, ?meta, ?n, ?r, readUiBundle, ?tcalls |
 
-### `tests/chat_timeline_styles_test.ts` (20.6 KB, 404 lines)
+### `tests/chat_timeline_styles_test.ts` (21.7 KB, 421 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `CSS_PATH` | const | 11–11 | 58 | `CSS_PATH = new URL("../ui/dashboard.css", import.meta.url)` | — | — | — |
 | `TL_CLASSES` | const | 14–26 | 717 | `TL_CLASSES = [ "tl-card", "tl-stack", "tl-entry", "tl-row-btn", "tl-chev", "tl-ico", "tl-lbl", "tl-dur…` | — | — | — |
-| `css` | function (async) | 28–30 | 85 | `async css(): Promise<string>` | — | — | ← test: timeline: 360px narrow screens do not overflow horizontally, test: timeline: chevron rotates 90deg when open, test: timeline: closed bodies hide via the hidden attribute, not a dead selector, test: timeline: durations use tabular numbers and sit right-aligned +10 |
-| `tlSection` | function | 34–39 | 282 | `tlSection(source: string): string` | — | — | ← test: timeline: 360px narrow screens do not overflow horizontally, test: timeline: chevron rotates 90deg when open, test: timeline: closed bodies hide via the hidden attribute, not a dead selector, test: timeline: durations use tabular numbers and sit right-aligned +8 · uses: assert |
+| `css` | function (async) | 28–30 | 85 | `async css(): Promise<string>` | — | — | ← test: timeline: 360px narrow screens do not overflow horizontally, test: timeline: chevron rotates 90deg when open, test: timeline: closed bodies hide via the hidden attribute, not a dead selector, test: timeline: durations use tabular numbers and sit right-aligned +11 |
+| `tlSection` | function | 34–39 | 282 | `tlSection(source: string): string` | — | — | ← test: timeline: 360px narrow screens do not overflow horizontally, test: timeline: chevron rotates 90deg when open, test: timeline: closed bodies hide via the hidden attribute, not a dead selector, test: timeline: durations use tabular numbers and sit right-aligned +9 · uses: assert |
 | `test: timeline: every class Packet R emits has a CSS rule` | effect (async) | 41–48 | 314 | `Deno.test("timeline: every class Packet R emits has a CSS rule", async () => { const source = await css(); const section = tlSection(source); for (const cls of TL_CLASSES) { const…` | — | css, tlSection | uses: assert |
 | `test: timeline: rules use only repo CSS variables, no literal colors` | effect (async) | 50–68 | 1031 | `Deno.test("timeline: rules use only repo CSS variables, no literal colors", async () => { const section = tlSection(await css()); // Hex colors, rgb()/rgba() literals and named co…` | — | css, tlSection | uses: assert, assertEquals |
 | `test: timeline: expanded body sits behind a 2px vertical rail` | effect (async) | 70–77 | 376 | `Deno.test("timeline: expanded body sits behind a 2px vertical rail", async () => { const section = tlSection(await css()); assert( /\.tl-body\s*\{[^}]*border-left:\s*2px solid var…` | — | css, tlSection | uses: assert |
@@ -98,6 +98,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `contrast` | function | 357–360 | 158 | `contrast(a: string, b: string): number` | — | luminance | ← test: timeline: theme contrast for badge, rail and diff text in all four themes |
 | `resolveColor` | function | 362–370 | 530 | `resolveColor(value: string, bg: string): string` | — | r.value | ← test: timeline: theme contrast for badge, rail and diff text in all four themes · uses: ?n |
 | `test: timeline: theme contrast for badge, rail and diff text in all four themes` | effect (async) | 372–403 | 1775 | `Deno.test("timeline: theme contrast for badge, rail and diff text in all four themes", async () => { const source = await css(); const rootMatch = source.match(/:root\s*\{([^}]*)\…` | `workspace-studio` | contrast, css, parseVars, resolveColor, badge | uses: assert |
+| `test: timeline: the diff gutter never scrolls — the grid owns the only scrollbar` | effect (async) | 405–420 | 1164 | `Deno.test("timeline: the diff gutter never scrolls — the grid owns the only scrollbar", async () => { const section = tlSection(await css()); const grid = /\.tl-diff-grid\s*\{[^}]…` | — | css, tlSection | uses: assert |
 
 ### `tests/chat_timeout_test.mjs` (7.0 KB, 111 lines)
 
@@ -132,7 +133,7 @@ Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `dashboard-s
 - L209 `server conversation store passes _m.timeline through verbatim (no field filtering)` → `chat-completions`
 - L442 `timeline displays live from memory and a mid-stream save leaves it unchanged` → `chat-completions`, `dashboard-shell`, `workspace-studio`
 
-### `tests/chat_timeline_styles_test.ts` (14 tests)
+### `tests/chat_timeline_styles_test.ts` (15 tests)
 
 Covers: `workspace-studio`
 
@@ -150,6 +151,7 @@ Covers: `workspace-studio`
 - L288 `timeline: static fixture uses only styled classes and state attributes` → —
 - L314 `timeline: live-treatment selectors match the buttons Packet R emits` → —
 - L372 `timeline: theme contrast for badge, rail and diff text in all four themes` → `workspace-studio`
+- L405 `timeline: the diff gutter never scrolls — the grid owns the only scrollbar` → —
 
 ### `tests/chat_timeout_test.mjs` (8 tests)
 

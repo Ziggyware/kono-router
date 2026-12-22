@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `toolbox/check/shader.ts` | 12265 | 193 | 10 | `toolbox-builtins` | GLSL / HLSL / WGSL static validation for ws_check. Heuristic but targeted at the errors that actually break shaders: GLSL float*int operand mismatch (ESSL1 has no implicit int->float), version-gated builtins, missing main/precision, brace balance; HLSL GLSL-isms + unknown semanti Exports: `SHADER_RE, ShaderPart, combineShaderParts, embeddedShaderChecks, shaderCheck, shaderLang, splitShaderParts` |
+| `toolbox/check/shader.ts` | 16322 | 275 | 12 | `toolbox-builtins` | GLSL / HLSL / WGSL static validation for ws_check. Heuristic but targeted at the errors that actually break shaders: GLSL float*int operand mismatch (ESSL1 has no implicit int->float), version-gated builtins, missing main/precision, brace balance; HLSL GLSL-isms + unknown semanti Exports: `SHADER_RE, ShaderPart, combineShaderParts, embeddedShaderChecks, shaderCheck, shaderLang, splitShaderParts` |
 | `toolbox/check/syntax.ts` | 13794 | 261 | 16 | `toolbox-builtins` | Workspace static checks — see toolbox/check/*.ts. Exports: `ASSET_RE, Diagnostic, EXTS, ImportRef, JS_RE, ModuleShape, NODE_ONLY, RUN_RE`… |
-| `toolbox/files/store.ts` | 17697 | 365 | 22 | `toolbox-builtins` | Workspace file store, hunks & diff — see toolbox/files/*.ts. Exports: `FileIndexEvent, FileTaskRef, MAX_FILE, Manifest, QUOTA_BYTES, allManifests, applyHunks, decode`… |
+| `toolbox/files/store.ts` | 17998 | 365 | 22 | `toolbox-builtins` | Workspace file store, hunks & diff — see toolbox/files/*.ts. Exports: `FileIndexEvent, FileTaskRef, MAX_FILE, Manifest, QUOTA_BYTES, allManifests, applyHunks, decode`… |
 | `toolbox/semantic.ts` | 9022 | 163 | 5 | `toolbox-builtins` | Semantic diagnostics: the TypeScript checker run over the project's JS/TS // (checkJs) with the DOM and ES2022 libraries, filtered to the codes that are // bugs in any program — the ones a syntax check and a single preview run miss: // assigning a const, misspelled names and prop Exports: `SemanticResult, semanticCheck` |
 | `toolbox/skills.ts` | 8275 | 105 | 5 | `toolbox-builtins` | — Exports: `activeRoleSkill, recordSkillObservations, skillTools, updateRoleSkill` |
 | `toolbox/specialist.ts` | 3236 | 89 | 0 | `toolbox-builtins` | — Exports: `specialistTools` |
@@ -20,7 +20,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 
 ## Symbols
 
-### `toolbox/check/shader.ts` (12.0 KB, 193 lines)
+### `toolbox/check/shader.ts` (15.9 KB, 275 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -28,16 +28,18 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `shaderLang` | arrow (exp) | 10–11 | 151 | `shaderLang = (path: string): "glsl" \| "hlsl" \| "wgsl"` | `toolbox-builtins` | — | — |
 | `strip` | arrow | 13–15 | 149 | `strip = (src: string)` | `toolbox-builtins` | — | ← shaderCheck, splitShaderParts · uses: ?m |
 | `balance` | function | 17–30 | 748 | `balance(path: string, src: string, off: number, out: Diagnostic[])` | `toolbox-builtins` | — | ← shaderCheck |
-| `FLOAT_TYPES` | const | 32–32 | 58 | `FLOAT_TYPES = /\b(?:float\|vec[234]\|mat[234](?:x[234])?)\b/` | `toolbox-builtins` | — | — |
-| `glslCheck` | function | 33–77 | 3852 | `glslCheck(path: string, src: string, off: number, out: Diagnostic[], embedded: boolean)` | `toolbox-builtins` | — | ← shaderCheck · uses: ?a, ?args, ?text |
-| `HLSL_SEMANTICS` | const | 79–79 | 139 | `HLSL_SEMANTICS = /^(SV_[A-Za-z]+\|POSITION\|COLOR\|TEXCOORD\|NORMAL\|TANGENT\|BINORMAL\|BLENDWEIGHT\|BLENDINDICES\|…` | `toolbox-builtins` | — | ← hlslCheck |
-| `hlslCheck` | function | 80–98 | 1366 | `hlslCheck(path: string, src: string, off: number, out: Diagnostic[])` | `toolbox-builtins` | HLSL_SEMANTICS | ← shaderCheck · uses: ?text |
-| `wgslCheck` | function | 100–109 | 635 | `wgslCheck(path: string, src: string, off: number, out: Diagnostic[])` | `toolbox-builtins` | — | ← shaderCheck · uses: ?text |
-| `ShaderPart` | interface (exp) | 112–112 | 109 | `interface ShaderPart` | `toolbox-builtins` | — | — |
-| `splitShaderParts` | function (exp) | 118–147 | 1603 | `splitShaderParts(text: string, max = 4096): ShaderPart[]` | `toolbox-builtins` | strip | ← shaderCheck |
-| `combineShaderParts` | arrow (exp) | 148–149 | 126 | `combineShaderParts = (parts: ShaderPart[]): string` | `toolbox-builtins` | — | uses: ?a, ?b, ?p |
-| `shaderCheck` | function (exp) | 151–180 | 1794 | `shaderCheck(path: string, text: string, lineOffset = 0, lang = shaderLang(path), embedded = false): Diagnostic[]` | `toolbox-builtins` | balance, glslCheck, hlslCheck, splitShaderParts, strip, wgslCheck | ← test: GLSL exponent literals are floats, not float-minus-int (tests/shader_check_test.ts), test: GLSL validation: float*int, version builtins, missing main/precision (tests/shader_check_test.ts), test: shader >4096 splits into numbered parts, combines byte-exact, diagnostics carry part+line (tests/shader_check_test.ts), checkProject (toolbox/check/project.ts) +1 |
-| `embeddedShaderChecks` | function (exp) | 184–192 | 428 | `embeddedShaderChecks(path: string, content: string): Diagnostic[]` | `toolbox-builtins` | shaderCheck | ← checkProject (toolbox/check/project.ts) |
+| `scanVecConstructors` | function | 36–64 | 956 | `scanVecConstructors(line: string): Array<{ n: number; args: string[] }>` | `toolbox-builtins` | — | ← glslCheck |
+| `glslArgComponents` | function | 71–84 | 731 | `glslArgComponents(arg: string, vecComps: Map<string, number>, scalarVars: Set<string>, matVars: Set<string>): number \| "mat" \| null` | `toolbox-builtins` | — | ← glslCheck |
+| `FLOAT_TYPES` | const | 86–86 | 58 | `FLOAT_TYPES = /\b(?:float\|vec[234]\|mat[234](?:x[234])?)\b/` | `toolbox-builtins` | — | — |
+| `glslCheck` | function | 87–159 | 5651 | `glslCheck(path: string, src: string, off: number, out: Diagnostic[], embedded: boolean)` | `toolbox-builtins` | glslArgComponents, scanVecConstructors | ← shaderCheck · uses: ?call, ?comps, ?text |
+| `HLSL_SEMANTICS` | const | 161–161 | 139 | `HLSL_SEMANTICS = /^(SV_[A-Za-z]+\|POSITION\|COLOR\|TEXCOORD\|NORMAL\|TANGENT\|BINORMAL\|BLENDWEIGHT\|BLENDINDICES\|…` | `toolbox-builtins` | — | ← hlslCheck |
+| `hlslCheck` | function | 162–180 | 1366 | `hlslCheck(path: string, src: string, off: number, out: Diagnostic[])` | `toolbox-builtins` | HLSL_SEMANTICS | ← shaderCheck · uses: ?text |
+| `wgslCheck` | function | 182–191 | 635 | `wgslCheck(path: string, src: string, off: number, out: Diagnostic[])` | `toolbox-builtins` | — | ← shaderCheck · uses: ?text |
+| `ShaderPart` | interface (exp) | 194–194 | 109 | `interface ShaderPart` | `toolbox-builtins` | — | — |
+| `splitShaderParts` | function (exp) | 200–229 | 1603 | `splitShaderParts(text: string, max = 4096): ShaderPart[]` | `toolbox-builtins` | strip | ← shaderCheck |
+| `combineShaderParts` | arrow (exp) | 230–231 | 126 | `combineShaderParts = (parts: ShaderPart[]): string` | `toolbox-builtins` | — | uses: ?a, ?b, ?p |
+| `shaderCheck` | function (exp) | 233–262 | 1794 | `shaderCheck(path: string, text: string, lineOffset = 0, lang = shaderLang(path), embedded = false): Diagnostic[]` | `toolbox-builtins` | balance, glslCheck, hlslCheck, splitShaderParts, strip, wgslCheck | ← test: GLSL exponent literals are floats, not float-minus-int (tests/shader_check_test.ts), test: GLSL validation: float*int, version builtins, missing main/precision (tests/shader_check_test.ts), test: GLSL vec constructors: component accounting, not argument counting (tests/shader_check_test.ts), test: shader >4096 splits into numbered parts, combines byte-exact, diagnostics carry part+line (tests/shader_check_test.ts) +2 |
+| `embeddedShaderChecks` | function (exp) | 266–274 | 428 | `embeddedShaderChecks(path: string, content: string): Diagnostic[]` | `toolbox-builtins` | shaderCheck | ← checkProject (toolbox/check/project.ts) |
 
 ### `toolbox/check/syntax.ts` (13.5 KB, 261 lines)
 
@@ -73,7 +75,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `htmlRefs` | function (exp) | 231–240 | 538 | `htmlRefs(html: string): HtmlRef[]` | `toolbox-builtins` | — | ← checkProject (toolbox/check/project.ts) · uses: ?m |
 | `xmlCheck` | function (exp) | 243–260 | 1020 | `xmlCheck(path: string, text: string): Diagnostic[]` | `toolbox-builtins` | position | ← checkProject (toolbox/check/project.ts) |
 
-### `toolbox/files/store.ts` (17.3 KB, 365 lines)
+### `toolbox/files/store.ts` (17.6 KB, 365 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -107,10 +109,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `workspaceSig` | function (exp async) | 215–218 | 223 | `async workspaceSig(s: ReturnType<typeof store>, all?: Manifest[]): Promise<string>` | `toolbox-builtins`, `agent-loop` | allManifests, contentId | ← currentSig (tests/workspace_restore_recovery_test.ts), checkCandidate (toolbox/check/candidate.ts), buildWorkspacePieces (toolbox/context-rag.ts), createSnapshot (toolbox/files/checkpoint.ts) +5 · uses: contentId, ?m |
 | `CHECKABLE` | const | 220–220 | 56 | `CHECKABLE = /\.(m?js\|jsx\|tsx?\|mts\|cjs\|json\|css\|html?)$/i` | `toolbox-builtins` | — | ← quickCheck |
 | `QUICK_CHECK_BUDGET_MS` | const | 224–224 | 29 | `QUICK_CHECK_BUDGET_MS = 5_000` | `toolbox-builtins` | — | — |
-| `quickCheck` | function (exp async) | 229–250 | 1085 | `async quickCheck(s: ReturnType<typeof store>, path: string, content: string, budgetMs = QUICK_CHECK_BUDGET_MS): Promise<Diagnostic[] \| null>` | `toolbox-builtins` | checkProject, CHECKABLE, allManifests | uses: checkProject, ?files, ?m |
+| `quickCheck` | function (exp async) | 229–250 | 1085 | `async quickCheck(s: ReturnType<typeof store>, path: string, content: string, budgetMs = QUICK_CHECK_BUDGET_MS): Promise<Diagnostic[] \| null>` | `toolbox-builtins`, `agent-loop` | checkProject, CHECKABLE, allManifests | uses: checkProject, ?files, ?m |
 | `diagnosticFields` | function (exp) | 252–259 | 419 | `diagnosticFields(diags: Diagnostic[] \| null, content: string): Json` | `toolbox-builtins` | excerpt | uses: ?d, excerpt |
 | `precondition` | function (exp) | 261–272 | 787 | `precondition(path: string, expected: unknown, existing: Manifest \| null): void` | `toolbox-builtins` | shaMatches | ← fsReadTool.run (toolbox/files/read.ts) · uses: shaMatches |
-| `applyHunks` | function (exp) | 277–343 | 3576 | `applyHunks(lines: string[], patch: string, fuzzy: number): { lines: string[]; hunks: number; failed: string[]; matches: Array<{ old_line: number; line: number; match: string; conf…` | `toolbox-builtins` | fuzzyReplaceBlock | uses: ?a, ?b, fuzzyReplaceBlock, ?l, ?line |
+| `applyHunks` | function (exp) | 277–343 | 3877 | `applyHunks(lines: string[], patch: string, fuzzy: number): { lines: string[]; hunks: number; failed: string[]; matches: Array<{ old_line: number; line: number; match: string; conf…` | `toolbox-builtins` | fuzzyReplaceBlock | uses: ?a, ?b, fuzzyReplaceBlock, ?l, ?line |
 | `lineDiff` | function (exp) | 345–364 | 831 | `lineDiff(before: string[], after: string[]): string` | `toolbox-builtins` | — | ← textTool (toolbox/compute/text.ts), diffSnapshots (toolbox/files/checkpoint.ts) |
 
 ### `toolbox/semantic.ts` (8.8 KB, 163 lines)
@@ -190,7 +192,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `KvStore.del` | method (async) | 230–232 | 77 | `async del(key: string[]): Promise<void>` | `toolbox-builtins` | — | — |
 | `KvStore.list` | method (async) | 233–257 | 1266 | `async list(prefix: string[], opts: StoreListOptions = {}): Promise<Array<{ key: string[]; value: T }>>` | `toolbox-builtins` | — | — |
 | `MEM` | const | 260–260 | 20 | `MEM = new MemStore()` | `toolbox-builtins` | — | ← findForeignOwner |
-| `store` | function (exp) | 265–279 | 1126 | `store(caps?: ToolCaps): Store` | `toolbox-builtins`, `tool-plane-core`, `chat-completions` | namespace, prefixStore, validateStoreKey | ← POST /v1/rag/admin/index-file (routes/rag-admin.ts), registerRagAdminRoutes (routes/rag-admin.ts), DELETE /v1/rag/collections/:name (routes/rag.ts), registerRagRoutes (routes/rag.ts) +92 · uses: ?e |
+| `store` | function (exp) | 265–279 | 1126 | `store(caps?: ToolCaps): Store` | `toolbox-builtins`, `tool-plane-core`, `agent-loop` | namespace, prefixStore, validateStoreKey | ← POST /v1/rag/admin/index-file (routes/rag-admin.ts), registerRagAdminRoutes (routes/rag-admin.ts), DELETE /v1/rag/collections/:name (routes/rag.ts), registerRagRoutes (routes/rag.ts) +95 · uses: ?e |
 | `systemStore` | function (exp) | 286–288 | 77 | `systemStore(kv: Deno.Kv): Store` | `shared-contracts`, `toolbox-builtins` | — | ← refreshForgedTools (hydrate.ts), refreshToolSkills (hydrate.ts), test: measure: chunk publish/cleanup + reads, old loops vs batched (tests/db_batching_measure_test.ts) |
 | `FOREIGN_SCAN_LIMIT` | const | 298–298 | 25 | `FOREIGN_SCAN_LIMIT = 2000` | `toolbox-builtins` | — | — |
 | `findForeignOwner` | function (exp async) | 299–313 | 658 | `async findForeignOwner(caps: ToolCaps \| undefined, suffix: string[]): Promise<string \| null>` | `toolbox-builtins` | MEM, namespace | ← throwIfForeign |

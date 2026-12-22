@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#105 ui/workspace-console.js` | 21087 | 334 | 29 | `workspace-vfs` | — Provides globals: `WSP_AUTOFIX_MAX_CHAIN, WSP_LOC, WSP_TOUCH, wspAdoptStatic, wspAdoptTests, wspAutoFix, wspCheck, wspCheckSoon`… |
+| `#111 ui/workspace-console.js` | 21215 | 334 | 29 | `workspace-vfs` | — Provides globals: `WSP_AUTOFIX_MAX_CHAIN, WSP_LOC, WSP_TOUCH, wspAdoptStatic, wspAdoptTests, wspAutoFix, wspCheck, wspCheckSoon`… |
 
 ## Symbols
 
-### `ui/workspace-console.js` (20.6 KB, 334 lines)
+### `ui/workspace-console.js` (20.7 KB, 334 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `WSP_LOC` | const | 120–120 | 94 | `WSP_LOC = /https:\/\/ws\.local\/(?:__inline\/(\d+)\/)?([^\s:()?#]+)[^\s:()]*:(\d+)(?::(\d+))?/` | `workspace-vfs` | — | ← wspLocate |
 | `wspLocate` | function | 121–140 | 1170 | `wspLocate(d)` | `workspace-vfs` | wspShaderLineOf, wspShaderLocate, WSP_LOC | ← wspLog (ui/workspace-runner.js), wspRunCase (ui/workspace-runner.js) · uses: WSP_HOST, wsp, wspShaderLineOf, wspShaderLocate |
 | `wspLocText` | arrow | 141–141 | 153 | `wspLocText = (l)` | `workspace-vfs` | — | ← wspLog (ui/workspace-runner.js) |
-| `wspRecord` | function | 142–173 | 1671 | `wspRecord(d, loc)` | `workspace-vfs` | wspConsoleKey, wspDedupePush, wspIsShaderText, wspShaderLineOf, wspReportSoon | ← wspLog (ui/workspace-runner.js) · uses: wsp, wspConsoleKey, wspDedupePush, wspIsShaderText, wspShaderLineOf |
+| `wspRecord` | function | 142–173 | 1799 | `wspRecord(d, loc)` | `workspace-vfs` | wspConsoleKey, wspDedupePush, wspIsShaderText, wspShaderLineOf, wspReportSoon | ← wspLog (ui/workspace-runner.js) · uses: wsp, wspConsoleKey, wspDedupePush, wspIsShaderText, wspShaderLineOf |
 | `wspReportSoon` | function | 176–176 | 168 | `wspReportSoon()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming | ← wspRecord, wspLog (ui/workspace-runner.js) · uses: wsp |
 | `wspReport` | function | 177–188 | 916 | `wspReport(run = wsp.run)` | `workspace-vfs` | globalThis.pixelReportFor, wsExec | ← wspRunSettled · uses: wsExec, wsp |
 | `wspCheckSoon` | function | 190–190 | 172 | `wspCheckSoon()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming, wspCheck | uses: wsp |

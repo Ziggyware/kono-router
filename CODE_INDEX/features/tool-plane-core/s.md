@@ -9,9 +9,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `math/stats.ts`: `clamp` (L64–66), `normalQuantile` (L133–174), `stalenessHours` (L219–222), `logNormalQuantileMs` (L183–186), `hedgePlan` (L300–320), `normalCdf` (L126–130), `gammaPHalfPair` (L75–112), `conditionalSurvival` (L190–198), `kalmanObserve` (L226–243), `predictiveSigma` (L247–255)
-  - `routes/chat/setup.ts`: `prepareChatSetup` (L43–515)
-  - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L63–312)
-  - `routes/chat/stream.ts`: `streamChatSse` (L34–473)
+  - `routes/chat/setup.ts`: `prepareChatSetup` (L44–527)
+  - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L63–323)
+  - `routes/chat/stream.ts`: `streamChatSse` (L35–474)
   - `state.ts`: `kv` (L133–133), `honoApp` (L243–243), `kvDeleteMany` (L162–169), `kvSetMany` (L139–161), `FORGED_TOOLS` (L229–229), `IMAGE_MODELS` (L269–273)
   - `tool-plane/skills.ts`: `toolQuantileMs` (L54–56), `emptyToolSkill` (L88–103), `observeToolSkill` (L118–142), `skillSummary` (L166–190), `observeToolLatency` (L33–43), `toolPredictiveSigma` (L47–50), `observeTupleToolStats` (L217–229), `toolRoutingBonus` (L235–247), `tupleToolCompetence` (L252–257), `roundMs` (L61–64), `TOOL_KALMAN_Q` (L12–12), `TOOL_KALMAN_R` (L15–15), `TOOL_LOG_MIN` (L18–18), `TOOL_LOG_MAX` (L21–21), `ToolSkillRecord` (L68–84), `ToolObservation` (L107–113), `ToolSkillSummary` (L146–162), `LatencyState` (L25–29), `TupleToolStats` (L198–204), `TupleToolObservation` (L208–213)
   - `toolbox/store.ts`: `normalizeNamespace` (L18–21), `store` (L265–279)
@@ -27,10 +27,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–44)
   - `routes/protocols/shared.ts`: `ownerKey` (L95–113)
   - `toolbox/semantic.ts`: `armLibIdleShed` (L44–48), `loadLibs` (L68–75)
-- **Tests (16):**
+- **Tests (17):**
   - `tests/save_test_503_test.ts :: arena lookup is indexed: exact + variant, 4600 lookups fast`
   - `tests/save_test_503_test.ts :: traces list bounded: summaries without io, partial under budget`
   - `tests/section_review_test.ts :: build gate: clean file is sent back for section review once per content version`
+  - `tests/shader_log_test.ts :: prompts: no three.js, WebGL2 knowledge covers handedness, depth range and direction`
   - `tests/skill_observations_test.ts :: role guidance is automatically applied, versioned, isolated and can roll back`
   - `tests/skill_observations_test.ts :: role skill updates use atomic durable namespace updates`
   - `tests/skill_observations_test.ts :: skill profiles update from scoped observations without storing task content`

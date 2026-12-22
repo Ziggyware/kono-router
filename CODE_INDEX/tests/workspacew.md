@@ -8,27 +8,31 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/workspace_watch_test.ts` | 2559 | 48 | 1 | — | Exercise the actual browser watch/refresh code with controlled timers and IO. |
+| `tests/workspace_watch_test.ts` | 4349 | 79 | 1 | `workspace-vfs` | Exercise the actual browser watch/refresh code with controlled timers and IO. |
 
 ## Symbols
 
-### `tests/workspace_watch_test.ts` (2.5 KB, 48 lines)
+### `tests/workspace_watch_test.ts` (4.2 KB, 79 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `source` | const | 3–3 | 46 | `source = await readUiBundle("ui/workspace.js")` | — | — | — |
 | `start` | const | 4–4 | 50 | `start = source.indexOf("let wsWatchTimer = null;")` | — | — | — |
 | `end` | const | 5–5 | 59 | `end = source.indexOf("// ---- workspace split pane", start)` | — | — | — |
-| `makeWatch` | const | 7–24 | 1070 | `makeWatch = new Function(` let tick, lists = 0, session = 'one', resolveList; let chatCtl = null, cur…` | — | — | ← test: workspace refresh coalesces overlapping work and runs a trailing refresh, test: workspace watch polls only a visible workspace during streaming |
-| `assert` | arrow | 25–25 | 73 | `assert = (ok: unknown, msg: string)` | — | — | ← test: workspace refresh coalesces overlapping work and runs a trailing refresh, test: workspace watch polls only a visible workspace during streaming |
-| `test: workspace watch polls only a visible workspace during streaming` | effect (async) | 27–38 | 592 | `Deno.test("workspace watch polls only a visible workspace during streaming", async () => { const w = makeWatch(); w.setOpen(true); w.wsWatch(true); w.fire(); assert(w.count() === …` | `workspace-vfs` | assert, makeWatch, wsWatch | — |
-| `test: workspace refresh coalesces overlapping work and runs a trailing refresh` | effect (async) | 40–47 | 423 | `Deno.test("workspace refresh coalesces overlapping work and runs a trailing refresh", async () => { const w = makeWatch(); w.setDelay(true); const first = w.wsRefresh(true); const…` | `workspace-vfs`, `chat-completions`, `workspace-studio` | assert, makeWatch, wsRefresh | — |
+| `makeWatch` | const | 7–25 | 1330 | `makeWatch = new Function(` let tick, lists = 0, heads = 0, fullSig = null, session = 'one', resolveLi…` | — | — | ← test: an idle watch polls with one-row checks and backs off while the workspace is quiet, test: ifChanged refresh asks for one row and only lists the workspace when the sig moved, test: workspace refresh coalesces overlapping work and runs a trailing refresh, test: workspace watch polls only a visible, open workspace |
+| `assert` | arrow | 26–26 | 73 | `assert = (ok: unknown, msg: string)` | — | — | ← test: an idle watch polls with one-row checks and backs off while the workspace is quiet, test: ifChanged refresh asks for one row and only lists the workspace when the sig moved, test: workspace refresh coalesces overlapping work and runs a trailing refresh, test: workspace watch polls only a visible, open workspace |
+| `test: workspace watch polls only a visible, open workspace` | effect (async) | 28–44 | 815 | `Deno.test("workspace watch polls only a visible, open workspace", async () => { const w = makeWatch(); w.wsWatch(true); w.fire(); assert(w.count() === 0, "a closed workspace must …` | `workspace-vfs` | assert, makeWatch, wsWatch | — |
+| `test: workspace refresh coalesces overlapping work and runs a trailing refresh` | effect (async) | 46–53 | 423 | `Deno.test("workspace refresh coalesces overlapping work and runs a trailing refresh", async () => { const w = makeWatch(); w.setDelay(true); const first = w.wsRefresh(true); const…` | `workspace-vfs`, `workspace-studio` | assert, makeWatch, wsRefresh | — |
+| `test: ifChanged refresh asks for one row and only lists the workspace when the sig moved` | effect (async) | 55–68 | 803 | `Deno.test("ifChanged refresh asks for one row and only lists the workspace when the sig moved", async () => { const w = makeWatch(); await w.wsRefresh(true); assert(w.count() === …` | `workspace-vfs`, `workspace-studio` | assert, makeWatch, wsRefresh | — |
+| `test: an idle watch polls with one-row checks and backs off while the workspace is quiet` | effect (async) | 70–78 | 500 | `Deno.test("an idle watch polls with one-row checks and backs off while the workspace is quiet", async () => { const w = makeWatch(); w.setOpen(true); w.setDrawer(true); await w.ws…` | `workspace-vfs`, `workspace-studio` | assert, makeWatch, wsRefresh, wsWatch | — |
 
 ## Test suite index
 
-### `tests/workspace_watch_test.ts` (2 tests)
+### `tests/workspace_watch_test.ts` (4 tests)
 
-Covers: `workspace-vfs`, `chat-completions`, `workspace-studio`
+Covers: `workspace-vfs`, `workspace-studio`, `chat-completions`
 
-- L27 `workspace watch polls only a visible workspace during streaming` → `workspace-vfs`, `chat-completions`, `workspace-studio`
-- L40 `workspace refresh coalesces overlapping work and runs a trailing refresh` → `workspace-vfs`, `chat-completions`, `workspace-studio`
+- L28 `workspace watch polls only a visible, open workspace` → `workspace-vfs`, `workspace-studio`, `chat-completions`
+- L46 `workspace refresh coalesces overlapping work and runs a trailing refresh` → `workspace-vfs`, `workspace-studio`, `chat-completions`
+- L55 `ifChanged refresh asks for one row and only lists the workspace when the sig moved` → `workspace-vfs`, `workspace-studio`, `chat-completions`
+- L70 `an idle watch polls with one-row checks and backs off while the workspace is quiet` → `workspace-vfs`, `workspace-studio`, `chat-completions`

@@ -70,7 +70,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `FakeEl.remove` | method | 310–310 | 53 | `remove()` | — | — | — |
 | `FakeEl.addEventListener` | method | 311–313 | 135 | `addEventListener(name: string, fn: (e: unknown) => void)` | — | — | — |
 | `FakeEl.click` | method (async) | 314–316 | 89 | `async click()` | — | — | — |
-| `FakeEl.focus` | method | 317–317 | 10 | `focus()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | — | ← test: inspector tabs: switching tabs keeps focus on the new tab button (tests/traces_grouping_ui_test.ts), makeEditor (tests/ui_dom_jsdom_test.ts), cmenuOpen (ui/chat-composer.js), enter.chat (ui/chat-composer.js) +42 |
+| `FakeEl.focus` | method | 317–317 | 10 | `focus()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | — | ← test: inspector tabs: switching tabs keeps focus on the new tab button (tests/traces_grouping_ui_test.ts), makeEditor (tests/ui_dom_jsdom_test.ts), cmenuOpen (ui/chat-composer.js), enter.chat (ui/chat-composer.js) +43 |
 | `FakeEl.walk` | method | 318–321 | 114 | `walk(out: FakeEl[])` | — | — | — |
 | `FakeEl.querySelector` | method | 322–322 | 91 | `querySelector(sel: string): FakeEl \| null` | — | — | — |
 | `FakeEl.querySelectorAll` | method | 323–334 | 423 | `querySelectorAll(sel: string): FakeEl[]` | — | — | uses: ?c |

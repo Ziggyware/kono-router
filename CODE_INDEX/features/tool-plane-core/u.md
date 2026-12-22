@@ -6,9 +6,10 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (13) by file:**
   - `util.ts`: `toolSkillsSnapshot` (L36–47), `toolPlaneTotals` (L51–62), `errText` (L179–179), `toolNamespace` (L212–218), `maxToolRounds` (L235–241), `toolPlaneEnabled` (L223–225), `classifyPromptIntent` (L127–154), `extractMessageText` (L93–123), `traceAttrs` (L246–253), `strictErrors` (L256–256)
-  - `ui/ui2-nav.js`: `annotate` (L67–80)
+  - `ui/ui2-nav.js`: `annotate` (L75–88)
   - `toolbox/util.ts`: `contentId` (L84–86), `bytesToBase64` (L39–45)
-- **Tests (3):**
+- **Tests (4):**
+  - `tests/ui_preferences_view_test.mjs :: research group renders and look-and-feel attributes land on :root`
   - `tests/ui_preferences_view_test.mjs :: settings change live, validate, persist and reset by group`
   - `tests/ui_preferences_view_test.mjs :: settings reject malformed persisted color, choices and bounds`
   - `tests/ui_quality_test.ts :: token estimate accounts for conversation and tool schema`

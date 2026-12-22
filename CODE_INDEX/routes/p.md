@@ -8,14 +8,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/chat/patch-gate.ts` | 15048 | 342 | 18 | `chat-completions` | Apply/reject hold gate for model-proposed patches (visibility-and-control packet). Today the agent executes fs_patch/fs_write the moment the model emits them. Exports: `PATCH_DECISION_TTL_MS, PATCH_GATE_TOOLS, PatchCall, PatchDecision, PatchProposal, PatchProposalRecord, consumePatchProposal, decidePatchProposal`… |
+| `routes/chat/patch-gate.ts` | 15109 | 342 | 18 | `chat-completions` | Apply/reject hold gate for model-proposed patches (visibility-and-control packet). Today the agent executes fs_patch/fs_write the moment the model emits them. Exports: `PATCH_DECISION_TTL_MS, PATCH_GATE_TOOLS, PatchCall, PatchDecision, PatchProposal, PatchProposalRecord, consumePatchProposal, decidePatchProposal`… |
 | `routes/chat/patch-resume.ts` | 2545 | 68 | 3 | `chat-completions` | Patch-gate resume handling, split from routes/chat/runs.ts (24 KB cohesive ceiling): pending proposals park the run with the exact card; decided-but-unconsumed proposals execute (apply) or inject the rejection exactly once on resume. Exports: `ownerPatchProposals, pendingPatchCards, settleDecidedPatches` |
 | `routes/pages.ts` | 14675 | 280 | 10 | `pages-security` | routes/pages.ts — Pages route registrations extracted from main.ts. // main.ts calls registerPages() at the position of this area's first route, preserving registration order. Exports: `FORGE_DOCS_HTML, PRICING_HTML, registerPages` |
 | `routes/provider-scoreboard.ts` | 2495 | 57 | 2 | `routing-mesh` | Provider intelligence scoreboard (admin): per endpoint+model live score, samples, shape verdict, last failure class and arena.ai rank, with the arena source + fetched-at cited. Read-only; ranking itself lives in engine/provider-intel.ts + engine/providers/candidates.ts. Exports: `registerProviderScoreboard` |
 
 ## Symbols
 
-### `routes/chat/patch-gate.ts` (14.7 KB, 342 lines)
+### `routes/chat/patch-gate.ts` (14.8 KB, 342 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `partitionPatchCalls` | function (exp) | 241–246 | 269 | `partitionPatchCalls(calls: T[]): { patch: T[]; other: T[] }` | `chat-completions` | isPatchGateTool | ← runStreamToolRound (routes/chat/stream-tools.ts), test: patch gate: partition separates patch calls from other calls, in order (tests/chat_patch_gate_test.ts) |
 | `previewPatchCalls` | function (exp async) | 252–292 | 1435 | `async previewPatchCalls(calls: PatchCall[], opts: { caps?: ToolCaps; signal?: AbortSignal } = {}): Promise<Map<string, PatchProposal>>` | `tool-plane-core`, `chat-completions` | executeToolCalls, toolResultContent, Parser.parse | ← runStreamToolRound (routes/chat/stream-tools.ts), test: patch gate: a preview that errors (bad anchor) is omitted so the call runs normally and surfaces its error (tests/chat_patch_gate_test.ts), test: patch gate: fs_write preview for a new file reports created, writes nothing (tests/chat_patch_gate_test.ts), test: patch gate: full flow — reject leaves the file untouched, apply lands the change (tests/chat_patch_gate_test.ts) +1 · uses: executeToolCalls, toolResultContent |
 | `patchRejectionContent` | function (exp) | 296–301 | 338 | `patchRejectionContent(name: string, path: string): string` | `chat-completions` | — | ← mergeGatedOutcome, settleDecidedPatches (routes/chat/patch-resume.ts), test: patch gate: full flow — reject leaves the file untouched, apply lands the change (tests/chat_patch_gate_test.ts) |
-| `mergeGatedOutcome` | function (exp) | 307–341 | 1432 | `mergeGatedOutcome(outcome: ToolRoundOutcome, roundCalls: Array<{ id: string; name: string; arguments: string }>, decisions: Map<string, PatchDecision>): ToolRoundOutcome` | `chat-completions`, `tool-plane-core` | patchRejectionContent, Parser.parse | ← runStreamToolRound (routes/chat/stream-tools.ts), test: patch gate: merge splices rejections back in call order with PATCH_REJECTED (tests/chat_patch_gate_test.ts) · uses: ?e |
+| `mergeGatedOutcome` | function (exp) | 307–341 | 1493 | `mergeGatedOutcome(outcome: ToolRoundOutcome, roundCalls: Array<{ id: string; name: string; arguments: string }>, decisions: Map<string, PatchDecision>): ToolRoundOutcome` | `chat-completions`, `tool-plane-core` | patchRejectionContent, Parser.parse | ← runStreamToolRound (routes/chat/stream-tools.ts), test: patch gate: merge splices rejections back in call order with PATCH_REJECTED (tests/chat_patch_gate_test.ts) · uses: ?e |
 
 ### `routes/chat/patch-resume.ts` (2.5 KB, 68 lines)
 

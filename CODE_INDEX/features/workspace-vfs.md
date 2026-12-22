@@ -41,64 +41,65 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/workspace-kit-recipes.js` — primary feature of kitReplRun
   - `ui/editor-ide-core.js` — primary feature of ideMultiEdit
   - `ui/traces-detail.js` — primary feature of trGroupHtml
-- **Functions & symbols (452) by file:**
-  - `ui/console-dedupe.js`: `wspConsoleKey` (L41–58), `wspDedupePush` (L118–127), `wspExpandConsole` (L61–79), `wspShaderLineOf` (L32–36), `wspShaderLocate` (L84–117)
+- **Functions & symbols (461) by file:**
+  - `ui/console-dedupe.js`: `wspConsoleKey` (L41–59), `wspDedupePush` (L126–135), `wspExpandConsole` (L62–86), `wspShaderLineOf` (L32–36), `wspShaderLocate` (L91–125)
   - `ui/core.js`: `sessionId` (L92–97), `apiBase` (L35–35), `creds` (L28–28)
   - `ui/editor-actions.js`: `kitExtractWithName` (L16–30), `kitExtractToConst` (L31–41), `kitSmartActions` (L61–128), `kitToggleQuotes` (L42–50), `kitCanExtract` (L5–15), `kitWrapTry` (L51–60)
   - `ui/editor-adorn.js`: `editorAdornAttach` (L160–526), `editorLineNumbers` (L74–159), `editorPendingChanges` (L46–72), `editorGlyphXY` (L5–38)
   - `ui/editor-agentic.js`: `editorAgenticReview` (L15–27), `EditorRefactorPlan` (L2–14)
   - `ui/editor-completion.js`: `editorCompletionAttach` (L2–137)
-  - `ui/editor-ctx-menu.js`: `editorCtxAttach` (L4–388), `editorCtxAttach.previewPlan` (L110–133), `editorCtxAttach.runAction` (L181–324), `editorCtxAttach.quickFixMenu` (L325–359), `editorCtxAttach.aiAction` (L360–375), `editorCtxAttach.applyPlan` (L134–171), `editorCtxAttach.menuContext` (L46–58), `editorCtxAttach.openMenu` (L30–45)
+  - `ui/editor-ctx-menu.js`: `editorCtxAttach` (L4–398), `editorCtxAttach.previewPlan` (L110–133), `editorCtxAttach.runAction` (L181–334), `editorCtxAttach.quickFixMenu` (L335–369), `editorCtxAttach.aiAction` (L370–385), `editorCtxAttach.applyPlan` (L134–171), `editorCtxAttach.menuContext` (L46–58), `editorCtxAttach.openMenu` (L30–45)
   - `ui/editor-ide.js`: `editorIdeAttach` (L3–410), `editorIdeAttach.gotoMatchingBracket` (L217–223), `editorIdeAttach.gotoBookmark` (L231–239), `editorIdeAttach.addNextOccurrence` (L172–184), `globalThis.editorIdeMenuItems` (L412–412), `editorIdeAttach.restoreSnapshot` (L256–265), `editorIdeAttach.selectAllOccurrences` (L185–194), `editorIdeAttach.addCursorVertical` (L195–205), `editorIdeAttach.extendColumn` (L206–211), `editorIdeAttach.expandSelection` (L212–216), `editorIdeAttach.toggleBookmark` (L225–230), `editorIdeAttach.showQuickFixes` (L240–246), `editorIdeAttach.deleteLine` (L266–271), `editorIdeAttach.copyLine` (L272–279), `editorIdeAttach.insertLine` (L280–287), `editorIdeAttach.zoomFont` (L288–303), `editorIdeAttach.navGo` (L354–361)
   - `ui/editor-rules.js`: `editorRulesRun` (L79–112), `parseEditorConfig` (L41–78), `editorConfigGlobMatch` (L9–40), `editorApplySaveTransforms` (L116–135)
   - `ui/editor-scan.js`: `editorScanTokens` (L9–62), `editorEvaluateAt` (L215–272), `globalThis.editorWordOccurrences` (L285–285), `editorRainbowBrackets` (L128–145), `editorBracketMatch` (L96–122), `globalThis.editorStringAt` (L286–286), `editorFindOccurrences` (L83–95), `editorLineStarts` (L273–277), `editorLineCol` (L278–282), `editorEvalNumeric.parseFactor` (L180–200), `editorConstValues` (L205–214), `editorEvalNumeric.parseTerm` (L167–179), `editorFormatNumber` (L149–152), `editorEvalNumeric` (L153–204), `editorStringTokenAt` (L146–148), `editorWordContext` (L73–79), `editorWordAt` (L80–82), `editorEvalNumeric.parseExpr` (L156–166), `editorPrevSig` (L63–67), `editorNextSig` (L68–72)
   - `ui/library-intel.js`: `analyzeWorkspace` (L6–67), `openWorkspace` (L73–82), `wsDrawerOpen` (L85–91), `wsOpenAny` (L84–84)
   - `ui/ui2-notches.js`: `foldSet` (L31–46), `openNotch` (L109–129), `askNotch` (L136–167), `foldToggle` (L47–47)
   - `ui/workspace-analyze.js`: `wspAllText` (L16–26), `wiShowResults` (L50–71), `wiWorkspaceFind` (L87–127), `wiWordAtCaret` (L128–137), `wiGoDef` (L138–157), `wiSemanticRefs` (L158–173), `wiRename` (L174–202), `wiMoveValue` (L207–245), `wiObjectLifecycle` (L248–268), `wiDiagnostics` (L269–282), `wspEdit` (L299–329), `wspSaveFile` (L330–386), `wspAskApply` (L398–451), `wspDelete` (L452–471), `wspDownload` (L472–482), `wiFind` (L72–85), `langOf` (L6–14), `wspMove` (L387–394), `wspSymbolIndex` (L31–49), `ANALYZE_RE` (L15–15), `wspRefNote` (L395–397), `DEF_RES` (L27–30)
-  - `ui/workspace-console.js`: `wspAdoptStatic` (L18–24), `wspAdoptTests` (L25–34), `wspErrorItems` (L52–59), `wspErrorCount` (L61–61), `wspWarningCount` (L69–69), `wspHasFindings` (L70–70), `wspFindingSig` (L74–79), `wspConBadge` (L81–94), `wspAutoFix` (L96–112), `wspReportSoon` (L176–176), `wspGoto` (L205–221), `wspRunSettled` (L224–236), `wspFix` (L291–320), `wspProbe` (L324–332), `wspLocate` (L121–140), `wspFindingCount` (L71–71), `wspFixPrompt` (L237–290), `wspRecord` (L142–173), `wspCheck` (L193–204), `wspHasErrors` (L60–60), `wspConOpen` (L113–116), `wspEnsureRun` (L10–15), `wspWarningItems` (L62–68), `wspConClear` (L2–9), `wspDedupeItems` (L36–51), `wspReport` (L177–188), `wspCheckSoon` (L190–190), `wspErrorSig` (L80–80), `WSP_LOC` (L120–120), `wspLocText` (L141–141), `WSP_TOUCH` (L333–333), `WSP_AUTOFIX_MAX_CHAIN` (L95–95)
+  - `ui/workspace-console.js`: `wspAdoptStatic` (L18–24), `wspAdoptTests` (L25–34), `wspErrorItems` (L52–59), `wspErrorCount` (L61–61), `wspWarningCount` (L69–69), `wspHasFindings` (L70–70), `wspFindingSig` (L74–79), `wspConBadge` (L81–94), `wspAutoFix` (L96–112), `wspReportSoon` (L176–176), `wspGoto` (L205–221), `wspRunSettled` (L224–236), `wspFix` (L291–320), `wspProbe` (L324–332), `wspLocate` (L121–140), `wspFindingCount` (L71–71), `wspFixPrompt` (L237–290), `wspRecord` (L142–173), `wspCheck` (L193–204), `wspHasErrors` (L60–60), `wspConOpen` (L113–116), `wspEnsureRun` (L10–15), `wspWarningItems` (L62–68), `wspConClear` (L2–9), `wspReport` (L177–188), `wspDedupeItems` (L36–51), `wspCheckSoon` (L190–190), `wspErrorSig` (L80–80), `WSP_LOC` (L120–120), `wspLocText` (L141–141), `WSP_TOUCH` (L333–333), `WSP_AUTOFIX_MAX_CHAIN` (L95–95)
   - `ui/workspace-editor.js`: `wspSizeHTML` (L45–48), `wspRenderTree` (L49–63), `wspDropMove` (L151–176), `wspDropUpload` (L177–192), `wspSelect` (L199–205), `wspInspect` (L206–239), `wspPaneMode` (L247–247), `wspPanes` (L248–280), `wspTab` (L281–295), `wspCloseFile` (L296–298), `wspChoosePane` (L299–309), `wspEditorViewRestore` (L366–396), `wspRenderEditor` (L401–571), `wspRows` (L2–41), `wspGuard` (L195–198), `wspSize` (L42–42), `wspEditorViewCapture` (L356–365), `detachEditor` (L400–400), `wspRemapOffset` (L346–355), `wspToggleDir` (L64–67), `wspDropClear` (L114–117), `savedLayout` (L338–338), `wspDragPath` (L106–106), `wspDropDir` (L107–113)
   - `ui/workspace-kit-editor-find.js`: `kitFindUI` (L3–222)
   - `ui/workspace-kit-editor.js`: `kitFormatEditor` (L422–444), `stagePrompt` (L463–486), `kitAskAboutFile` (L446–461), `edReplace` (L14–25)
   - `ui/workspace-kit-harvest.js`: `WspReplyCode.path` (L4–10), `kitHarvestReply` (L110–123), `kitFileMenu` (L127–152), `WspReplyCode.label` (L11–16), `wspHarvestBlocks` (L41–102)
   - `ui/workspace-kit-recipes.js`: `kitReplRun` (L15–35), `kitOnFrameMessage` (L44–75), `replAppend` (L2–13), `kitSetInspect` (L37–42)
-  - `ui/workspace-kit-status.js`: `kitSync` (L9–67), `kitCreateTemplate` (L295–306), `kitEditorEmptyHTML` (L334–342), `uniqueWsPath` (L287–293), `kitRenderRecent` (L75–82), `kitTreeEmptyHTML` (L313–332)
+  - `ui/workspace-kit-status.js`: `kitSync` (L9–67), `kitCreateTemplate` (L292–303), `kitEditorEmptyHTML` (L331–339), `uniqueWsPath` (L284–290), `kitTreeEmptyHTML` (L310–329)
   - `ui/workspace-kit-tools.js`: `kitRuntimeDebug` (L43–56), `kitRunTests` (L58–79), `kitQuickToolForm` (L89–121), `renderKit` (L139–201), `kitAction` (L203–270), `kitStaticCheck` (L28–41), `kitOpen` (L2–9), `koHead` (L18–18), `kitGrep` (L123–129), `kitOut` (L11–16), `kitEnsureTools` (L131–135), `kitToolSendRow` (L122–122), `diagRows` (L20–26)
-  - `ui/workspace-kit-wiring.js`: `kitSymAction` (L121–133), `kitCliRun` (L108–120)
+  - `ui/workspace-kit-wiring.js`: `kitSymAction` (L116–128), `kitCliRun` (L103–115)
   - `ui/workspace-kit.js`: `liveWsFiles` (L50–50), `haptic` (L51–51), `wsIcon` (L52–52), `kitMaybeRestoreMobile` (L180–194), `kitTab` (L239–293), `kitOnTurnDone` (L129–143), `kitAutoOpen` (L81–87), `kitBestEditableFile` (L228–236), `kitOnViewport` (L214–225), `kitOnToolActivity` (L107–121), `kitOnSession` (L196–201), `kitOnSend` (L89–103), `wspKit` (L11–25), `kitOnShow` (L203–212), `WSP_TABS` (L27–27), `kitBoot` (L166–171), `kitOnBusy` (L105–105), `kitConvTouchedWs` (L177–179), `kitOnRestored` (L195–195), `kitMinimize` (L145–154), `kitOnGate` (L123–127), `wspProgrammingIntent` (L64–78), `kit` (L28–48), `kitLastUserText` (L173–176), `WSP_CODE_PATH` (L55–55), `WSP_STACK` (L56–56), `WSP_LANGS` (L57–57), `WSP_DEV_NOUNS` (L58–58), `WSP_BUILD_VERBS` (L59–59), `WSP_ASK_CODE` (L60–60), `WSP_INLINE_CODE` (L61–61), `WSP_NON_TECH` (L62–62)
   - `ui/workspace-layout.js`: `wspOnFiles` (L2–32), `wspIsMobile` (L35–35), `wspSave` (L37–41), `wspLayout` (L42–67), `wspShow` (L68–92), `wsOpen` (L193–213), `wsRunProject` (L295–347), `wspW` (L98–98), `wspSupported` (L36–36)
-  - `ui/workspace-prelude.js`: `wspBuild` (L109–124), `wspBuildOnce` (L125–203), `wspSchedule` (L204–204), `wspBuildIfStale` (L208–211), `wspDocNow` (L213–219), `wspPreviewVisible` (L102–108), `wspScheduleNow` (L205–205), `WSP_PRELUDE` (L5–98)
+  - `ui/workspace-prelude.js`: `wspBuild` (L109–146), `wspBuildOnce` (L147–225), `wspSchedule` (L226–226), `wspBuildIfStale` (L230–233), `wspDocNow` (L235–241), `wspPreviewVisible` (L102–108), `wspScheduleNow` (L227–227), `WSP_PRELUDE` (L5–98)
   - `ui/workspace-preview.js`: `WSP_RUN` (L10–10), `wspSig` (L14–14), `wspDataUrl` (L21–21), `wspFetch` (L24–70), `wspEntry` (L72–77), `wspRenderEntry` (L78–88), `wspAssemble` (L136–310), `wspModuleCode` (L111–133), `wspDir` (L13–13), `b64utf8` (L15–20), `wspCompiled` (L94–104), `WSP_JS` (L11–11), `WSP_MODULE_ASSET` (L134–134), `WSP_HOST` (L9–9), `WSP_SPEC` (L12–12)
   - `ui/workspace-read.js`: `wsReadFailures` (L3–3), `wsReadScope` (L7–7), `wsReadKey` (L8–8), `wsReadFull` (L15–72), `wsReadFlights` (L2–2), `wsReadArgs` (L9–9), `wspBytesBase64` (L10–14), `wsReadFailureScope` (L4–4), `WS_READ_PAGE_BYTES` (L5–5), `WS_READ_MAX_BYTES` (L6–6)
-  - `ui/workspace-runner.js`: `wspTestAgent` (L1–165), `wspTestAgent.step` (L82–144), `wspTestAgent.runSteps` (L145–156), `wspTestDoc` (L171–183), `wspRunCase` (L184–244), `wspRunJob` (L245–264), `wspRunnerTick` (L265–287), `wspLog` (L291–356), `wspTestAgentScript` (L166–169), `wspTestAgent.until` (L61–69), `wspTestAgent.setValue` (L74–80), `wspTestAgent.runUnit` (L44–56)
-  - `ui/workspace.js`: `wsFiles` (L9–9), `WS_EXEC_DEDUPE` (L23–23), `wsExecPaceWait` (L33–36), `wsExecFlush` (L37–82), `wsExec` (L83–114), `wsExecMany` (L118–159), `renderFileTrees` (L186–190), `renderWsFiles` (L191–191), `noteWsActivity` (L199–205), `diffWsFiles` (L206–217), `wsWatch` (L232–243), `wsRefresh` (L247–281), `buildFileTree` (L166–178), `fileTreeHTML` (L179–185), `wsExecPaceMs` (L32–32), `WS_EXEC_DIRECT` (L24–24), `wsCur` (L9–9), `wsExecQueue` (L27–27), `wsExecChain` (L30–30), `wsExecInflightReads` (L31–31), `wsDrawer` (L8–8), `WS_EXEC_BATCH_MAX` (L22–22), `wsExecStats` (L25–25), `wsExecScheduled` (L28–28), `wsExecLastAt` (L29–29), `wsPrev` (L197–197), `wsActivity` (L198–198), `wsWatchTimer` (L230–230), `wsp` (L223–224), `wsRefreshFlight` (L231–231)
+  - `ui/workspace-runner.js`: `wspTestAgent` (L1–165), `wspTestAgent.step` (L82–144), `wspTestAgent.runSteps` (L145–156), `wspTestDoc` (L171–183), `wspRunCase` (L184–244), `wspRunJob` (L245–264), `wspRunnerTick` (L265–287), `wspLog` (L291–361), `wspTestAgentScript` (L166–169), `wspTestAgent.until` (L61–69), `wspTestAgent.setValue` (L74–80), `wspTestAgent.runUnit` (L44–56)
+  - `ui/workspace.js`: `wsFiles` (L9–9), `WS_EXEC_DEDUPE` (L23–23), `wsExecPaceWait` (L38–41), `wsExecFlush` (L42–87), `wsExec` (L88–119), `wsExecMany` (L123–164), `renderFileTrees` (L191–195), `renderWsFiles` (L196–196), `noteWsActivity` (L204–210), `diffWsFiles` (L211–222), `wsWatch` (L241–257), `wsRefresh` (L265–306), `buildFileTree` (L171–183), `fileTreeHTML` (L184–190), `wsExecPaceMs` (L37–37), `WS_EXEC_DIRECT` (L24–24), `wsCur` (L9–9), `wsExecQueue` (L32–32), `wsExecChain` (L35–35), `wsExecInflightReads` (L36–36), `WS_EXEC_DIRECT_TIMEOUT_MS` (L29–29), `wsDrawer` (L8–8), `WS_EXEC_BATCH_MAX` (L22–22), `WS_EXEC_TIMEOUT_MS` (L28–28), `wsExecStats` (L30–30), `wsExecScheduled` (L33–33), `wsExecLastAt` (L34–34), `wsPrev` (L202–202), `wsActivity` (L203–203), `wsWatchTimer` (L235–235), `wsWatchTick` (L237–237), `wsWatchQuiet` (L238–238), `wsp` (L228–229), `wsRefreshFlight` (L236–236), `wsRefreshStats` (L239–239)
   - `ui/boost-view.js`: `boostRenderRun` (L26–40), `boostRenderConfig` (L1–20), `boostRenderProfiles` (L21–25), `boostActivityRender` (L44–59)
   - `ui/studio-debug.js`: `sbxSaveToWorkspace` (L9–33), `sbxRenderLogEntry` (L71–121), `sbxRenderLog` (L66–70)
-  - `ui/editor-fold.js`: `editorFoldAttach` (L57–156), `editorFoldAttach.render` (L73–84), `globalThis.editorFoldFull` (L158–158), `globalThis.editorFoldAll` (L159–165), `editorFoldAttach.paintGutter` (L85–107), `editorFoldAttach.toggleAtCaret` (L113–127)
-  - `ui/studio.js`: `openChatToolsDrawer` (L5–16), `updateChatToolDrawerFields` (L17–24), `renderAppBuilderLists` (L104–133)
+  - `ui/editor-fold.js`: `editorFoldAttach` (L57–179), `editorFoldAttach.render` (L73–84), `globalThis.editorFoldFull` (L181–181), `globalThis.editorFoldAll` (L182–188), `editorFoldAttach.paintGutter` (L85–127), `editorFoldAttach.toggleAtCaret` (L133–147)
+  - `ui/studio.js`: `openChatToolsDrawer` (L5–16), `updateChatToolDrawerFields` (L17–24), `renderAppBuilderLists` (L105–134)
   - `ui/library.js`: `paintChatRail` (L39–50), `importUploads` (L351–367), `paintConvList` (L16–31), `renderWsConvs` (L56–56), `refreshConvList` (L51–55), `ghLoad` (L144–144)
   - `ui/traces-detail.js`: `toggleLive` (L345–355), `renderTraces` (L137–154), `trRenderList` (L106–136), `trGroupHtml` (L27–32), `renderWaterfall` (L305–331), `trTurnHtml` (L33–38), `trRowWrapHtml` (L39–42), `enter.traces` (L434–434), `trToggleRow` (L277–289), `trPatchRows` (L155–185)
   - `ui/editor-novelty.js`: `increaseFileNovelty` (L26–60)
+  - `ui/task-board-ui.js`: `taskBoardPinHtml` (L87–106), `taskBoardFeatureHtml` (L73–84), `taskBoardRowHtml` (L66–71), `taskBoardFormHtml` (L58–64), `taskBoardAfterPaint` (L109–114)
+  - `ui/improvement.js`: `improvementRunLocked` (L15–128), `improvementJob` (L9–14), `globalThis.improvementSaving` (L2–2)
   - `ui/pixel-sampling.js`: `pixelRender` (L40–43), `pixelPublish` (L33–39), `pixelPanelHTML` (L44–46), `pixelOwnerKey` (L3–3), `pixelContext` (L28–31), `globalThis.pixelReportFor` (L32–32)
   - `ui/editor-ctx-core.js`: `ctxPlanRename` (L248–271), `ctxCallHierarchy` (L175–203), `ctxPlanInlineVariable` (L315–334), `ctxLineCol` (L14–19), `ctxTypeHierarchy` (L204–214), `ctxDefinitions` (L87–109), `ctxReferences` (L110–135), `ctxImplementations` (L136–151), `ctxPlanExtractFunction` (L276–314), `ctxPlanOrganizeImports` (L335–366), `ctxVerifyPlan` (L238–246), `ctxSymbolAt` (L73–85), `ctxTypeOf` (L152–163), `ctxLang` (L20–28), `ctxPlan` (L227–235), `ctxLangAt` (L55–59), `ctxTokens` (L61–66)
-  - `ui/viz-frame.js`: `vizCard` (L179–274), `vizExportPng` (L145–172), `vizDownload` (L134–140)
-  - `ui/improvement.js`: `improvementRunLocked` (L15–128), `improvementJob` (L9–14), `globalThis.improvementSaving` (L2–2)
   - `ui/media.js`: `enter.media` (L135–149), `genMedia` (L92–110), `renderGallery` (L119–125), `setMButtons` (L111–118)
   - `ui/traces-viz.js`: `renderTraceLatency` (L128–177)
-  - `ui/core-layout.js`: `palOpen` (L12–12)
   - `ui/chat.js`: `confirmDialog` (L70–87), `saveParams` (L115–138)
+  - `ui/core-layout.js`: `palOpen` (L12–12)
   - `ui/editor-project.js`: `editorProjectSelect` (L6–43), `editorProjectOptions` (L44–70), `editorProjectFile` (L3–5), `editorHtmlScript` (L112–118), `editorHtmlTypes` (L119–142), `editorHtmlScan` (L74–111)
-  - `ui/editor-ctx-gen.js`: `ctxPlanChangeSignature` (L4–38), `ctxPlanImplement` (L116–146), `ctxPlanMoveToFile` (L39–62), `ctxPlanGenerate` (L84–115), `ctxRelativeImport` (L63–70), `ctxPlanSurround` (L147–164)
+  - `ui/viz-frame.js`: `vizCard` (L179–274), `vizExportPng` (L145–172), `vizDownload` (L134–140)
+  - `ui/editor-ctx-gen.js`: `ctxPlanChangeSignature` (L4–38), `ctxPlanImplement` (L116–154), `ctxPlanMoveToFile` (L39–62), `ctxPlanGenerate` (L84–115), `ctxRelativeImport` (L63–70), `ctxPlanSurround` (L155–178)
   - `ui/tools-source.js`: `tpEditWithChat` (L175–199)
   - `ui/pixel-capture.js`: `pixelCapture` (L8–45)
-  - `ui/studio-generate.js`: `renderBuildModes` (L19–30), `SBX_BRIDGE` (L163–247)
-  - `ui/chat-complete.js`: `sendChat` (L511–558)
+  - `ui/studio-generate.js`: `renderBuildModes` (L19–30), `SBX_BRIDGE` (L163–256)
+  - `ui/chat-complete.js`: `sendChat` (L519–580)
   - `ui/boost-events.js`: `globalThis.boostConfigureScope` (L71–77), `globalThis.boostOneShot` (L80–86)
   - `ui/ui2.js`: `openSheet` (L80–88), `focusOverlay` (L71–74), `restoreOverlayFocus` (L75–79)
   - `ui/thinking-markdown.js`: `codeRichHtml` (L54–58), `codeBlockHtml` (L46–51), `mdInlineHtml` (L64–86)
   - `ui/editor-refactor.js`: `planMoveValue` (L80–181), `planObjectLifecycle` (L188–259), `planEditorRename` (L2–71)
-  - `ui/workspace-find.js`: `findMatchesPath` (L38–46), `findTextMatches` (L57–73), `findGlob` (L3–23), `findParseFilters` (L24–37), `findTextMatchPositions` (L74–76), `findCompile` (L47–56)
+  - `ui/workspace-find.js`: `findMatchesPath` (L38–46), `findTextMatches` (L57–73), `findGlob` (L3–23), `findTextMatchPositions` (L74–76), `findParseFilters` (L24–37), `findCompile` (L47–56)
   - `ui/chat-parallel.js`: `autosize` (L171–180), `runParallel` (L48–88), `adoptParAnswer` (L113–122)
-  - `ui/ui2-nav.js`: `trapOverlayTab` (L131–141)
+  - `ui/ui2-nav.js`: `trapOverlayTab` (L139–149)
   - `ui/editor-ide2-core.js`: `ide2JsonToCsv` (L210–216)
   - `ui/chat-conversations.js`: `switchToConv` (L78–118)
   - `ui/viz.js`: `vizColor` (L94–98), `vizToken` (L99–102)
@@ -107,24 +108,24 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/improvement-data.js`: `improvementKey` (L33–33)
   - `ui/studio-transpile.js`: `launchAppSandbox` (L192–205), `sbxTranspile` (L20–29), `sbxRelaxCspForPreview` (L85–117)
   - `ui/editor-completion-analysis.js`: `completionProject` (L3–3), `completeEditor` (L4–60)
-  - `ui/editor-ide-commands.js`: `editorIdeCommands` (L3–246)
+  - `ui/editor-ide-commands.js`: `editorIdeCommands` (L3–248)
   - `ui/editor-ide-core.js`: `ideExpandCandidates` (L119–148)
   - `ui/console-inspect.js`: `conValuesEl` (L253–267)
-  - `ui/chat-render-tasks.js`: `syncTaskPin` (L527–545)
+  - `ui/chat-render-tasks.js`: `syncTaskPin` (L843–863)
   - `ui/improvement-commit.js`: `improvementPublish` (L51–65)
   - `ui/traces.js`: `rootOf` (L27–27), `trOpenGet` (L367–367), `trScrollAdjust` (L373–377)
   - `ui/core-shell.js`: `current` (L5–5)
   - `ui/editor-completion-worker.js`: `completionLibrary` (L4–4), `loadLibrary` (L3–3), `latest` (L5–5), `self.onmessage` (L6–15)
-  - `ui/chat-persistence.js`: `textOf` (L370–370)
+  - `ui/chat-persistence.js`: `textOf` (L414–414)
   - `ui/chat-render-tools.js`: `toolSectionHtml` (L266–290)
-  - `ui/chat-stream.js`: `streamInto` (L13–234)
+  - `ui/chat-stream.js`: `streamInto` (L13–242)
   - `ui/viz-charts-extra.js`: `vcDumbbell` (L175–213)
   - `ui/viz-dag.js`: `vdagSpanHistogram` (L314–355)
-  - `ui/chat-render-tool-labels.js`: `toolDescriptor` (L82–180)
+  - `ui/chat-render-tool-labels.js`: `toolDescriptor` (L82–184)
   - `ui/editor-refactor-worker.js`: `self.onmessage` (L3–12)
   - `ui/solution-view.js`: `SOL_MARKER` (L6–6)
   - `ui/task-modes.js`: `READONLY_TOOL_EXCLUSIONS` (L125–155)
-- **Tests (119):**
+- **Tests (123):**
   - `tests/chat_activity_test.mjs :: F6: second cutoff during a resume surfaces instead of ending silently`
   - `tests/chat_autoscroll_test.ts :: autoscroll: Follow off opts out, explicit force still pins`
   - `tests/chat_autoscroll_test.ts :: autoscroll: deliberate scroll up cancels pending re-pin`
@@ -141,13 +142,10 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `tests/chat_questions_live_test.ts :: live: two open questions are independent`
   - `tests/chat_stream_rows_test.ts :: tracker counts chars and keeps only first 8 / latest 24`
   - `tests/chat_stream_thinking_display_test.ts :: stream display: consecutive thinking rounds group under one expanded main block`
-  - `tests/chat_stream_thinking_display_test.ts :: stream display: no warnings means no stdwarn; stderr section still present`
-  - `tests/chat_stream_thinking_display_test.ts :: stream display: parameters/stdout/stderr/stdwarn sections in order, expanded`
+  - `tests/chat_stream_thinking_display_test.ts :: stream display: no warnings means no stdwarn; empty stderr section is absent`
+  - `tests/chat_stream_thinking_display_test.ts :: stream display: sections in order, calm by default — only the failure's reason opens`
   - `tests/chat_tasks_streaming_view_test.ts :: streaming view: board opens live, header carries progress + latest result`
   - `tests/chat_tasks_test.ts :: tasks derivation: add + update fold into one snapshot in status order`
-  - `tests/chat_tasks_test.ts :: tasks derivation: agent_team settled done/blocked with titles from request args`
-  - `tests/chat_tasks_test.ts :: tasks derivation: list result joined from the answered role:tool message`
-  - `tests/chat_tasks_test.ts :: tasks derivation: no task rows → no tasks section; failed calls change nothing`
   - `tests/chat_tasks_test.ts :: tasks derivation: restored turn renders terminal status from snapshot, no invented durations`
   - `tests/chat_tasks_test.ts :: tasks html: entry key is tasks:<messageIndex> when ctx carries it, bare tasks otherwise`
   - `tests/chat_tasks_test.ts :: tasks html: untrusted titles and evidence are escaped; status vocabulary is exact`
@@ -164,6 +162,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `tests/chat_transcript_timeline_test.ts :: timeline diff: long context collapses into an expandable … N more lines button`
   - `tests/chat_transcript_timeline_test.ts :: timeline keeps the existing tool section untouched`
   - `tests/chat_transcript_timeline_test.ts :: toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it`
+  - `tests/chat_wire_test.ts :: compact tasks: the row is one line; evidence and nested blocks fold inside the detail`
   - `tests/editor_adorn_test.ts :: actions: extract-to-const only at statement boundaries`
   - `tests/editor_adorn_test.ts :: adorn: EditorConfig subset parsing picks the best section`
   - `tests/editor_adorn_test.ts :: adorn: bracket matching skips strings and nests correctly`
@@ -201,6 +200,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `tests/embeddings_page_html_refactor_test.ts :: html embedded JS: go-to, references, rename stay inside scripts`
   - `tests/failing_messages_regression_test.ts :: msg: rows said 'task' / 'used fs_list' — descriptors describe what happened`
   - `tests/fs_write_deadline_test.ts :: fs_write reports a diff only when it previews one`
+  - `tests/hang_guards_test.ts :: wspBuild watchdog releases a stalled build for everyone waiting on it`
   - `tests/health_execute_batching_test.ts :: execute: 32 same-tick wsExec coalesce to 2 requests (was 32)`
   - `tests/health_execute_batching_test.ts :: execute: batches paced 2s apart, calls during wait batch together`
   - `tests/health_execute_batching_test.ts :: execute: identical reads dedupe; single call keeps single shape; errors per call`
@@ -210,8 +210,11 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `tests/multi_conversation_test.ts :: multi-conv: queued requests become tasks while waiting; dispatch activates`
   - `tests/multi_conversation_test.ts :: multi-conv: switching isolates messages, session, draft; background run survives`
   - `tests/rag_backfill_pause_test.ts :: [ui] rag panel: job row shows pause/resume/cancel wired to the endpoints`
+  - `tests/shader_log_test.ts :: console hints: view transition, three CDN, willReadFrequently, network`
+  - `tests/shader_log_test.ts :: console: frame payloads expand into formatted shader entries and dedupe by text`
   - `tests/streaming_code_blocks_test.ts :: thinking parser: HTML fragments, entities, multiplication, tables, indented fences`
   - `tests/streaming_code_blocks_test.ts :: unclosed fence streams as a code block, prose stays prose`
+  - `tests/task_display_dedupe_test.ts :: display: row text has separators — no runningCreate / title@@assignee run-on`
   - `tests/tech_stacks_workspace_test.ts :: preview modules: JSON/CSS/text/asset/CJS imports become real modules`
   - `tests/traces_grouping_ui_test.ts :: descriptors: conversation + turn headers aggregate model/duration/tools/outcome; counts header math`
   - `tests/traces_grouping_ui_test.ts :: expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh`
@@ -242,5 +245,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `tests/workspace_replace_test.ts :: workspace replace: dry_run previews every match and writes nothing`
   - `tests/workspace_studio_test.ts :: studio harvest: prose comments do not rename files and duplicates are deduped`
   - `tests/workspace_studio_test.ts :: studio intent: programming requests auto-open, prose requests do not`
+  - `tests/workspace_watch_test.ts :: an idle watch polls with one-row checks and backs off while the workspace is quiet`
+  - `tests/workspace_watch_test.ts :: ifChanged refresh asks for one row and only lists the workspace when the sig moved`
   - `tests/workspace_watch_test.ts :: workspace refresh coalesces overlapping work and runs a trailing refresh`
-  - `tests/workspace_watch_test.ts :: workspace watch polls only a visible workspace during streaming`
+  - `tests/workspace_watch_test.ts :: workspace watch polls only a visible, open workspace`
