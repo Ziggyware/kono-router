@@ -25,10 +25,17 @@ import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 import { ESCALATION_POLICY, SWEEP_POLICY, WIDE_POLICY, combineSignals, hedgedDispatch } from "../chat-dispatch.ts";
 import type { Dispatched, HedgePolicy } from "../chat-dispatch.ts";
 
-export function createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state }: {
+// Module-scope so it survives across REQUESTS in this process, not just
+// rounds within one dispatch factory: the last tuple proven good anywhere
+// in this process is launched first in later runs. The pin is dropped the
+// moment that tuple fails again.
+let processLastGoodTupleId: string | null = null;
+export function lastGoodDispatchTupleId(): string | null { return processLastGoodTupleId; }
+
+export function createChatDispatch({ mode, ranked, safeRanked, messages, completionOptions, master, tried, root, state }: {
   mode: RoutingMode; ranked: ScoredCandidate[];
   safeRanked: (mode: RoutingMode, options?: RankOptions) => Promise<ScoredCandidate[]>;
-  builder: boolean; messages: Array<{ role: string; content: unknown }>;
+  messages: Array<{ role: string; content: unknown }>;
   completionOptions: CompletionOptions; master: AbortController; tried: Set<string>;
   root: Span; state: ChatRequestState;
 }) {
@@ -157,14 +164,21 @@ const dispatchOnce = async (): Promise<Dispatched> => {
       for (const [i, tier] of tiers.entries()) {
         if (master.signal.aborted) throw master.signal.reason;
         let candidates: ScoredCandidate[] = [];
+        let preferTuple: ScoredCandidate | null = null;
         try {
           const poolList = await state.lifetime.wait(() => tier.pool());
           master.signal.throwIfAborted();
-          if (builder && stickyTupleId) {
-            const si = poolList.findIndex((x) => x.tupleId === stickyTupleId);
+          // Pin the proven path first: the winner of the previous tool
+          // round (this run) or of the last proven-good run in this
+          // process. Works for every mode — a pinned tuple launches
+          // immediately instead of re-walking the dead catalog.
+          const stickyId = stickyTupleId ?? processLastGoodTupleId;
+          if (stickyId) {
+            const si = poolList.findIndex((x) => x.tupleId === stickyId);
             if (si > 0) poolList.unshift(poolList.splice(si, 1)[0]);
           }
           candidates = poolList.slice(0, tier.cap);
+          preferTuple = stickyId ? candidates.find((x) => x.tupleId === stickyId) ?? null : null;
         } catch (e) {
           logUnexpectedError("tier pool", e, { tier: i + 1, label: tier.label, mode });
           dedupeWarn(`tier-pool:${i + 1}`, `[race] tier ${i + 1} pool failed: ${errText(e)}`);
@@ -190,6 +204,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           // readIdleBody instead of falling back to the env default.
           const hooks = {
             onStall,
+            preferTuple,
             silenceBudgetMs: state.lifetime.silenceBudgetMs,
             // Live provider stream rows: queue attempt lifecycle events;
             // the SSE generator drains them into stream_attempt frames.
@@ -265,7 +280,8 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
           tierSpan.end("ok", { winner: won.cand.tupleId, attempted: tierTried.size });
           if (state.routing) state.routing = { ...state.routing, phase: "streaming", winner: won.cand.tupleId, winnerProvider: won.cand.providerId };
-          if (builder) stickyTupleId = won.cand.tupleId;
+          stickyTupleId = won.cand.tupleId;
+          processLastGoodTupleId = won.cand.tupleId;
           return won;
         } catch (e) {
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
@@ -287,6 +303,12 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         }
       }
       if (master.signal.aborted) throw err ?? master.signal.reason;
+      // The pinned tuple let us down (or never launched): stop preferring
+      // it anywhere, including later runs in this process.
+      if (stickyTupleId && attemptLedger.some((a) => a.tupleId === stickyTupleId)) {
+        if (processLastGoodTupleId === stickyTupleId) processLastGoodTupleId = null;
+        stickyTupleId = null;
+      }
       // Every tier and sweep wave ran: this is the ONLY point an upstream
       // error may surface, as one structured exhaustion error naming
       // every provider tried and its failure class.

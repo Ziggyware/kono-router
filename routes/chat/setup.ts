@@ -426,7 +426,7 @@ state.streamDescriptor = taskCtx.taskClass;
 // so ordinary chats send exactly what they always sent.
 const historyStats = compressHistoryInPlace(messages);
 if (historyStats.changed) root.event("history_compress", historyStats);
-const existingDispatch = createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state });
+const existingDispatch = createChatDispatch({ mode, ranked, safeRanked, messages, completionOptions, master, tried, root, state });
 const dispatch = preferredDispatch(specificPolicy, existingDispatch, mode, messages, completionOptions, master.signal, tried, (phase, data) => root.event(phase, data));
 const meta = (cand: ScoredCandidate) => ({
       degraded: false,

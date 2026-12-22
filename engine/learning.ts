@@ -1,3 +1,4 @@
+import { providerFatalMs } from "./deadline.ts";
 import { operationalNumber } from "./operational-settings.ts";
 import { dedupeWarn } from "./log-dedupe.ts";
 import { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS } from "../constants.ts";
@@ -9,7 +10,7 @@ import type { TaskClass, Lesson, GradedReward } from "../learning.ts";
 import { LEARNING_CELLS, TENANT_EVIDENCE_MIN, kv, ARM_CELLS, LESSONS, MAX_LEARN_CELLS, L1_CACHE } from "../state.ts";
 import { learnCellKey, tupleGlobalPosterior, armCellKey, logErr } from "../util.ts";
 import { learningKappa, hydrateL1Cache } from "../hydrate.ts";
-import { PROVIDER_BREAKER } from "../constants.ts";
+import { PROVIDER_BREAKER, PROVIDER_FATAL } from "../constants.ts";
 import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, PendingDecision } from "../types.ts";
 import { executeTool } from "../tools.ts";
 import { kalmanObserve, clamp as clampNum, decorrelatedJitter } from "../math.ts";
@@ -311,6 +312,8 @@ export async function recordTupleSuccess(
   opts: { shape?: ResponseShape | string } = {},
 ): Promise<void> {
   PROVIDER_BREAKER.delete(breakerProviderId(tupleId));
+  // A proven-good response lifts any fatal bench — the key works again.
+  PROVIDER_FATAL.delete(breakerProviderId(tupleId));
   const streamDurationSec = Math.max(0.05, (totalMs - ttftMs) / 1000);
   const observedTps = Math.min(800, Math.max(2, estTokens / streamDurationSec));
 
@@ -393,6 +396,12 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
     return;
   }
   const pid = breakerProviderId(tupleId);
+  // Credential-level failures: bench the whole provider for a long window.
+  // Retrying siblings behind the same dead key just re-proves the obvious.
+  if (pid && ["auth", "credits", "waf_challenge"].includes(f.kind)) {
+    const ms = providerFatalMs();
+    if (ms > 0) PROVIDER_FATAL.set(pid, now + ms);
+  }
   if (pid && f.countsTowardBreaker) {
     const state = PROVIDER_BREAKER.get(pid) || { fails: 0, openUntil: 0 };
     state.fails += 1;
