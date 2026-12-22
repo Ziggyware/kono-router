@@ -30,7 +30,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `learning.ts` — primary module
   - `math.ts` — primary module
   - `tool-plane/skills.ts` — primary feature of toolRoutingBonus
-- **Functions & symbols (207) by file:**
+- **Functions & symbols (209) by file:**
   - `engine/learning.ts`: `contextualPosterior` (L47–57), `updateLearnCell` (L79–89), `updateArmCell` (L95–105), `writeLesson` (L138–163), `recordLearningReward` (L188–200), `recordTupleSuccess` (L306–346), `recordTupleFailure` (L376–429), `enqueueTupleUpdate` (L249–272), `updateLessonEfficacy` (L111–116), `lessonIdFor` (L122–130), `flushTupleRecords` (L276–304), `casLearn` (L64–73), `compactLearningCells` (L170–181), `recordHedgeLoss` (L434–440), `resetBenchedEndpoints` (L357–374), `scopeFor` (L35–41), `modelSeedFor` (L25–28), `pendingTuples` (L237–237), `tupleFlushMs` (L244–247), `BREAKER_FAIL_THRESHOLD` (L205–205), `BREAKER_OPEN_MS` (L210–210), `TupleMutator` (L231–231), `PendingTuple` (L232–236), `tupleFlushTimer` (L238–238), `tupleFlushInFlight` (L239–239), `tupleWriteStats` (L240–240), `TUPLE_FLUSH_CONCURRENCY` (L241–241), `TUPLE_FLUSH_MAX_TUPLES` (L242–242)
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
   - `engine/ranking.ts`: `scoreRecord` (L96–194), `breakerProviderId` (L71–73), `IQ_POPULATION_MEAN` (L85–85), `IQ_CREDIBILITY_FLOOR` (L91–91), `totalCatalogPulls` (L200–204)
@@ -41,8 +41,8 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `math/bandit.ts`: `discountedPosterior` (L42–55), `wilsonLowerBound` (L59–70), `sampleBeta` (L29–33), `gumbelNoise` (L81–84), `ucbBonus` (L73–77), `decorrelatedJitter` (L122–126), `sampleGamma` (L8–27), `modelSimilarity` (L103–119), `BetaPosterior` (L35–38), `normalizeModelId` (L90–92), `trigramSet` (L94–99)
   - `math/stats.ts`: `clamp` (L64–66), `normalQuantile` (L133–174), `logNormalQuantileMs` (L183–186), `kalmanObserve` (L226–243), `predictiveSigma` (L247–255), `hedgePlan` (L300–320), `stalenessHours` (L219–222), `normalCdf` (L126–130), `predictiveQuantileMs` (L257–265), `conditionalSurvival` (L190–198), `gammaPHalfPair` (L75–112), `erfcPos` (L116–119), `erf` (L121–124), `logNormalSf` (L177–180), `INV_SQRT_2` (L61–61), `KALMAN_Q` (L215–215), `KalmanState` (L204–211), `KALMAN_R` (L216–216), `KALMAN_MAX_STALE_H` (L217–217), `SQRT_2PI` (L62–62), `LOG_SQRT_PI` (L68–68), `FPMIN` (L69–69), `HedgePlanOptions` (L271–286), `HedgePlan` (L288–294)
   - `routes/chat-learning.ts`: `finalizeLearning` (L75–115), `saveDecision` (L51–70), `verifyMathAnswer` (L121–136), `verifyJsonAnswer` (L142–161), `armGlobalPosterior` (L24–33), `loadStrategyArms` (L17–20), `LearnCtx` (L37–47)
-  - `routes/chat/buffered.ts`: `runBufferedChat` (L28–419)
-  - `routes/chat/stream.ts`: `streamChatSse` (L34–473)
+  - `routes/chat/buffered.ts`: `runBufferedChat` (L29–420)
+  - `routes/chat/stream.ts`: `streamChatSse` (L35–474)
   - `routes/dispatch/verdict.ts`: `toolVerdictLessons` (L82–91), `learnToolVerdict` (L63–74)
   - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70), `FEEDBACK_TTL_MS` (L8–8), `FEEDBACK_VALUES` (L10–16)
   - `state.ts`: `kv` (L133–133), `L1_CACHE` (L180–180), `LESSONS` (L223–223), `LEARNING_CELLS` (L214–214), `ARM_CELLS` (L217–217)
@@ -53,7 +53,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `learning/compute.ts`: `decideCompute` (L20–39), `ComputeDecision` (L9–14)
   - `learning/context.ts`: `failureSignature` (L215–219), `correctionFor` (L235–240), `classifyTask` (L140–202), `LESSON_CORRECTIONS` (L221–233), `VERIFIER_KINDS` (L208–213), `TASK_CLASSES` (L7–20), `TaskClass` (L21–21), `TaskFeatures` (L23–38), `TaskContext` (L40–45), `MessageLike` (L47–50), `messageText` (L52–67), `LANG_STOPS` (L69–75), `detectLanguage` (L77–94), `CENTROID_SEEDS` (L96–107), `centroidCache` (L109–109), `centroids` (L110–117), `cosine` (L119–124), `nearestCentroid` (L126–135)
   - `constants.ts`: `PROVIDER_BREAKER` (L41–41)
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L144–363)
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L194–429)
   - `learning/reporting.ts`: `rewardPerExtraToken` (L71–77), `pruneCells` (L80–84), `calibrationBuckets` (L48–67), `regretCurve` (L20–27), `fitRegretExponent` (L31–45), `DecisionRecord` (L10–16)
   - `engine/provider-intel.ts`: `applyIntelObservation` (L57–79)
   - `toolbox/calc.ts`: `functions` (L46–90), `statistics` (L284–352)
@@ -70,17 +70,18 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `engine/error-diag.ts`: `logUnexpectedError` (L115–137)
   - `routes/chat/resume-guard.ts`: `registerActiveRun` (L117–124)
   - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95)
-  - `main.ts`: `app` (L193–201)
-  - `ui/ui2-nav.js`: `annotate` (L67–80)
+  - `main.ts`: `app` (L199–207)
+  - `routes/chat.ts`: `registerChat` (L25–141), `POST /v1/chat/completions` (L26–140)
+  - `ui/ui2-nav.js`: `annotate` (L75–88)
   - `engine/deadline.ts`: `preflightSpecialistMs` (L323–325)
   - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
-  - `routes/dispatch/degraded.ts`: `degradedCompletion` (L100–115)
+  - `routes/chat/local-fallback.ts`: `localFallbackCompletion` (L41–75)
   - `engine/dispatch/shape.ts`: `shapeForFailureKind` (L140–148)
-  - `engine/providers/sync.ts`: `runSyncProviderTask` (L148–186)
+  - `engine/providers/sync.ts`: `runSyncProviderTask` (L150–192)
   - `engine/speciation/dispatch.ts`: `atomicVariantSkill` (L25–44)
   - `routes/protocols/a2a.ts`: `persistTask` (L29–32)
   - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L278–360)
-- **Tests (163):**
+- **Tests (169):**
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
   - `tests/agent_protocols_test.ts :: MCP batch array body is rejected with -32600`
   - `tests/agent_protocols_test.ts :: MCP malformed JSON is rejected with -32700`
@@ -93,6 +94,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/chat_builder_test.ts :: builder profile: no strategy arm is applied and tools are implied`
   - `tests/chat_checkpoint_test.ts :: checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768`
   - `tests/chat_checkpoint_test.ts :: checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced`
+  - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`
   - `tests/chat_fastfail_followups_test.ts :: F10: cutoff mid-tool-call checkpoints the call as pending`
   - `tests/chat_fastfail_followups_test.ts :: F4: empty completions count consecutively — usable output resets the cap`
   - `tests/chat_fastfail_followups_test.ts :: F7: real checkpointNow adapter propagates the save-failure reason`
@@ -105,6 +107,8 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/chat_lifetime_test.ts :: buffered cancellation clears whitespace timer and consumes late rejection`
   - `tests/chat_lifetime_test.ts :: buffered early budget exhaustion is explicit 504 and successful results stay intact`
   - `tests/chat_lifetime_test.ts :: buffered whitespace terminates with JSON budget error for hung generation`
+  - `tests/chat_lifetime_test.ts :: keepalive does not extend the wall budget even when the source hangs`
+  - `tests/chat_lifetime_test.ts :: keepalive frames a generator error instead of ending silently`
   - `tests/chat_production_gaps_test.ts :: gaps: concurrent snapshot creates all land in the index`
   - `tests/chat_questions_test.ts :: ask_user: POST /v1/tools/execute runs it server-side (record-only)`
   - `tests/chat_resume_resilience_test.ts :: server: SIGTERM drain checkpoints every in-flight run, then exits`
@@ -153,6 +157,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/error_diag_test.ts :: error diag: ordinary upstream failures stay silent`
   - `tests/error_diag_test.ts :: error diag: undefined.replace fault logs stack, provider, model`
   - `tests/execution_protocol_test.ts :: reasoning stays hidden during workspace artifact work`
+  - `tests/hedge_window_test.ts :: hedge window: fast failures refill the pipe — every candidate is still attempted`
   - `tests/history_compress_test.ts :: history compress: KONO_HISTORY_COMPRESS=0 disables compaction`
   - `tests/history_compress_test.ts :: history compress: assistant tool calls and their results stay paired`
   - `tests/history_compress_test.ts :: history compress: exact duplicate middle turns collapse to the latest copy`
@@ -186,6 +191,8 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/math_test.ts :: survival hedge plan: more alternatives hedge no later, bounds respected`
   - `tests/modern_tool_settings_test.ts :: tool argument time defaults and ceilings are live, validated atomically and projected`
   - `tests/multi_conversation_test.ts :: multi-conv: concurrent server saves stay isolated per session`
+  - `tests/onnx_fallback_test.ts :: onnx admin overrides: validate, apply, restore`
+  - `tests/onnx_fallback_test.ts :: onnx defaults: enabled, not only, small first model, q8`
   - `tests/pages_test.ts :: GET / serves the index page with a <main> landmark`
   - `tests/pages_test.ts :: admin, docs, openapi are served without auth`
   - `tests/provider_exhaustion_test.ts :: every failure class is retryable elsewhere; only client abort is terminal`

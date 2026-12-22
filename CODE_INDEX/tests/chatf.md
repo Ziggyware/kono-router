@@ -11,7 +11,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `tests/chat_fastfail_followups_test.ts` | 11835 | 232 | 10 | `chat-completions` | — |
 | `tests/chat_fastfail_packet_c_test.ts` | 15388 | 363 | 11 | `chat-completions` | — |
 | `tests/chat_fastfail_test.ts` | 8258 | 159 | 3 | — | — |
-| `tests/chat_format_test.ts` | 5241 | 85 | 4 | — | — |
+| `tests/chat_format_test.ts` | 5488 | 87 | 4 | — | — |
 
 ## Symbols
 
@@ -85,7 +85,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `test: kono mirror supplies kind/attempts/endpoints when j.error is bare` | effect | 127–135 | 483 | `test("kono mirror supplies kind/attempts/endpoints when j.error is bare", () => { const info = helpers.errorFrameInfo({ error: { message: "Every upstream endpoint failed" }, kono:…` | — | assertEq, helpers, errorFrameInfo | — |
 | `test: konoRunFrame reads checkpoint and resume frames, ignores anything else` | effect | 137–158 | 1482 | `test("konoRunFrame reads checkpoint and resume frames, ignores anything else", () => { const text = "salvaged partial 🌍"; const checkpoint = JSON.parse( checkpointSseFrame({ type…` | `chat-completions`, `tool-plane-core` | checkpointSseFrame, utf8ByteLength, assertEq, helpers, Parser.parse, konoRunFrame | uses: checkpointSseFrame, utf8ByteLength |
 
-### `tests/chat_format_test.ts` (5.1 KB, 85 lines)
+### `tests/chat_format_test.ts` (5.4 KB, 87 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |

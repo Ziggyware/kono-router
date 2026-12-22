@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/rag-trace-sink.ts` | 6897 | 198 | 9 | `toolbox-builtins` | Trace sink (Packet 3): subscribe to trace.ts span ends and index // SAMPLED, CAPPED span summaries into the rag-trace collection. // // What is indexed, and what deliberately is NOT: // - Only spans named "tool" (one per direct tool execution via // runTracedTool): tool name, out Exports: `RagTraceSinkOptions, RagTraceSinkStats, TRACE_SINK_NAMESPACE, TRACE_SINK_SAMPLE_RATE, TRACE_SKETCH_CHARS, TRACE_SUMMARY_MAX_CHARS, TraceSummary, buildTraceSummary`… |
 | `toolbox/rag-ts.ts` | 17831 | 525 | 15 | `toolbox-builtins` | Rich TypeScript embedding extraction. // // One embedding per top-level symbol is not enough to retrieve types by // the questions developers actually ask ("what extends X", "which type // has a `close(): Promise<void>` member", "global augmentation for // Window"). Exports: `EmbeddingContext, MAX_TS_CHUNKS_PER_FILE, TypeScriptChunkOptions, buildTypeScriptChunks, contextLine, embeddingContextFor, extractTypeScriptItems, isTypeScriptPath` |
-| `toolbox/rag.ts` | 26735 | 760 | 12 | `toolbox-builtins` | Retrieval-augmented generation over a durable, per-collection index. // // Index: paragraph-aware chunks, int8 embeddings, content-addressed ids (the // same paragraph indexed twice costs nothing). Exports: `MAX_CHUNKS, SHARED_COLLECTION, listChunkIdsScoped, listChunksScoped, putRagChunk, ragTools, validName` |
+| `toolbox/rag.ts` | 27213 | 764 | 12 | `toolbox-builtins` | Retrieval-augmented generation over a durable, per-collection index. // // Index: paragraph-aware chunks, int8 embeddings, content-addressed ids (the // same paragraph indexed twice costs nothing). Exports: `MAX_CHUNKS, SHARED_COLLECTION, listChunkIdsScoped, listChunksScoped, putRagChunk, ragTools, validName` |
 
 ## Symbols
 
@@ -66,7 +66,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `TypeScriptChunkOptions` | interface (exp) | 389–394 | 121 | `interface TypeScriptChunkOptions` | `toolbox-builtins` | — | — |
 | `buildTypeScriptChunks` | function (exp async) | 398–524 | 4354 | `async buildTypeScriptChunks(path: string, text: string, opts: TypeScriptChunkOptions): Promise<RagChunk[]>` | `toolbox-builtins` | buildChunkDraft, isEmptyDocumentText, cap, contextLine, embeddingContextFor, extractTypeScriptItems +3 | ← test: query assortment: facets, groups, similar, invalid, context (tests/rag_admin_query_test.ts), test: empty documents are never indexed; live path uses rich TS (tests/rag_ts_embedding_test.ts), test: ts chunks: several facets per item with full context (tests/rag_ts_embedding_test.ts), runWorkspaceKind (toolbox/rag-backfill-workspace.ts) +2 · uses: buildChunkDraft, isEmptyDocumentText, loadTs |
 
-### `toolbox/rag.ts` (26.1 KB, 760 lines)
+### `toolbox/rag.ts` (26.6 KB, 764 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -86,5 +86,5 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `deriveCollection` | function | 179–207 | 929 | `deriveCollection(ctx: ToolContext, name: string, chunks: Chunk[], meta?: Collection): Collection` | `toolbox-builtins` | KIND_COLLECTION_NAMES | uses: ?best, ?c |
 | `putRagChunk` | function (exp async) | 214–230 | 625 | `async putRagChunk(ctx: ToolContext, chunk: Chunk): Promise<void>` | `toolbox-builtins` | assertRagChunk, storeChunkSharedIfDuplicate, chunkKey, ragStore | ← seed (tests/rag_fusion_test.ts), test: write path: second index copy auto-shares instead of duplicating (tests/rag_shared_dedupe_test.ts), createRagIngester (toolbox/rag-ingest.ts) · uses: assertRagChunk, storeChunkSharedIfDuplicate |
 | `readUrl` | function (async) | 235–248 | 517 | `async readUrl(url: string, ctx: ToolContext): Promise<{ text: string; title: string }>` | `toolbox-builtins` | extractPage, httpFetch | uses: extractPage, httpFetch |
-| `ragTools` | const (exp) | 250–754 | 18184 | `ragTools: ToolSpec[] = [ { name: "rag_index", kind: "rag", aliases: [ "index_documents", "add_to_index", "ingest…` | `toolbox-builtins` | — | ← test: rag backfill fix: collections listing includes backfilled kind collections (tests/rag_backfill_fix_test.ts) |
-| `normalize` | function | 756–759 | 141 | `normalize(values: number[]): number[]` | `toolbox-builtins` | — | — |
+| `ragTools` | const (exp) | 250–758 | 18662 | `ragTools: ToolSpec[] = [ { name: "rag_index", kind: "rag", aliases: [ "index_documents", "add_to_index", "ingest…` | `toolbox-builtins` | — | ← test: rag backfill fix: collections listing includes backfilled kind collections (tests/rag_backfill_fix_test.ts) |
+| `normalize` | function | 760–763 | 141 | `normalize(values: number[]): number[]` | `toolbox-builtins` | — | — |

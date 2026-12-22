@@ -6,11 +6,14 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (24) by file:**
   - `schema/helpers.ts`: `utf8Bytes` (L75–77), `cloneJson` (L43–52), `asString` (L30–32), `cachedRegex` (L59–71), `asNumber` (L36–38), `REGEX_CACHE` (L56–56), `JsonValue` (L6–12), `MAX_DEPTH` (L20–20), `MAX_NODES` (L26–26)
-  - `ui/hljs-core.js`: `r.value` (L24–24), `a.root` (L28–28), `c.toHTML` (L40–41)
+  - `ui/hljs-core.js`: `a.root` (L28–28), `r.value` (L24–24), `c.toHTML` (L40–41)
   - `hydrate.ts`: `hydrateForgedTools` (L185–194), `hydrateToolSkills` (L76–81), `refreshForgedTools` (L147–183), `hydrateLearning` (L124–129), `learningKappa` (L133–141)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38), `Lru` (L14–39), `asBool` (L7–9), `Lru.get` (L17–24), `Lru.set` (L25–32), `Lru.size` (L33–35)
   - `engine/history-compress.ts`: `compressHistoryInPlace` (L252–438)
-- **Tests (12):**
+- **Tests (15):**
+  - `tests/hang_guards_test.ts :: UI: every workspace tool call has a deadline, builds are released, the turn probe is capped`
+  - `tests/hang_guards_test.ts :: task gate: asks twice about the same open tasks, then parks them as blocked and lets the run finish`
+  - `tests/hang_guards_test.ts :: task gate: progress resets the question (a changed open set is asked afresh)`
   - `tests/history_compress_e2e_test.ts :: over-budget history reaches the upstream compressed; router_think and history_compress are traced`
   - `tests/history_compress_test.ts :: history compress: KONO_HISTORY_COMPRESS=0 disables compaction`
   - `tests/history_compress_test.ts :: history compress: assistant tool calls and their results stay paired`

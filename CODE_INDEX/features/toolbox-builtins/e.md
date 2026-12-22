@@ -11,7 +11,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/embed-code-uses.ts`: `EMBED_CODE_MODES` (L51–57), `embedCodeUseTools` (L62–115), `r4` (L12–12), `rankThreshold` (L15–18), `bestMatchMap` (L20–31), `lowMatch` (L33–38), `alignedMismatch` (L40–43), `refactorGroups` (L45–49), `list` (L59–60)
   - `toolbox/embed-uses.ts`: `EMBED_USE_MODES` (L208–214), `embedUseTools` (L219–294), `r4` (L9–9), `centroid` (L10–14), `pairs` (L15–20), `analogyVec` (L23–27), `medoidSummary` (L29–34), `segmentBoundaries` (L36–43), `changePoints` (L45–52), `knnVote` (L54–64), `NEG` (L66–66), `contradictionPairs` (L67–69), `paraphrasePairs` (L71–73), `bridgeItems` (L75–83), `hubScores` (L85–92), `isolationScores` (L94–101), `densityMap` (L103–108), `cohesionStats` (L110–118), `queryExpansion` (L120–123), `multiAspectRank` (L125–134), `aspectCover` (L136–151), `budgetPack` (L153–163), `clusterRepresentatives` (L165–172), `labelAudit` (L174–183), `noveltyScores` (L185–190), `calibrateThreshold` (L192–198), `semanticCacheMatch` (L201–206), `list` (L216–217)
   - `toolbox/embed-integrations.ts`: `embedIntegrationTools` (L78–126), `Vec` (L9–9), `cosine` (L10–15), `centroid` (L16–20), `classifyVec` (L21–24), `clusterVecs` (L25–36), `dedupeVecs` (L37–45), `outlierScores` (L46–51), `driftScore` (L52–53), `coverageScores` (L54–59), `mmrSelect` (L60–73), `list` (L75–76)
-  - `tool-plane/execute.ts`: `STATEFUL_TOOL` (L383–383), `MUTATING_TOOL` (L403–403)
+  - `tool-plane/execute.ts`: `STATEFUL_TOOL` (L392–392), `MUTATING_TOOL` (L412–412)
   - `toolbox/edit-eol.ts`: `replaceLineEndingAnchor` (L3–17)
   - `toolbox/evaluation.ts`: `evaluationTools` (L5–51)
 - **Tests (23):**
@@ -33,8 +33,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/embed_uses_test.ts :: embed uses: knn vote, contradiction, paraphrase`
   - `tests/embed_uses_test.ts :: embed uses: representatives, label audit, novelty, calibrate, cache`
   - `tests/embed_uses_test.ts :: embeddings_uses tool shape: 21 modes`
-  - `tests/execution_protocol_test.ts :: code-intelligence tools are registered and reachable to implementation roles`
   - `tests/execution_protocol_test.ts :: roles are capability-scoped: declaration is the permission`
+  - `tests/execution_protocol_test.ts :: slim default toolset: the code_* navigation layer is gone from auto exposure`
   - `tests/execution_protocol_test.ts :: the report block is parsed, never read as prose`
   - `tests/execution_protocol_test.ts :: the tool exposes task binding and verification`
   - `tests/execution_protocol_test.ts :: the verification brief carries what the builders reported`

@@ -15,6 +15,26 @@ function learningEnabled() {
   const el = $("#plearning");
   return el ? el.checked : true;
 }
+// Research preferences → a directive merged into the turn. Mirrors how
+// work-style/verify derive the behavior directive: the model sees one
+// system prompt, so research quality has to ride in it.
+function researchDirective() {
+  try {
+    const p = typeof preferences !== "undefined" ? preferences : {};
+    const quality = p.researchQuality || "standard";
+    const citations = p.researchCitations !== false;
+    const primary = p.researchScope === "primary";
+    const parts = [];
+    if (quality === "deep") {
+      parts.push("Research thoroughly: consult at least two independent sources before answering factual questions, prefer reading primary material in full (official docs, papers, filings, official blogs) over snippets from secondary coverage, cross-check figures and dates, and keep going past the first search for anything load-bearing. If tooling cannot reach an independent source, say so explicitly.");
+    }
+    if (citations && quality === "deep") parts.push("Every factual claim drawn from the web must carry an inline URL. Label anything you could not verify as unverified rather than stating it as fact.");
+    else if (citations) parts.push("When you rely on the web, link your sources inline; if a claim rests on memory alone, say so.");
+    if (primary) parts.push("Prefer primary sources over secondary reporting; note it explicitly when only secondary sources exist.");
+    return parts.join(" ");
+  } catch { return ""; }
+}
+
 function generationSettings() {
   const sampling = {};
   const numeric = [
@@ -139,10 +159,11 @@ function generationSettings() {
     toolOutputChars: derived.toolOutputChars,
     toolCallsExpanded: derived.toolCallsExpanded,
     toolOutputExpanded: derived.toolOutputExpanded,
-    directive: derived.directive,
+    directive: [derived.directive, researchDirective()].filter((s) => s && s.trim()).join("\n\n"),
     summary: derived.summary,
     custom: derived.custom,
     conflicts: derived.conflicts,
+    researchQuality: typeof preferences !== "undefined" ? (preferences.researchQuality || "standard") : "standard",
   };
 }
 

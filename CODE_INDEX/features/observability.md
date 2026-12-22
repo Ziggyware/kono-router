@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 OpenTelemetry-compatible spans, trace tree persistence and live SSE tail, coverage/ASCK health payload, request history and trace views.
 
 - **Entry points:** `GET /health`, `GET /v1/traces`, `GET /v1/traces/:id`, `GET /v1/models`, `GET /v1/traces/live`, `POST /v1/agent/compile`
-- **Related features:** `chat-completions`, `tool-plane-core`, `dashboard-shell`, `learning-kernel`, `toolbox-builtins`
+- **Related features:** `chat-completions`, `tool-plane-core`, `dashboard-shell`, `learning-kernel`, `workspace-vfs`
 - **Files (6):**
   - `trace.ts` — primary module
   - `ui/traces.js` — primary module
@@ -17,7 +17,7 @@ OpenTelemetry-compatible spans, trace tree persistence and live SSE tail, covera
   - `routes/traces.ts` — primary module
   - `routes/compile.ts` — primary module
   - `routes/models.ts` — primary module
-- **Functions & symbols (120) by file:**
+- **Functions & symbols (119) by file:**
   - `routes/compile.ts`: `registerCompile` (L12–90), `POST /v1/agent/compile` (L14–88)
   - `routes/traces.ts`: `registerTraces` (L10–66), `GET /v1/traces` (L14–26), `GET /v1/traces/live` (L30–59), `GET /v1/traces/:id` (L62–65)
   - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180), `getTrace` (L184–186), `listTracesBounded` (L251–278), `subscribe` (L284–287), `Span.event` (L99–104), `listTraces` (L280–282), `clean` (L45–49), `ring` (L37–37), `Span.child` (L78–81), `currentSpan` (L182–182), `now` (L41–41), `tracer` (L39–39), `publish` (L51–57), `Span.end` (L106–116), `als` (L40–40), `Span.traceparent` (L123–125), `Span.set` (L83–88), `TRACEPARENT` (L132–132), `newestUserOf` (L207–223), `newestUserCache` (L242–242), `hex` (L42–42), `INVALID` (L43–43), `subscribers` (L38–38), `Span.run` (L119–121), `Span.ms` (L127–129), `Span.io` (L91–97), `messageText` (L191–199), `TraceEvent` (L33–33), `SpanStatus` (L9–9), `Span` (L59–130), `SpanRec` (L11–26), `TraceRec` (L28–31), `TraceListEntry` (L225–234), `TraceListResult` (L244–249), `Attr` (L7–7), `Attrs` (L8–8), `RING_MAX` (L35–35), `IO_MAX` (L36–36), `SESSION_HEADERS` (L135–135), `NEWEST_USER_MAX` (L188–188)
@@ -28,8 +28,7 @@ OpenTelemetry-compatible spans, trace tree persistence and live SSE tail, covera
   - `routes/rag.ts`: `runTool` (L146–152)
   - `routes/models.ts`: `registerModels` (L4–6), `GET /v1/models` (L5–5)
   - `util.ts`: `toolSkillsSnapshot` (L36–47)
-  - `routes/tools.ts`: `POST /v1/tools/execute` (L192–286)
-  - `tool-plane/partition.ts`: `defaultAutoToolNames` (L205–208)
+  - `tool-plane/partition.ts`: `defaultAutoToolNames` (L187–190)
   - `cli/kono.ts`: `Client.request` (L98–129)
   - `engine/dispatch/normalize.ts`: `normalizeMessages` (L66–100)
   - `engine/dispatch/skills.ts`: `toolSkillRecordsFor` (L37–49)

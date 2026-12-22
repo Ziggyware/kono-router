@@ -4,8 +4,14 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (0) by file:**
-- **Tests (5):**
+- **Functions & symbols (2) by file:**
+  - `engine/onnx-chat.ts`: `onnxGenerate` (L256–285), `onnxSse` (L339–355)
+- **Tests (10):**
+  - `tests/onnx_fallback_test.ts :: admin route /v1/admin/onnx: disabled without a secret, gated, then round trip with revision lock`
+  - `tests/onnx_fallback_test.ts :: onnx admin overrides: validate, apply, restore`
+  - `tests/onnx_fallback_test.ts :: onnx defaults: enabled, not only, small first model, q8`
+  - `tests/onnx_fallback_test.ts :: onnx fallback SSE mirrors the chunk contract with local provenance`
+  - `tests/onnx_fallback_test.ts :: onnxGenerate: chat-template output, completion-style output, empty rejection`
   - `tests/openapi_drift_test.ts :: openapi drift: every $ref resolves to a defined component schema`
   - `tests/openapi_drift_test.ts :: openapi drift: every operation documents responses and present operationIds are unique`
   - `tests/openapi_drift_test.ts :: openapi drift: live tool registry matches the spec's ToolSpec shape and counts`

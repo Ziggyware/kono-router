@@ -92,6 +92,8 @@ export function deriveRunState(input: RunStateInput): RunState {
 }
 
 export interface ChatRequestState {
+  /** Prepared transcript (post-preflight) reused by the local ONNX fallback so it doesn't re-parse the request body. */
+  preparedMessages?: unknown;
   routing?: RoutingStatus;
   /** Per-provider stream attempt events queued by hedge dispatch,
    *  drained by the SSE generator into stream_attempt frames

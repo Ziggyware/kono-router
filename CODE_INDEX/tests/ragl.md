@@ -34,13 +34,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/rag_live_admin_test.ts` (9 tests)
 
-Covers: `toolbox-builtins`, `workspace-studio`, `chat-completions`, `tool-plane-core`, `persistence`, `observability`
+Covers: `toolbox-builtins`, `workspace-studio`, `chat-completions`, `tool-plane-core`, `agent-loop`, `persistence`, `observability`
 
 - L43 `classify: all source/content files indexable, secrets and lockfiles never` → `toolbox-builtins`, `workspace-studio`
 - L58 `buildFileChunks: symbols for TS, ranged chunks for other source, scrubbed` → `toolbox-builtins`
 - L73 `indexFileText: incremental by sha, stale chunks removed on change` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L94 `live hook: putFile indexes, removeFile removes (debounced flush)` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L113 `indexWorkspaceLive: manual whole-workspace, incremental second run` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L94 `live hook: putFile indexes, removeFile removes (debounced flush)` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L113 `indexWorkspaceLive: manual whole-workspace, incremental second run` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 - L132 `conversation save indexing: only new messages enqueued` → `toolbox-builtins`, `chat-completions`, `persistence`
 - L151 `admin overview + chunks: all indexes and embeddings visible` → `toolbox-builtins`, `chat-completions`, `workspace-studio`
 - L173 `service status: available flag + root/health URLs` → `toolbox-builtins`, `observability`

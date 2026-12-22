@@ -17,8 +17,8 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `engine/registry.ts` — primary module
   - `engine/providers/catalog.ts` — primary module
   - `engine/providers/catalog-rows.ts` — primary module
+  - `engine/key-pool.ts` — primary feature of endpointOverrides
   - `catalog-sync.ts` — primary module
-  - `engine/key-pool.ts` — primary feature of warmKeyPool
   - `engine/capabilities.ts` — primary module
   - `util.ts` — primary feature of extractMessageText
   - `engine/mesh/status.ts` — primary feature of buildHealthPayload
@@ -28,21 +28,21 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `engine/core.ts` — primary feature of atomicUpdateModel
   - `routes/key-pool.ts` — primary feature of registerKeyPoolRoutes
   - `routes/provider-scoreboard.ts` — primary feature of registerProviderScoreboard
-- **Functions & symbols (147) by file:**
+- **Functions & symbols (154) by file:**
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `catalogSyncInFlight` (L6–6), `lastSyncCheckMemory` (L5–5)
   - `engine/capabilities.ts`: `analyzeModelCapabilities` (L18–105), `ModelCapabilityProfile` (L7–12)
-  - `engine/key-pool.ts`: `keyAccessProviderIds` (L249–251), `poolProviderUsable` (L236–238), `warmKeyPool` (L117–136), `poolDefaultModel` (L227–233), `keyPoolStatus` (L253–270)
+  - `engine/key-pool.ts`: `keyAccessProviderIds` (L318–320), `poolProviderUsable` (L305–307), `warmKeyPool` (L124–152), `poolDefaultModel` (L294–302), `setPoolEndpointStored` (L230–269), `keyPoolStatus` (L322–339), `endpointOverrides` (L117–117)
   - `engine/mesh/status.ts`: `buildHealthPayload` (L61–138), `buildModelList` (L145–191), `openAIImageBackends` (L196–212), `buildHealthLite` (L26–58)
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
   - `engine/providers/candidates.ts`: `getRankedCandidates` (L31–71), `syntheticRecord` (L77–104), `allSweepCandidates` (L113–156), `endpointCoverage` (L163–205), `runCanaryProbeOnTopCandidates` (L211–260), `runResurrectionProbe` (L272–324), `intelOrder` (L23–29)
   - `engine/providers/catalog.ts`: `PROVIDERS` (L48–199), `activeProviderList` (L205–219), `resolveProviderById` (L232–237), `makeKeyedProvider` (L15–43), `byIqPrior` (L9–10), `KEYED_PROVIDERS` (L44–46)
-  - `engine/providers/sync.ts`: `seedCatalogHints` (L135–146), `runSyncProviderTask` (L148–186), `runCatalogSyncBody` (L190–225), `seedVirtualRecords` (L85–128), `migrateLegacyModelRows` (L50–79), `isUntouchedSeed` (L36–41), `SyncProviderTask` (L16–20), `legacyMigrationDone` (L31–31)
+  - `engine/providers/sync.ts`: `seedCatalogHints` (L137–148), `runSyncProviderTask` (L150–192), `runCatalogSyncBody` (L196–239), `seedVirtualRecords` (L87–130), `migrateLegacyModelRows` (L52–81), `syncConcurrency` (L253–256), `sortSyncTasks` (L242–249), `runBounded` (L260–270), `isUntouchedSeed` (L38–43), `SyncProviderTask` (L18–22), `legacyMigrationDone` (L33–33)
   - `engine/ranking.ts`: `preferKeyAccess` (L59–69), `scoreRecord` (L96–194), `totalCatalogPulls` (L200–204), `IQ_POPULATION_MEAN` (L85–85), `interleaveByProvider` (L26–47), `FREE_MODEL` (L58–58), `breakerProviderId` (L71–73), `IQ_CREDIBILITY_FLOOR` (L91–91)
   - `engine/registry.ts`: `serviceJsonProviderList` (L17–24), `buildProviderIdFromEndpointName` (L194–202), `makeServiceJsonProvider` (L241–305), `loadServiceJsonRegistry` (L317–353), `serviceJsonProviders` (L357–376), `providerModelHints` (L380–427), `loadTextFile` (L164–171), `validateServiceJsonProvider` (L226–235), `buildOptionalParams` (L30–52), `discoverServiceJsonPath` (L177–188), `parseServiceJsonRegistry` (L87–145), `authHeadersForEndpoint` (L208–220), `isFileReadable` (L151–158), `SERVICE_JSON_REGISTRY` (L313–313), `serviceJsonProvidersPromise` (L355–355), `OPENROUTER_OCT2026_FREE_FALLBACK` (L59–79), `serviceJsonLoadError` (L315–315), `modelHintsCache` (L378–378)
   - `hydrate.ts`: `hydrateL1Cache` (L19–24), `hydrateLearning` (L124–129), `refreshL1Cache` (L26–51)
   - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `optionalPreflight` (L187–202), `ChatLifetime.dispose` (L176–183)
-  - `routes/chat/setup.ts`: `prepareChatSetup` (L43–515)
+  - `routes/chat/setup.ts`: `prepareChatSetup` (L44–527)
   - `routes/chat/specific.ts`: `preferredDispatch` (L12–46)
   - `ui/models.js`: `catalog` (L2–2), `LANE_IDS` (L6–6)
   - `util.ts`: `classifyPromptIntent` (L127–154), `isEndpointConfigured` (L164–172), `extractMessageText` (L93–123), `maxToolRounds` (L235–241)
@@ -73,13 +73,14 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tool-plane/skills.ts`: `toolRoutingBonus` (L235–247), `tupleToolCompetence` (L252–257)
   - `toolbox/context-rag.ts`: `retrieveWorkspaceRagContext` (L171–214)
   - `engine/deadline.ts`: `preflightSpecialistMs` (L323–325)
-  - `engine/dispatch/upstream.ts`: `collectUpstream` (L330–364)
+  - `routes/dispatch/hedge.ts`: `pickNext` (L183–192), `SWEEP_POLICY` (L95–104)
+  - `engine/dispatch/upstream.ts`: `collectUpstream` (L347–381)
   - `routes/protocols/a2a.ts`: `handleA2a` (L262–299)
   - `ui/chat-conversations.js`: `closeConv` (L132–145)
   - `ui/improvement-db.js`: `improvementStore` (L22–36)
   - `engine/arena-prior.ts`: `arenaLookup` (L82–91), `arenaPriorPeek` (L157–167), `indexCache` (L63–63)
   - `ui/provider-scoreboard.js`: `renderProviderScoreboard` (L5–30)
-- **Tests (100):**
+- **Tests (111):**
   - `tests/baseline_memory_test.ts :: health lite carries memory_mb`
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
@@ -106,6 +107,8 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/chat_settings_packet_b_test.ts :: packet B: turnLogLine carries modes and every derived setting on one line`
   - `tests/chat_settings_packet_c_test.ts :: packet C: turnLogLine carries the active component`
   - `tests/chat_timeout_test.mjs :: user stop cancels a stalled response rather than being reported as a timeout`
+  - `tests/conn_gate_test.ts :: conn gate: abort while queued rejects and loses the place`
+  - `tests/conn_gate_test.ts :: conn gate: interactive lanes outrank background sync`
   - `tests/deadline_authority_test.ts :: deadline authority: upstream, stall, bench and specific-endpoint budgets`
   - `tests/dispatch_test.ts :: an arbitrary unknown requested model still completes via a healthy endpoint`
   - `tests/dispatch_test.ts :: exhaustive sweep attempts ALL endpoints when every upstream is dead, and still returns 200`
@@ -117,6 +120,12 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/execution_protocol_test.ts :: preamble teaches the workspace as a convention, not a choice`
   - `tests/fastfail_repro_test.ts :: fastfail (a): single-line HTML page trickled mid-stream is poison within seconds of arrival`
   - `tests/fastfail_repro_test.ts :: fastfail (b): committed stream silent past KONO_UPSTREAM_SILENCE_BUDGET_MS aborts with TIMEOUT_UPSTREAM_SILENCE`
+  - `tests/google_auth_test.ts :: google auth: full sign-in → key sync → sign-out`
+  - `tests/hedge_window_test.ts :: hedge window: a slow catalog never opens more than `window` sockets at once`
+  - `tests/hedge_window_test.ts :: hedge window: provider cool-down skips a dead endpoint's siblings while others live`
+  - `tests/hedge_window_test.ts :: pickNext: endpoint-cooled providers are deferred, never dropped`
+  - `tests/hedge_window_test.ts :: sync scheduling: bounded runner never exceeds its limit and survives throws`
+  - `tests/hedge_window_test.ts :: sync scheduling: keyed providers sync before the rest, stable order`
   - `tests/host_routing_test.ts :: an aborting caller gets an abort, not an answer`
   - `tests/key_pool_test.ts :: key pool: Settings-added keys are stored and survive a restart`
   - `tests/key_pool_test.ts :: key pool: Settings-added keys are used — hints/dispatch see them, even after restart`
@@ -138,6 +147,8 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/model_list_test.ts :: model list: repeats collapse and slugs stay provider-qualified`
   - `tests/model_list_test.ts :: model list: the modifier strip never collapses the free lanes`
   - `tests/model_list_test.ts :: server and browser defaults agree on model lanes and chat generation`
+  - `tests/onnx_fallback_test.ts :: onnx admin overrides: validate, apply, restore`
+  - `tests/onnx_fallback_test.ts :: onnx defaults: enabled, not only, small first model, q8`
   - `tests/openapi_drift_test.ts :: openapi drift: spec kono_rounds bounds and default match the live clamp`
   - `tests/provider_exhaustion_test.ts :: all fail — one structured exhaustion error naming every provider + class`
   - `tests/provider_exhaustion_test.ts :: circuit-breaker skips get a final sweep before any error`
@@ -158,6 +169,7 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/sampling_policy_test.ts :: sampling policy: every numeric sampling bound lives in the policy`
   - `tests/save_test_503_test.ts :: arena lookup is indexed: exact + variant, 4600 lookups fast`
   - `tests/save_test_503_test.ts :: scoreboard writes coalesce: burst on one tuple = one KV write`
+  - `tests/shader_log_test.ts :: prompts: no three.js, WebGL2 knowledge covers handedness, depth range and direction`
   - `tests/specific_endpoint_presets_test.ts :: provider presets are compatible exact URLs and changing provider clears credentials/model without requests`
   - `tests/specific_endpoint_presets_test.ts :: specific endpoint model picker loads ids from the router and still allows manual entry`
   - `tests/specific_endpoints_test.ts :: disabled preference never calls specific endpoints and cancellation never falls back`

@@ -8,14 +8,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#35 ui/chat-render-settings.js` | 8115 | 149 | 3 | `chat-completions` | Validate before adding an assistant turn or dispatching a request. Provides globals: `generationSettings, learningEnabled, optionalSamplingNumber` |
+| `#38 ui/chat-render-settings.js` | 9756 | 170 | 4 | `chat-completions` | Validate before adding an assistant turn or dispatching a request. Provides globals: `generationSettings, learningEnabled, optionalSamplingNumber, researchDirective` |
 
 ## Symbols
 
-### `ui/chat-render-settings.js` (7.9 KB, 149 lines)
+### `ui/chat-render-settings.js` (9.5 KB, 170 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `optionalSamplingNumber` | function | 2–10 | 402 | `optionalSamplingNumber(id, label, min, max, integer = false)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | $ | ← generationSettings · uses: $ |
 | `learningEnabled` | function | 14–17 | 93 | `learningEnabled()` | `chat-completions`, `dashboard-shell`, `workspace-studio` | $ | ← generationSettings · uses: $ |
-| `generationSettings` | function | 18–147 | 7345 | `generationSettings()` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.parse, learningEnabled, optionalSamplingNumber, $, componentTitle, currentDetectionInput +8 | ← complete (ui/chat-complete.js), sendChat (ui/chat-complete.js) · uses: $, KONO_CONFIG, componentTitle, currentBehaviorSelections, currentDetectionInput, deriveSettings, detectActiveComponent, effectiveModesForTurn |
+| `researchDirective` | function | 21–36 | 1256 | `researchDirective()` | `chat-completions` | — | ← generationSettings · uses: preferences |
+| `generationSettings` | function | 38–168 | 7526 | `generationSettings()` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.parse, learningEnabled, optionalSamplingNumber, researchDirective, $, componentTitle +9 | ← complete (ui/chat-complete.js), sendChat (ui/chat-complete.js) · uses: $, KONO_CONFIG, componentTitle, currentBehaviorSelections, currentDetectionInput, deriveSettings, detectActiveComponent, effectiveModesForTurn |

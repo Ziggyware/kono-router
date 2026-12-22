@@ -40,6 +40,7 @@ import { DelegationError, inspectDelegation } from "../../engine/mesh/delegation
 import { reorderRankedCandidates } from "./setup-ranking.ts";
 import { keyAccessProviderIds } from "../../engine/key-pool.ts";
 
+import { onnxLocalOnly } from "../../engine/onnx-config.ts";
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
   const { tried } = state;
   const specificPolicy = specificEndpoints.capture();
@@ -85,6 +86,10 @@ for (const k of ["tools", "rounds", "builder", "gate", "gate_rounds", "runner", 
     }
 root.io("request", body);
 const messages = normalizeMessages(body.messages, body.prompt);
+// Hand the transcript to the catch path in routes/chat.ts so the ONNX local
+// fallback can answer without re-parsing the (already-consumed) request body.
+// The array is mutated in place (unshift/splice), so this reference stays current.
+state.preparedMessages = messages;
 if (!messages.length) throw new ChatRequestError("messages must contain at least one usable message.");
 state.reqModel = String(body.model || DEFAULT_MODEL_ID);
 const reqModelLower = state.reqModel.toLowerCase();
@@ -229,8 +234,10 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
                 caps: { kv, namespace: toolNamespace(c) },
               } as any, {
                 query: ragQuery,
-                k: 12,
-                budgetChars: 16000,
+                // Bounded on purpose: this block rides EVERY tool round of
+                // the turn, so it is serialized into the prompt repeatedly.
+                k: 8,
+                budgetChars: 8000,
                 includeStructure: true,
                 chat: messages.slice(-12).map((m: any) => ({ role: m.role, name: m.name, content: typeof m.content === "string" ? m.content.slice(0, 700) : "" })),
               }));
@@ -238,7 +245,7 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
               const hits = (rag as any).hits as Array<any>;
               const ctxBlock = [
                 `[Local RAG context — workspace ${String((rag as any).workspace_sig || "").slice(0, 12)} · ${Number((rag as any).files_indexed || 0)} files indexed · ${Number((rag as any).indexed_chunks || 0)} chunks · query=${JSON.stringify(ragQuery.slice(0, 120))}]`,
-                ...hits.slice(0, 12).map((h, i) => `[${i + 1}] ${String(h.source ?? "")} (${String(h.kind ?? "")}, score ${String(h.score ?? "")})\n${String(h.text ?? "").slice(0, 2000)}`),
+                ...hits.slice(0, 8).map((h, i) => `[${i + 1}] ${String(h.source ?? "")} (${String(h.kind ?? "")}, score ${String(h.score ?? "")})\n${String(h.text ?? "").slice(0, 2000)}`),
                 "Use this retrieved context when relevant. For precise edits, still read the exact file/symbol before changing it.",
               ].join("\n\n");
               messages.unshift({ role: "system", content: ctxBlock });
@@ -264,7 +271,7 @@ if (queuedTaskId || queuedTaskIds.length) {
   const ids = queuedTaskIds.length ? queuedTaskIds : [queuedTaskId];
   messages.unshift({
     role: "system",
-    content: `[Queued request] This request waited in the follow-up queue while earlier work ran and is already tracked as ${ids.length === 1 ? "task" : "tasks"} ${ids.join(", ")} (first active, rest pending, in order). Each is a feature with scope, design, implement, test and complete sub-tasks (list the board for their ids). Do not create duplicate tasks for it: advance each sub-task with the task tool as you work (activate the next when the previous settles) and mark each done (with verification evidence) or blocked (with the genuine blocker) before answering. A cancelled task is terminal — never work on it.`,
+    content: `[Queued request] This request waited in the follow-up queue while earlier work ran and is already tracked as ${ids.length === 1 ? "task" : "tasks"} ${ids.join(", ")} (first active, rest pending, in order). Do not create duplicate tasks or sub-tasks for it: advance the tracked tasks with the task tool as you work (activate the next when the previous settles) and mark each done (with verification evidence) or blocked (with the genuine blocker) before answering. A cancelled task is terminal — never work on it.`,
   });
 }
 // Proper tasks per request: the client decomposed this request into
@@ -282,7 +289,7 @@ const requestTasks = (Array.isArray(body.kono_request_tasks) ? body.kono_request
 if (requestTasks.length && !queuedTaskId && !queuedTaskIds.length) {
   messages.unshift({
     role: "system",
-    content: `[Request tasks] This request decomposes into ${requestTasks.length} task${requestTasks.length === 1 ? "" : "s"}, in order: ${requestTasks.map((t, i) => `${i + 1}. "${t.title}" (@${t.assignee})`).join(" ")} Each is a FEATURE: create each with the task tool first as {op:\"add\", kind:\"feature\", title, assignee} (status active for the first, pending for the rest; any acceptance criteria are checked at its complete phase) — the board adds the scope, design, implement, test and complete sub-tasks. Do not invent extra duplicate tasks for the same work. Advance sub-tasks one at a time (update to active, then done with specific evidence: test run results, file and function names, expected values) — a feature is done only when every sub-task is done or cancelled — and mark blocked (with the genuine blocker) before answering. If a task turns out unnecessary, cancel it with a note instead of leaving it pending.`,
+    content: `[Request tasks] This request decomposes into ${requestTasks.length} task${requestTasks.length === 1 ? "" : "s"}, in order: ${requestTasks.map((t, i) => `${i + 1}. "${t.title}" (@${t.assignee})`).join(" ")} Create each ONCE with the task tool as a plain task {op:\"add\", title, assignee} (status active for the first, pending for the rest; pass any acceptance criteria through as acceptance) — do NOT use kind:\"feature\" or add sub-tasks for routine work, and do not invent extra tasks for the same work. Advance one at a time (update to active, then done with specific evidence: test run results, file and function names, expected values) and mark blocked (with the genuine blocker) before answering. If a task turns out unnecessary, cancel it with a note instead of leaving it pending.`,
   });
 }
 messages.splice(0, messages.length, ...withRequestPolicy(messages));
@@ -381,12 +388,17 @@ const safeRanked = async (m: RoutingMode, o: RankOptions = {}): Promise<ScoredCa
       }
     };
 const rankSpan = root.child("rank", { mode });
-let ranked = specificPolicy.specific_endpoint ? [] : await state.lifetime.wait(async () => (safeRanked(mode, builder
+// "Only use ONNX" (Settings → Local fallback model): never touch a
+// provider. Zero candidates makes dispatch fail immediately and the
+// local-fallback responder answers, reusing the exhaustion machinery.
+const localOnly = onnxLocalOnly();
+if (localOnly) root.event("onnx_only", { mode });
+let ranked = localOnly || specificPolicy.specific_endpoint ? [] : await state.lifetime.wait(async () => (safeRanked(mode, builder
       ? { taskClass: taskCtx.taskClass, tenant, verifiedOnly: true }
       : { taskClass: taskCtx.taskClass, tenant })));
-if (!specificPolicy.specific_endpoint && ranked.length === 0 && hasVisionPayload) ranked = await state.lifetime.wait(async () => (getRankedCandidates(mode, builder, hasVisionPayload, { toolAware }).catch(() => [])));
-if (!specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (safeRanked(mode, { unrestricted: true })));
-if (!specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (allSweepCandidates(mode).catch(() => [])));
+if (!localOnly && !specificPolicy.specific_endpoint && ranked.length === 0 && hasVisionPayload) ranked = await state.lifetime.wait(async () => (getRankedCandidates(mode, builder, hasVisionPayload, { toolAware }).catch(() => [])));
+if (!localOnly && !specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (safeRanked(mode, { unrestricted: true })));
+if (!localOnly && !specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (allSweepCandidates(mode).catch(() => [])));
 const reordered = reorderRankedCandidates(ranked, reqModelLower, keyAccessProviderIds());
 ranked = reordered.ranked;
 const nearMatches = reordered.nearMatches;

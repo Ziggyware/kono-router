@@ -240,8 +240,8 @@ function paint(el, m, i) {
   if (showNotice) {
     // Router status notices are rendered as escaped diagnostics, never markdown/HTML answers.
     const note = k.errorInfo?.providerAttempts?.length
-      ? k.degradedNote.split(/\nProviders tested/)[0] : k.degradedNote;
-    mdEl.innerHTML = `<div class="degraded-note">${esc(note)}</div>`;
+      ? esc(k.degradedNote).split(/\nProviders tested/)[0] : esc(k.degradedNote);
+    mdEl.innerHTML = `<div class="degraded-note">${note}</div>`;
   } else {
     renderMd(mdEl, displayText, !live);
   }
@@ -276,7 +276,9 @@ function paint(el, m, i) {
     if (k.usage) stats.push(`${k.usage.estimated ? "~" : ""}${f(k.usage.total_tokens, 0)} tokens${k.usage.estimated ? " (est.)" : ""} · cost unknown`);
     if (k.finish) stats.push(k.finish);
     if (k.tuple) foot.push(`<span class="foot-model">${esc([k.provider, k.tuple, ...stats].filter(Boolean).join(" · "))}</span>`);
+    else if (k.provider) foot.push(`<span class="foot-model">${esc([k.provider, ...stats].filter(Boolean).join(" · "))}</span>`);
     else if (stats.length) foot.push(`<span title="${esc(stats.join(" · "))}">details</span>`);
+    if (k.localFallback) foot.push(`<span class="foot-local" title="Every provider failed — this answer was generated locally by the ONNX fallback model. Check connection settings, or pick a bigger model in Settings → Local fallback model.">local model</span>`);
     if (k.trace) foot.push(`<button class="trace-btn" data-act="trace" data-tr="${esc(k.trace)}">trace</button>`);
     if (k.trace && m.content) {
       foot.push(`<button data-act="fb-up" data-on="${k.feedback === "thumbs_up" ? 1 : 0}" title="good answer — teach the router">👍</button>`);

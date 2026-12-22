@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#126 ui/custom-control.js` | 5774 | 146 | 0 | — | Custom control wrapper: every repeated input type gets one wrapper // customized for its type, with the native input kept inside so value, // validity, labels, keyboard and form behavior stay native. // select -> chevron // color -> swatch + hex readout // checkbox -> switch trac |
+| `#133 ui/custom-control.js` | 5774 | 146 | 0 | — | Custom control wrapper: every repeated input type gets one wrapper // customized for its type, with the native input kept inside so value, // validity, labels, keyboard and form behavior stay native. // select -> chevron // color -> swatch + hex readout // checkbox -> switch trac |
 
 ## Symbols
 

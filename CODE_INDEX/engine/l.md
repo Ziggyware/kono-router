@@ -51,5 +51,5 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `seen` | const | 6–6 | 86 | `seen = new Map<string, { msg: string; count: number; until: number; timer: number }>()` | — | — | ← dedupeLogReset, dedupeWarn |
-| `dedupeWarn` | function (exp) | 8–24 | 723 | `dedupeWarn(key: string, msg: string, windowMs = 60_000, log: (m: string) => void = console.warn): void` | `chat-completions`, `learning-kernel` | seen | ← recordTupleFailure (engine/learning.ts), createChatDispatch (routes/chat/dispatch.ts), test: breaker/tier log dedupe: repeats counted, not spammed (tests/log_dedupe_test.ts) |
+| `dedupeWarn` | function (exp) | 8–24 | 723 | `dedupeWarn(key: string, msg: string, windowMs = 60_000, log: (m: string) => void = console.warn): void` | `chat-completions`, `learning-kernel` | seen | ← noteConnSaturation (engine/conn-gate.ts), recordTupleFailure (engine/learning.ts), createChatDispatch (routes/chat/dispatch.ts), test: breaker/tier log dedupe: repeats counted, not spammed (tests/log_dedupe_test.ts) |
 | `dedupeLogReset` | function (exp) | 26–29 | 114 | `dedupeLogReset(): void` | — | seen, Lru.clear | ← test: breaker/tier log dedupe: repeats counted, not spammed (tests/log_dedupe_test.ts) |

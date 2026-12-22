@@ -7,7 +7,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 - **Functions & symbols (2) by file:**
   - `engine/operational-settings.ts`: `registerToolTimeout` (L22–26)
   - `engine/speciation/operators.ts`: `rewriteVariant` (L165–192)
-- **Tests (5):**
+- **Tests (7):**
+  - `tests/onnx_fallback_test.ts :: admin route /v1/admin/onnx: disabled without a secret, gated, then round trip with revision lock`
+  - `tests/onnx_fallback_test.ts :: onnx fallback SSE mirrors the chunk contract with local provenance`
   - `tests/openapi_drift_test.ts :: openapi drift: every $ref resolves to a defined component schema`
   - `tests/openapi_drift_test.ts :: openapi drift: every operation documents responses and present operationIds are unique`
   - `tests/openapi_drift_test.ts :: openapi drift: live tool registry matches the spec's ToolSpec shape and counts`

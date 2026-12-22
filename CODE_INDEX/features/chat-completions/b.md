@@ -5,8 +5,8 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
 - **Functions & symbols (16) by file:**
-  - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–134), `BufferedToolLogEntry` (L23–40), `BufferedToolRoundResult` (L42–49)
-  - `routes/chat/buffered.ts`: `runBufferedChat` (L28–419)
+  - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–145), `BufferedToolLogEntry` (L23–40), `BufferedToolRoundResult` (L42–49)
+  - `routes/chat/buffered.ts`: `runBufferedChat` (L29–420)
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
   - `ui/boost-view.js`: `boostRenderRun` (L26–40), `boostRenderConfig` (L1–20), `boostActivityRender` (L44–59), `boostRenderProfiles` (L21–25)
   - `ui/boost-profiles.js`: `boostImport` (L22–35)

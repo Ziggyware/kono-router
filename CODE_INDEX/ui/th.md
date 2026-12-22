@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#12 ui/thinking-markdown.js` | 11952 | 209 | 10 | `chat-completions` | Thinking/tool-panel markdown: fenced code, prose, HTML fragments. // Loaded after core-markdown.js (esc/highlightCode/MD globals). Provides globals: `codeBlockHtml, codeRichHtml, extractStreamingFile, hasCodeFence, langForPath, mdInlineHtml, mdProseHtml, splitCodeFences`… |
+| `#12 ui/thinking-markdown.js` | 12156 | 212 | 10 | `chat-completions` | Thinking/tool-panel markdown: fenced code, prose, HTML fragments. // Loaded after core-markdown.js (esc/highlightCode/MD globals). Provides globals: `codeBlockHtml, codeRichHtml, extractStreamingFile, hasCodeFence, langForPath, mdInlineHtml, mdProseHtml, splitCodeFences`… |
 
 ## Symbols
 
-### `ui/thinking-markdown.js` (11.7 KB, 209 lines)
+### `ui/thinking-markdown.js` (11.9 KB, 212 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -25,4 +25,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `mdProseHtml` | function | 87–152 | 4342 | `mdProseHtml(text)` | `chat-completions`, `workspace-studio`, `tool-plane-core` | Parser.parse, codeBlockHtml, mdInlineHtml, WspReplyCode.blocks | ← test: thinking parser: HTML fragments, entities, multiplication, tables, indented fences (tests/streaming_code_blocks_test.ts), thinkingHtml · uses: MD, ?c, ?r |
 | `thinkingHtml` | function | 155–159 | 217 | `thinkingHtml(text)` | `chat-completions`, `workspace-studio`, `dashboard-shell` | codeBlockHtml, mdProseHtml, splitCodeFences | ← test: thinking parser: HTML fragments, entities, multiplication, tables, indented fences (tests/streaming_code_blocks_test.ts), test: thinking text parsed as markdown, code fences as code blocks (tests/streaming_code_blocks_test.ts), tlSetPanelBody (ui/chat-render-timeline-live.js), tlUpdateRoundHeads (ui/chat-render-timeline-live.js) +3 · uses: ?s |
 | `unescapeJsonPrefix` | function | 163–184 | 634 | `unescapeJsonPrefix(s)` | — | — | ← extractStreamingFile |
-| `extractStreamingFile` | function | 189–207 | 1221 | `extractStreamingFile(request)` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Client.request, Parser.parse, langForPath, unescapeJsonPrefix | ← test: streaming file write extracted from partial JSON arguments (tests/streaming_code_blocks_test.ts), tlCommandPanelData (ui/chat-render-timeline.js), toolRowHtml (ui/chat-render-tools.js) |
+| `extractStreamingFile` | function | 189–210 | 1425 | `extractStreamingFile(request)` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Client.request, Parser.parse, langForPath, unescapeJsonPrefix | ← test: streaming file write extracted from partial JSON arguments (tests/streaming_code_blocks_test.ts), tlCommandPanelData (ui/chat-render-timeline.js), toolRowHtml (ui/chat-render-tools.js) |

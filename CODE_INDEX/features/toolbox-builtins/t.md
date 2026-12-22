@@ -4,28 +4,42 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
-- **Functions & symbols (72) by file:**
+- **Functions & symbols (119) by file:**
   - `toolbox/compute/text.ts`: `textTool` (L21–312)
-  - `toolbox/task-board.ts`: `ensureAssignedTask` (L331–375), `ensureFileTask` (L475–529), `markBoardTask` (L377–389), `settleBoardTask` (L393–438), `loadBoardTasks` (L63–68), `withTaskTransition` (L40–61), `createBoardTask` (L174–236), `findBoardTask` (L70–78), `fileTaskSkipped` (L452–452), `FILE_TASK_SKIP` (L450–451), `normalizeAssignee` (L35–38), `fileTaskText` (L454–473), `TaskStatus` (L11–11), `TaskHistoryEntry` (L12–17), `BoardTask` (L18–33), `taskDedupeKey` (L91–96), `isOpenTask` (L98–99), `findOpenDuplicate` (L101–107), `listStoreTasks` (L109–113), `claimTaskIdentity` (L118–151), `CreateBoardTaskInput` (L153–168), `TaskPart` (L246–250), `cleanPartText` (L252–253), `splitTaskParts` (L255–328), `FileTaskKind` (L449–449)
+  - `toolbox/task-board.ts`: `ensureAssignedTask` (L355–399), `ensureFileTask` (L508–562), `settleBoardTask` (L417–471), `markBoardTask` (L401–413), `loadBoardTasks` (L71–76), `withTaskTransition` (L48–69), `createBoardTask` (L192–260), `findBoardTask` (L78–86), `fileTaskSkipped` (L485–485), `FILE_TASK_SKIP` (L483–484), `normalizeAssignee` (L41–46), `fileTaskText` (L487–506), `TaskStatus` (L12–12), `TaskHistoryEntry` (L13–18), `BoardTask` (L19–39), `taskDedupeKey` (L99–104), `isOpenTask` (L106–107), `findOpenDuplicate` (L109–115), `listStoreTasks` (L117–121), `claimTaskIdentity` (L128–166), `CreateBoardTaskInput` (L168–186), `TaskPart` (L270–274), `cleanPartText` (L276–277), `splitTaskParts` (L279–352), `FileTaskKind` (L482–482)
   - `toolbox/ts-lazy.ts`: `loadTs` (L15–22), `tsSync` (L25–28), `TS` (L10–10), `loaded` (L12–12), `loading` (L13–13), `tsLoaded` (L30–32)
   - `toolbox/compute/tools.ts`: `computeTools` (L10–18)
-  - `toolbox/task.ts`: `tasks` (L22–22), `Status` (L11–11), `ORDER` (L12–18), `Task` (L20–20), `taskTools` (L24–476)
-  - `toolbox/web/tools.ts`: `cacheStore` (L14–14), `webTools` (L16–424), `isPrivateProbe` (L427–427)
+  - `toolbox/web/tools.ts`: `cacheStore` (L14–14), `webTools` (L16–438), `isPrivateProbe` (L441–441)
+  - `toolbox/task-features.ts`: `completionBlockers` (L198–293), `evidenceKey` (L69–72), `evidenceProblem` (L181–188), `clip` (L64–64), `featurePhasePlan` (L76–121), `TASK_KINDS` (L16–16), `TEST_EVIDENCE_RE` (L169–170), `EXPECTED_VALUE_RE` (L171–172), `ARTIFACT_RE` (L173–173), `GRAPHICS_EVIDENCE_RE` (L174–174), `UNIT_EVIDENCE_RE` (L175–175), `PLACEHOLDER_EVIDENCE` (L166–167), `TaskKind` (L11–11), `PhaseKind` (L12–12), `TaskTrait` (L13–13), `PHASE_KINDS` (L15–15), `isTaskKind` (L18–18), `isPhaseKind` (L19–19), `PHASE_ASSIGNEE` (L22–28), `PHASE_LABEL` (L29–35), `CALC_RE` (L39–40), `GRAPHICS_RE` (L41–42), `detectTraits` (L45–52), `PhasePlan` (L56–62), `childrenOf` (L125–128), `phaseIndex` (L130–133), `Rollup` (L135–146), `featureRollup` (L148–162), `SCOPE_DESIGN_MIN` (L176–176), `CompletionInput` (L190–193), `descendantIds` (L296–304)
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113), `guessEpoch` (L115–121), `parseDuration` (L40–72), `humanize` (L74–93), `zoneInfo` (L123–159), `offsetLabel` (L161–167), `UNIT_MS` (L5–38)
   - `toolbox/compute/time-tool.ts`: `timeTool` (L5–72)
-  - `toolbox/files/tools.ts`: `fileTools` (L18–340)
+  - `toolbox/files/tools.ts`: `fileTools` (L19–349)
   - `toolbox/memory/tools.ts`: `memoryTools` (L17–520)
   - `toolbox/team.ts`: `ROLE_TOOLS` (L35–41), `TEAM_ROLES` (L24–30), `ROLE_MODEL` (L45–51), `REPORT_CONTRACT` (L54–55), `toolsForRole` (L58–60), `reviewBrief` (L97–108), `teamTools` (L110–228)
   - `toolbox/testing/tools.ts`: `testingTools` (L10–121)
   - `toolbox/types.ts`: `JsonValue` (L4–4), `ToolKind` (L7–20), `Json` (L5–5), `DelegationScope` (L25–32), `ToolCaps` (L37–58), `SubagentTask` (L60–60), `SubagentReport` (L61–70), `SubagentResult` (L71–71), `SpecialistRequest` (L73–84), `SpecialistResult` (L85–93), `ToolContext` (L95–104), `ToolSpec` (L106–148)
+  - `toolbox/task-quality.ts`: `TaskQuality` (L26–34), `VAGUE_TITLE_RE` (L37–38), `VAGUE_CRITERION_RE` (L41–42), `UNMEASURED_ADJECTIVE_RE` (L45–46), `OBSERVABLE_RE` (L50–55), `FILE_TOKEN_RE` (L58–58), `fileTokens` (L59–59), `clip` (L61–61), `isVagueCriterion` (L64–67), `isVagueTitle` (L69–71), `observableCriterion` (L73–79), `suggestAcceptance` (L83–114), `QualityInput` (L116–124), `assessTaskQuality` (L127–210)
+  - `toolbox/task.ts`: `Status` (L13–13), `ORDER` (L14–20), `Task` (L22–22), `storeOverride` (L26–26), `setTaskBoardStoreForTests` (L27–29), `tasks` (L30–30), `taskTools` (L32–878)
   - `ui/task-modes.js`: `READONLY_TOOL_EXCLUSIONS` (L125–155)
-- **Tests (28):**
+- **Tests (40):**
   - `tests/task_dedupe_test.ts :: ensureAssignedTask: duplicate assignment reuses and activates the open task`
   - `tests/task_dedupe_test.ts :: file task and agent add with same title converge`
   - `tests/task_dedupe_test.ts :: pre-existing open duplicate without marker is adopted, not duplicated`
   - `tests/task_dedupe_test.ts :: taskDedupeKey folds case, whitespace, smart quotes, trailing punctuation`
+  - `tests/task_display_dedupe_test.ts :: breadth: quality flags file lists, paragraph titles, and bundled criteria`
+  - `tests/task_display_dedupe_test.ts :: dedupe: concurrent creates with the same title converge on one task`
+  - `tests/task_display_dedupe_test.ts :: display: normalizeAssignee stores bare names (@builder → builder)`
+  - `tests/task_features_test.ts :: detectTraits: calculations and graphics are recognised, plain CRUD is not`
+  - `tests/task_features_test.ts :: evidenceProblem: lenient for artifacts, strict for placeholders`
+  - `tests/task_features_test.ts :: featurePhasePlan: five phases in order with concrete acceptance`
+  - `tests/task_features_test.ts :: featureRollup derives status from sub-tasks`
   - `tests/task_parts_test.ts :: splitTaskParts: single task with acceptance array does not split`
   - `tests/task_parts_test.ts :: splitTaskParts: starfield example becomes 7 parts with paired acceptance`
+  - `tests/task_perf_multitask_test.ts :: perf: cancel cascades through putMany; clear deletes through delMany`
+  - `tests/task_perf_multitask_test.ts :: perf: one board scan per task op (claims and rollups reuse the loaded board)`
+  - `tests/task_perf_multitask_test.ts :: perf: update scans the board once (was 3: op, parent rollup, response rollup)`
+  - `tests/task_quality_speed_test.ts :: quality units: vague criteria and suggested acceptance shape`
+  - `tests/task_quality_speed_test.ts :: quality: vague titles are flagged (SMART: Specific) with a rewrite hint`
   - `tests/tech_stacks_workspace_test.ts :: check: broken stacks report errors; unchecked types named, never silent`
   - `tests/tech_stacks_workspace_test.ts :: check: every stack checks clean (html/ts/tsx/react/vue/json+css imports/cjs/svg/md)`
   - `tests/tools_memory_test.ts :: memory: consolidation, hybrid recall, graph and forgetting`

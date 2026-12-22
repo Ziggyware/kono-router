@@ -1,0 +1,56 @@
+/* Look-and-feel layer. Linked just before polish.css (the pinned contract
+   keeps polish.css last), so :root[data-…] overrides win over the base
+   design tokens. Only ADDITIVE rules live here — themes keep full
+   control of everything not listed, and brutalist (#v-chat .chat) keeps its
+   scoped overrides untouched. */
+
+/* ---- Corner style (settings → Environment · General → Corner style) ---- */
+:root[data-corner="sharp"] { --r: 4px; --r-sm: 3px; --r-lg: 8px; }
+:root[data-corner="round"] { --r: 20px; --r-sm: 14px; --r-lg: 28px; }
+
+/* ---- Surface depth (settings → Environment · General → Surface depth) --- */
+:root[data-depth="flat"] {
+  --shadow: 0 0 0 transparent;
+  --shadow-lg: 0 0 0 transparent;
+}
+:root[data-depth="deep"] {
+  --shadow: 0 2px 2px rgb(0 0 0 / .35), 0 22px 44px -22px rgb(0 0 0 / .65);
+  --shadow-lg: 0 4px 6px rgb(0 0 0 / .4), 0 36px 72px -28px rgb(0 0 0 / .7);
+}
+:root[data-theme="light"][data-depth="deep"] {
+  --shadow: 0 2px 2px rgb(16 24 40 / .18), 0 22px 44px -22px rgb(16 24 40 / .45);
+  --shadow-lg: 0 4px 6px rgb(16 24 40 / .2), 0 36px 72px -28px rgb(16 24 40 / .5);
+}
+
+/* ---- Accent glow (settings → Environment · General → Accent glow) ------- */
+html[data-accent-glow="on"] .btn:not(.q),
+html[data-accent-glow="on"] #csend,
+html[data-accent-glow="on"] .chip.sel {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset,
+              0 0 18px color-mix(in oklab, var(--acc) 55%, transparent),
+              0 8px 22px -12px var(--acc);
+}
+
+/* ---- Film grain (settings → Environment · General → Film grain) --------- */
+html[data-grain="on"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 300px 300px;
+  mix-blend-mode: overlay;
+}
+
+/* Local fallback model answers carry a small provenance badge in the
+   message footer (kono.local_fallback → "local model"). */
+.foot-local {
+  color: var(--warn);
+  border: 1px solid color-mix(in oklab, var(--warn) 45%, transparent);
+  border-radius: 99px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1.6;
+}

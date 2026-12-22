@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#86 ui/editor-novel-core.js` | 19543 | 361 | 25 | — | Novel overlooked developer superpowers: pure text analysis/transforms // (no DOM), unit-tested in tests/editor_novel_test.ts. Wiring: editor-ide-commands.js. Provides globals: `NOVEL_CATALOG, NOVEL_FNS, novelAuthzGaps, novelBlastRadius, novelBoundaryFuzzer, novelCacheCoherence, novelCancellationWirer, novelConfusableAudit`… |
-| `#87 ui/editor-novelty.js` | 3119 | 65 | 2 | `chat-completions` | Editor "Novelty" button: increase the novelty of the open file's // content. The button saves a dirty buffer first (so the agent reads what // is on screen), then sends one chat request naming the file — or the // selected line range — with behavior-preservation and verification  Provides globals: `increaseFileNovelty, noveltyPrompt` |
+| `#91 ui/editor-novel-core.js` | 19543 | 361 | 25 | — | Novel overlooked developer superpowers: pure text analysis/transforms // (no DOM), unit-tested in tests/editor_novel_test.ts. Wiring: editor-ide-commands.js. Provides globals: `NOVEL_CATALOG, NOVEL_FNS, novelAuthzGaps, novelBlastRadius, novelBoundaryFuzzer, novelCacheCoherence, novelCancellationWirer, novelConfusableAudit`… |
+| `#92 ui/editor-novelty.js` | 3119 | 65 | 2 | `chat-completions` | Editor "Novelty" button: increase the novelty of the open file's // content. The button saves a dirty buffer first (so the agent reads what // is on screen), then sends one chat request naming the file — or the // selected line range — with behavior-preservation and verification  Provides globals: `increaseFileNovelty, noveltyPrompt` |
 
 ## Symbols
 

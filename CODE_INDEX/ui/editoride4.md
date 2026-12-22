@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#82 ui/editor-ide4-core.js` | 14631 | 277 | 33 | — | IDE layer 4: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide4_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `IDE4_CATALOG, IDE4_FIXES, i4Camel, i4Fields, i4Lines, i4Pascal, ide4CamelToSnake, ide4CommentToggle`… |
+| `#87 ui/editor-ide4-core.js` | 14631 | 277 | 33 | — | IDE layer 4: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide4_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `IDE4_CATALOG, IDE4_FIXES, i4Camel, i4Fields, i4Lines, i4Pascal, ide4CamelToSnake, ide4CommentToggle`… |
 
 ## Symbols
 

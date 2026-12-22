@@ -57,7 +57,7 @@ Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 
 ### `tests/rag_shared_dedupe_test.ts` (2 tests)
 
-Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+Covers: `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 
-- L30 `dedupe job: duplicate across indexes -> shared + references` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L60 `write path: second index copy auto-shares instead of duplicating` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L30 `dedupe job: duplicate across indexes -> shared + references` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L60 `write path: second index copy auto-shares instead of duplicating` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`

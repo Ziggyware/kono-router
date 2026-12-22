@@ -58,11 +58,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/namespace_isolation_test.ts` (9 tests)
 
-Covers: `tool-plane-core`, `speciation`, `persistence`, `chat-completions`, `toolbox-builtins`, `agent-compiler`
+Covers: `tool-plane-core`, `speciation`, `persistence`, `chat-completions`, `toolbox-builtins`, `agent-loop`, `agent-compiler`
 
 - L38 `namespace isolation: same tool name resolves independently per namespace` → `tool-plane-core`, `speciation`, `persistence`
 - L54 `namespace isolation: wire projection shows each namespace its own forged def` → `tool-plane-core`, `chat-completions`, `speciation`
-- L112 `namespace isolation: direct cross-namespace KV access through store() is refused` → `tool-plane-core`, `toolbox-builtins`, `chat-completions`
+- L112 `namespace isolation: direct cross-namespace KV access through store() is refused` → `tool-plane-core`, `toolbox-builtins`, `agent-loop`
 - L138 `namespace isolation: a forged tool is invisible from another namespace, except the shared fallback` → `tool-plane-core`, `speciation`, `persistence`
 - L167 `namespace isolation: tool skill records are namespaced` → `tool-plane-core`, `persistence`, `speciation`
 - L210 `namespace isolation: global rows unaffected and prior state still resumes` → `tool-plane-core`, `persistence`, `chat-completions`

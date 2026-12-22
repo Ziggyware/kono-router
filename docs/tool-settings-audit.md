@@ -78,7 +78,7 @@ call, and opening a row shows its request and response as code blocks.
   the list automatically, so request and response appear without a further
   click. Off keeps one summary line per call.
 
-**Server metadata capture** (Settings → Server environment → Chat · Tool output):
+**Server metadata capture** (deployment variables `KONO_CHAT_TOOL_*`, read live; non-secret):
 
 - `KONO_CHAT_TOOL_RESULT_CHARS`: **0–64000**, default **4000**, per response.
 - `KONO_CHAT_TOOL_ROUND_CHARS`: **0–256000**, default **16000**, across a round.

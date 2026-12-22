@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/execution_protocol_test.ts` | 14380 | 246 | 3 | `tool-plane-core`, `agent-loop` | tests/execution_protocol_test.ts — the agent works instead of debating. // // The reported failure: a request that needs files is met with several rounds of // the model weighing whether to use the workspace and describing the writes it // has not made, before any file exists. |
+| `tests/execution_protocol_test.ts` | 15540 | 259 | 3 | `tool-plane-core`, `agent-loop` | tests/execution_protocol_test.ts — the agent works instead of debating. // // The reported failure: a request that needs files is met with several rounds of // the model weighing whether to use the workspace and describing the writes it // has not made, before any file exists. |
 
 ## Symbols
 
-### `tests/execution_protocol_test.ts` (14.0 KB, 246 lines)
+### `tests/execution_protocol_test.ts` (15.2 KB, 259 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -20,29 +20,29 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `Case` | interface | 25–28 | 48 | `interface Case` | — | — | — |
 | `cases` | const | 29–29 | 18 | `cases: Case[] = []` | — | — | ← test |
 | `test` | arrow | 30–32 | 74 | `test = (name: string, fn: TestFn): void` | — | cases | ← test: a turn that ends deliberating is a stall with tools forced, test: deliberation nudge names the action and forbids narration, test: policy gives one consistent tool-first execution order, test: preamble keeps the mechanics of using the workspace +3 |
-| `expect` | function | 33–35 | 88 | `expect(cond: unknown, msg: string): void` | — | — | ← test: a turn that ends deliberating is a stall with tools forced, test: agent_team is reachable from the default auto tool set, test: code-intelligence tools are registered and reachable to implementation roles, test: deliberation nudge names the action and forbids narration +13 |
+| `expect` | function | 33–35 | 88 | `expect(cond: unknown, msg: string): void` | — | — | ← test: a turn that ends deliberating is a stall with tools forced, test: agent_team is reachable from the default auto tool set, test: deliberation nudge names the action and forbids narration, test: each role has a lane, and a caller model still wins +13 |
 | `run` | function (async) | 36–51 | 430 | `async run(): Promise<number>` | — | — | — |
-| `test: policy gives one consistent tool-first execution order` | effect | 57–65 | 809 | `test("policy gives one consistent tool-first execution order", () => { expect(REQUEST_POLICY.includes("First action: call a tool"), "tool-first rule missing"); expect(REQUEST_POLI…` | — | REQUEST_POLICY, expect, test | uses: REQUEST_POLICY |
-| `test: policy forbids private reasoning and false completion claims` | effect | 67–72 | 582 | `test("policy forbids private reasoning and false completion claims", () => { expect(REQUEST_POLICY.includes("do not reveal private deliberation"), "reasoning boundary missing"); e…` | — | REQUEST_POLICY, expect | uses: REQUEST_POLICY |
-| `test: preamble teaches the workspace as a convention, not a choice` | effect | 78–86 | 772 | `test("preamble teaches the workspace as a convention, not a choice", () => { const pre = toolPreamble(["fs_read", "fs_patch", "ws_check", "agent_team"]); expect(/fixed convention,…` | `tool-plane-core` | expect, test, toolPreamble | uses: PLAN_DISCIPLINE, TEAM_DISCIPLINE, toolPreamble |
-| `test: reasoning-only provider output is rejected for failover` | effect | 88–94 | 654 | `test("reasoning-only provider output is rejected for failover", () => { expect(!hasUsableCompletion("", []), "reasoning is not answer text or a tool call"); expect(unusableComplet…` | `upstream-dispatch` | hasUsableCompletion, unusableCompletionMessage, expect | uses: hasUsableCompletion, unusableCompletionMessage |
-| `test: reasoning stays hidden during workspace artifact work` | effect | 96–104 | 813 | `test("reasoning stays hidden during workspace artifact work", () => { expect(!shouldExposeReasoning(true, true), "workspace build reasoning must not be shown"); expect(shouldExpos…` | `upstream-dispatch` | shouldExposeReasoning, shouldRequireInitialTool, expect | uses: shouldExposeReasoning, shouldRequireInitialTool |
-| `test: preamble keeps the mechanics of using the workspace` | effect | 106–114 | 617 | `test("preamble keeps the mechanics of using the workspace", () => { const pre = toolPreamble(["fs_read", "fs_patch", "ws_check"]); expect(/fs_patch/.test(pre) && /unified diff/.te…` | `tool-plane-core` | expect, test, toolPreamble | uses: NO_NARRATION, toolPreamble |
-| `test: agent_team is reachable from the default auto tool set` | effect | 116–118 | 176 | `test("agent_team is reachable from the default auto tool set", () => { expect(defaultAutoToolNames().includes("agent_team"), "delegation tool missing from the auto set"); });` | `tool-plane-core` | expect, defaultAutoToolNames | uses: defaultAutoToolNames |
-| `DELIBERATIONS` | const | 124–129 | 340 | `DELIBERATIONS = [ "Sure. Should I use the workspace for this, or just paste the code in the reply?", "Bef…` | — | — | — |
-| `test: a turn that ends deliberating is a stall with tools forced` | effect | 131–140 | 618 | `test("a turn that ends deliberating is a stall with tools forced", () => { for (const text of DELIBERATIONS) { const v = detectStall(text, { hasTools: true, wantsArtifact: true })…` | `agent-loop` | detectStall, nextStallTurn, expect, test | uses: detectStall, nextStallTurn |
-| `test: finished work and real questions do not stall` | effect | 142–152 | 481 | `test("finished work and real questions do not stall", () => { const safe = [ "Done. index.html and app.js are written, ws_check is clean.", "What does the preview entry point do i…` | `agent-loop` | detectStall, expect | uses: detectStall |
-| `test: deliberation nudge names the action and forbids narration` | effect | 154–159 | 399 | `test("deliberation nudge names the action and forbids narration", () => { const v = detectStall(DELIBERATIONS[1], { hasTools: true, wantsArtifact: true }); const nudge = stallNudg…` | `agent-loop` | detectStall, stallNudge, expect, test | uses: detectStall, stallNudge |
-| `test: roles are capability-scoped: declaration is the permission` | effect | 165–176 | 1059 | `test("roles are capability-scoped: declaration is the permission", () => { const writes = (role: string) => toolsForRole(role).some((t) => t === "fs_write" \|\| t === "fs_patch"); e…` | `toolbox-builtins` | expect, toolsForRole | uses: ROLE_TOOLS, toolsForRole |
-| `test: code-intelligence tools are registered and reachable to implementation roles` | effect | 178–188 | 739 | `test("code-intelligence tools are registered and reachable to implementation roles", () => { const expected = ["code_overview", "code_feature", "code_file", "code_query", "code_sy…` | `tool-plane-core` | expect, defaultAutoToolNames, toolsForRole | uses: defaultAutoToolNames, toolsForRole |
-| `test: every role tool name is a real builtin the plane can declare` | effect | 190–195 | 289 | `test("every role tool name is a real builtin the plane can declare", () => { const known = new Set(defaultAutoToolNames()); for (const [role, names] of Object.entries(ROLE_TOOLS))…` | `tool-plane-core` | expect, defaultAutoToolNames | uses: ROLE_TOOLS, defaultAutoToolNames |
-| `test: each role has a lane, and a caller model still wins` | effect | 197–202 | 375 | `test("each role has a lane, and a caller model still wins", () => { for (const role of ["builder", "tester", "reviewer", "researcher", "debugger"]) { expect(typeof ROLE_MODEL[role…` | — | expect | uses: ROLE_MODEL |
-| `test: the report block is parsed, never read as prose` | effect | 204–215 | 1073 | `test("the report block is parsed, never read as prose", () => { const fenced = parseAgentReport('work done\n```report\n{"files":["a.js"],"checks":["ws_check clean"],"open":[],"don…` | — | expect, REPORT_CONTRACT, parseAgentReport | uses: REPORT_CONTRACT, parseAgentReport |
-| `test: the verification brief carries what the builders reported` | effect | 217–226 | 637 | `test("the verification brief carries what the builders reported", () => { const brief = reviewBrief([ { role: "builder", ok: true, content: "", ms: 1, report: { files: ["ui/a.js"]…` | — | expect, test, reviewBrief | uses: reviewBrief |
-| `test: the tool exposes task binding and verification` | effect | 228–235 | 490 | `test("the tool exposes task binding and verification", () => { const spec = teamTools.find((t) => t.name === "agent_team"); expect(spec, "agent_team missing"); const props = (spec…` | — | expect, test, teamTools | uses: ?t, teamTools |
-| `meta` | const | 239–239 | 51 | `meta = import.meta as unknown as { main?: boolean }` | — | — | — |
-| `argv` | const | 240–240 | 76 | `argv = (globalThis as { process?: { argv?: string[] } }).process?.argv ?? []` | — | — | — |
-| `isDirect` | const | 241–241 | 91 | `isDirect = meta.main === true \|\| argv.some((a) => a.endsWith("execution_protocol_test.ts"))` | — | — | — |
+| `test: policy gives one consistent tool-first execution order` | effect | 57–65 | 823 | `test("policy gives one consistent tool-first execution order", () => { expect(REQUEST_POLICY.includes("First action: call a tool"), "tool-first rule missing"); expect(REQUEST_POLI…` | — | REQUEST_POLICY, expect, test | uses: REQUEST_POLICY |
+| `test: policy forbids private reasoning and false completion claims` | effect | 67–74 | 738 | `test("policy forbids private reasoning and false completion claims", () => { expect(REQUEST_POLICY.includes("do not reveal private deliberation"), "reasoning boundary missing"); e…` | — | REQUEST_POLICY, expect | uses: REQUEST_POLICY |
+| `test: preamble teaches the workspace as a convention, not a choice` | effect | 80–88 | 772 | `test("preamble teaches the workspace as a convention, not a choice", () => { const pre = toolPreamble(["fs_read", "fs_patch", "ws_check", "agent_team"]); expect(/fixed convention,…` | `tool-plane-core` | expect, test, toolPreamble | uses: PLAN_DISCIPLINE, TEAM_DISCIPLINE, toolPreamble |
+| `test: reasoning-only provider output is rejected for failover` | effect | 90–96 | 654 | `test("reasoning-only provider output is rejected for failover", () => { expect(!hasUsableCompletion("", []), "reasoning is not answer text or a tool call"); expect(unusableComplet…` | `upstream-dispatch` | hasUsableCompletion, unusableCompletionMessage, expect | uses: hasUsableCompletion, unusableCompletionMessage |
+| `test: reasoning stays hidden during workspace artifact work` | effect | 98–106 | 813 | `test("reasoning stays hidden during workspace artifact work", () => { expect(!shouldExposeReasoning(true, true), "workspace build reasoning must not be shown"); expect(shouldExpos…` | `upstream-dispatch` | shouldExposeReasoning, shouldRequireInitialTool, expect | uses: shouldExposeReasoning, shouldRequireInitialTool |
+| `test: preamble keeps the mechanics of using the workspace` | effect | 108–116 | 617 | `test("preamble keeps the mechanics of using the workspace", () => { const pre = toolPreamble(["fs_read", "fs_patch", "ws_check"]); expect(/fs_patch/.test(pre) && /unified diff/.te…` | `tool-plane-core` | expect, test, toolPreamble | uses: NO_NARRATION, toolPreamble |
+| `test: agent_team is reachable from the default auto tool set` | effect | 118–120 | 176 | `test("agent_team is reachable from the default auto tool set", () => { expect(defaultAutoToolNames().includes("agent_team"), "delegation tool missing from the auto set"); });` | `tool-plane-core` | expect, defaultAutoToolNames | uses: defaultAutoToolNames |
+| `DELIBERATIONS` | const | 126–131 | 340 | `DELIBERATIONS = [ "Sure. Should I use the workspace for this, or just paste the code in the reply?", "Bef…` | — | — | — |
+| `test: a turn that ends deliberating is a stall with tools forced` | effect | 133–142 | 618 | `test("a turn that ends deliberating is a stall with tools forced", () => { for (const text of DELIBERATIONS) { const v = detectStall(text, { hasTools: true, wantsArtifact: true })…` | `agent-loop` | detectStall, nextStallTurn, expect, test | uses: detectStall, nextStallTurn |
+| `test: finished work and real questions do not stall` | effect | 144–154 | 481 | `test("finished work and real questions do not stall", () => { const safe = [ "Done. index.html and app.js are written, ws_check is clean.", "What does the preview entry point do i…` | `agent-loop` | detectStall, expect | uses: detectStall |
+| `test: deliberation nudge names the action and forbids narration` | effect | 156–161 | 399 | `test("deliberation nudge names the action and forbids narration", () => { const v = detectStall(DELIBERATIONS[1], { hasTools: true, wantsArtifact: true }); const nudge = stallNudg…` | `agent-loop` | detectStall, stallNudge, expect, test | uses: detectStall, stallNudge |
+| `test: roles are capability-scoped: declaration is the permission` | effect | 167–178 | 1059 | `test("roles are capability-scoped: declaration is the permission", () => { const writes = (role: string) => toolsForRole(role).some((t) => t === "fs_write" \|\| t === "fs_patch"); e…` | `toolbox-builtins` | expect, toolsForRole | uses: ROLE_TOOLS, toolsForRole |
+| `test: slim default toolset: the code_* navigation layer is gone from auto exposure` | effect | 180–201 | 1729 | `test("slim default toolset: the code_* navigation layer is gone from auto exposure", () => { // User 2026-12-21: the eleven code_* tools duplicated fs_outline / // fs_read_symbol …` | `tool-plane-core` | expect, defaultAutoToolNames, toolsForRole | uses: defaultAutoToolNames, toolsForRole |
+| `test: every role tool name is a real builtin the plane can declare` | effect | 203–208 | 289 | `test("every role tool name is a real builtin the plane can declare", () => { const known = new Set(defaultAutoToolNames()); for (const [role, names] of Object.entries(ROLE_TOOLS))…` | `tool-plane-core` | expect, defaultAutoToolNames | uses: ROLE_TOOLS, defaultAutoToolNames |
+| `test: each role has a lane, and a caller model still wins` | effect | 210–215 | 375 | `test("each role has a lane, and a caller model still wins", () => { for (const role of ["builder", "tester", "reviewer", "researcher", "debugger"]) { expect(typeof ROLE_MODEL[role…` | — | expect | uses: ROLE_MODEL |
+| `test: the report block is parsed, never read as prose` | effect | 217–228 | 1073 | `test("the report block is parsed, never read as prose", () => { const fenced = parseAgentReport('work done\n```report\n{"files":["a.js"],"checks":["ws_check clean"],"open":[],"don…` | — | expect, REPORT_CONTRACT, parseAgentReport | uses: REPORT_CONTRACT, parseAgentReport |
+| `test: the verification brief carries what the builders reported` | effect | 230–239 | 637 | `test("the verification brief carries what the builders reported", () => { const brief = reviewBrief([ { role: "builder", ok: true, content: "", ms: 1, report: { files: ["ui/a.js"]…` | — | expect, test, reviewBrief | uses: reviewBrief |
+| `test: the tool exposes task binding and verification` | effect | 241–248 | 490 | `test("the tool exposes task binding and verification", () => { const spec = teamTools.find((t) => t.name === "agent_team"); expect(spec, "agent_team missing"); const props = (spec…` | — | expect, test, teamTools | uses: ?t, teamTools |
+| `meta` | const | 252–252 | 51 | `meta = import.meta as unknown as { main?: boolean }` | — | — | — |
+| `argv` | const | 253–253 | 76 | `argv = (globalThis as { process?: { argv?: string[] } }).process?.argv ?? []` | — | — | — |
+| `isDirect` | const | 254–254 | 91 | `isDirect = meta.main === true \|\| argv.some((a) => a.endsWith("execution_protocol_test.ts"))` | — | — | — |
 
 ## Test suite index
 
@@ -52,18 +52,18 @@ Covers: `tool-plane-core`, `upstream-dispatch`, `chat-completions`, `routing-mes
 
 - L57 `policy gives one consistent tool-first execution order` → `tool-plane-core`
 - L67 `policy forbids private reasoning and false completion claims` → `upstream-dispatch`
-- L78 `preamble teaches the workspace as a convention, not a choice` → `tool-plane-core`, `chat-completions`, `routing-mesh`
-- L88 `reasoning-only provider output is rejected for failover` → `upstream-dispatch`, `chat-completions`
-- L96 `reasoning stays hidden during workspace artifact work` → `upstream-dispatch`, `chat-completions`, `learning-kernel`
-- L106 `preamble keeps the mechanics of using the workspace` → `tool-plane-core`, `chat-completions`, `routing-mesh`
-- L116 `agent_team is reachable from the default auto tool set` → `tool-plane-core`, `observability`, `chat-completions`
-- L131 `a turn that ends deliberating is a stall with tools forced` → `agent-loop`, `chat-completions`, `tool-plane-core`
-- L142 `finished work and real questions do not stall` → `agent-loop`, `chat-completions`, `agent-orchestration`
-- L154 `deliberation nudge names the action and forbids narration` → `agent-loop`, `chat-completions`, `agent-orchestration`
-- L165 `roles are capability-scoped: declaration is the permission` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L178 `code-intelligence tools are registered and reachable to implementation roles` → `tool-plane-core`, `chat-completions`, `toolbox-builtins`
-- L190 `every role tool name is a real builtin the plane can declare` → `tool-plane-core`, `observability`, `chat-completions`
-- L197 `each role has a lane, and a caller model still wins` → `routing-mesh`
-- L204 `the report block is parsed, never read as prose` → `tool-plane-core`, `toolbox-builtins`, `upstream-dispatch`
-- L217 `the verification brief carries what the builders reported` → `toolbox-builtins`, `agent-loop`
-- L228 `the tool exposes task binding and verification` → `toolbox-builtins`, `tool-plane-core`
+- L80 `preamble teaches the workspace as a convention, not a choice` → `tool-plane-core`, `chat-completions`, `routing-mesh`
+- L90 `reasoning-only provider output is rejected for failover` → `upstream-dispatch`, `chat-completions`
+- L98 `reasoning stays hidden during workspace artifact work` → `upstream-dispatch`, `chat-completions`, `learning-kernel`
+- L108 `preamble keeps the mechanics of using the workspace` → `tool-plane-core`, `chat-completions`, `routing-mesh`
+- L118 `agent_team is reachable from the default auto tool set` → `tool-plane-core`, `observability`, `chat-completions`
+- L133 `a turn that ends deliberating is a stall with tools forced` → `agent-loop`, `chat-completions`, `tool-plane-core`
+- L144 `finished work and real questions do not stall` → `agent-loop`, `chat-completions`, `agent-orchestration`
+- L156 `deliberation nudge names the action and forbids narration` → `agent-loop`, `chat-completions`, `agent-orchestration`
+- L167 `roles are capability-scoped: declaration is the permission` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L180 `slim default toolset: the code_* navigation layer is gone from auto exposure` → `tool-plane-core`, `chat-completions`, `toolbox-builtins`
+- L203 `every role tool name is a real builtin the plane can declare` → `tool-plane-core`, `observability`, `chat-completions`
+- L210 `each role has a lane, and a caller model still wins` → `routing-mesh`
+- L217 `the report block is parsed, never read as prose` → `tool-plane-core`, `toolbox-builtins`, `upstream-dispatch`
+- L230 `the verification brief carries what the builders reported` → `toolbox-builtins`, `agent-loop`
+- L241 `the tool exposes task binding and verification` → `toolbox-builtins`, `tool-plane-core`

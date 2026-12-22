@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#108 ui/workspace-analyze.js` | 29470 | 484 | 20 | `workspace-vfs` | // A lightweight language-aware index over every text file in the workspace: // find-in-files and go-to-definition work across file types; semantic rename // is intentionally restricted to local JS/TS bindings in the open buffer; build-time diagnostics come from ws_check and run- Provides globals: `ANALYZE_RE, DEF_RES, langOf, wiDiagnostics, wiFind, wiGoDef, wiMoveValue, wiObjectLifecycle`… |
+| `#115 ui/workspace-analyze.js` | 29470 | 484 | 20 | `workspace-vfs` | // A lightweight language-aware index over every text file in the workspace: // find-in-files and go-to-definition work across file types; semantic rename // is intentionally restricted to local JS/TS bindings in the open buffer; build-time diagnostics come from ws_check and run- Provides globals: `ANALYZE_RE, DEF_RES, langOf, wiDiagnostics, wiFind, wiGoDef, wiMoveValue, wiObjectLifecycle`… |
 
 ## Symbols
 

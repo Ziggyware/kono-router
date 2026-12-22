@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#73 ui/editor-scan.js` | 11823 | 287 | 20 | `workspace-vfs` | Pure DOM-free editor scanners: tokenization, bracket matching, // word occurrences, and safe numeric evaluation (no eval). Loaded // before editor-adorn.js; editor-adorn.js owns the DOM overlay. Provides globals: `editorBracketMatch, editorConstValues, editorEvalNumeric, editorEvaluateAt, editorFindOccurrences, editorFormatNumber, editorLineCol, editorLineStarts`… |
-| `#88 ui/editor-stdlib.js` | 11829 | 190 | 5 | — | Standard-library browser: search/browse the served TypeScript // declaration libraries (browser ES2022+DOM, ES5 core, DOM) — // top-level declarations and interface/class members, with the // declaration text, doc summary, and insert-name. Lazy: the library // text is fetched and Provides globals: `STDLIB_LIBRARIES, STDLIB_MEMBER, STDLIB_MODULE, STDLIB_TOP, stdlibDeclaration, stdlibDoc, stdlibParse, stdlibSearch`… |
+| `#78 ui/editor-scan.js` | 11823 | 287 | 20 | `workspace-vfs` | Pure DOM-free editor scanners: tokenization, bracket matching, // word occurrences, and safe numeric evaluation (no eval). Loaded // before editor-adorn.js; editor-adorn.js owns the DOM overlay. Provides globals: `editorBracketMatch, editorConstValues, editorEvalNumeric, editorEvaluateAt, editorFindOccurrences, editorFormatNumber, editorLineCol, editorLineStarts`… |
+| `#93 ui/editor-stdlib.js` | 11829 | 190 | 5 | — | Standard-library browser: search/browse the served TypeScript // declaration libraries (browser ES2022+DOM, ES5 core, DOM) — // top-level declarations and interface/class members, with the // declaration text, doc summary, and insert-name. Lazy: the library // text is fetched and Provides globals: `STDLIB_LIBRARIES, STDLIB_MEMBER, STDLIB_MODULE, STDLIB_TOP, stdlibDeclaration, stdlibDoc, stdlibParse, stdlibSearch`… |
 
 ## Symbols
 

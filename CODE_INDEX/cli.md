@@ -45,7 +45,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 2 files.
 | `ClientDeps` | interface (exp) | 80–80 | 108 | `interface ClientDeps` | — | — | — |
 | `Client` | class (exp) | 82–211 | 6109 | `class Client` | — | — | — |
 | `Client.headers` | method (exp) | 91–96 | 281 | `headers(admin = false): Record<string, string>` | — | — | — |
-| `Client.request` | method (exp async) | 98–129 | 1823 | `async request(path: string, opts: { method?: string; body?: unknown; admin?: boolean; timeoutMs?: number } = {}): Promise<{ data: any; ms: number; status: number }>` | `chat-completions`, `tool-plane-core`, `observability` | TRANSIENT, classifyHttp, isHtml, Parser.parse, headers | ← cmdHealth, cmdProviders, cmdRag, cmdTools +27 |
+| `Client.request` | method (exp async) | 98–129 | 1823 | `async request(path: string, opts: { method?: string; body?: unknown; admin?: boolean; timeoutMs?: number } = {}): Promise<{ data: any; ms: number; status: number }>` | `chat-completions`, `tool-plane-core`, `observability` | TRANSIENT, classifyHttp, isHtml, Parser.parse, headers | ← cmdHealth, cmdProviders, cmdRag, cmdTools +30 |
 | `Client.chat` | method (exp async) | 131–210 | 3511 | `async chat(prompt: string, opts: { model?: string; timeoutMs?: number; onEvent?: (ev: Json) => void; } = {}): Promise<{ answer: string; ms: number; ttftMs: number \| null; events: …` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | TRANSIENT, classifyHttp, isHtml, Parser.parse, headers | uses: ?delta, ?j, ?line |
 | `Ctx` | interface | 213–213 | 73 | `interface Ctx` | — | — | — |
 | `emit` | arrow | 214–215 | 108 | `emit = (ctx: Ctx, data: unknown, text: string)` | — | — | ← cmdBench, cmdChat, cmdHealth, cmdProviders +4 |

@@ -4,17 +4,22 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (7) by file:**
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L144–363), `combineSignals` (L107–109)
+- **Functions & symbols (8) by file:**
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L194–429), `pickNext` (L183–192), `combineSignals` (L141–143)
   - `ui/hljs-core.js`: `a.root` (L28–28)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
   - `engine/history-compress.ts`: `compressHistoryInPlace` (L252–438)
   - `ui/health-client.js`: `konoHealthClient` (L21–90), `konoHealthClient.konoHealth` (L33–87)
-- **Tests (15):**
+- **Tests (20):**
+  - `tests/hang_guards_test.ts :: wspBuild watchdog releases a stalled build for everyone waiting on it`
   - `tests/health_execute_batching_test.ts :: execute: 32 same-tick wsExec coalesce to 2 requests (was 32)`
   - `tests/health_execute_batching_test.ts :: execute: batches paced 2s apart, calls during wait batch together`
   - `tests/health_execute_batching_test.ts :: execute: identical reads dedupe; single call keeps single shape; errors per call`
   - `tests/health_execute_batching_test.ts :: execute: wsExecMany batches sequential loops, settled mode`
+  - `tests/hedge_window_test.ts :: hedge window: a slow catalog never opens more than `window` sockets at once`
+  - `tests/hedge_window_test.ts :: hedge window: fast failures refill the pipe — every candidate is still attempted`
+  - `tests/hedge_window_test.ts :: hedge window: provider cool-down skips a dead endpoint's siblings while others live`
+  - `tests/hedge_window_test.ts :: pickNext: endpoint-cooled providers are deferred, never dropped`
   - `tests/history_compress_e2e_test.ts :: over-budget history reaches the upstream compressed; router_think and history_compress are traced`
   - `tests/history_compress_test.ts :: history compress: KONO_HISTORY_COMPRESS=0 disables compaction`
   - `tests/history_compress_test.ts :: history compress: assistant tool calls and their results stay paired`

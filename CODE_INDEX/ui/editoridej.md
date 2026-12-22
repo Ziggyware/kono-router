@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#91 ui/editor-ide.js` | 24329 | 413 | 19 | `workspace-vfs` | Modern IDE layer; pure transforms in editor-ide-core.js. Provides globals: `editorIdeAttach, ideInstances` |
+| `#96 ui/editor-ide.js` | 24329 | 413 | 19 | `workspace-vfs` | Modern IDE layer; pure transforms in editor-ide-core.js. Provides globals: `editorIdeAttach, ideInstances` |
 
 ## Symbols
 

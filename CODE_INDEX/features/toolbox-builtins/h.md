@@ -6,4 +6,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (1) by file:**
   - `ui/hljs-core.js`: `r.value` (L24–24)
-- **Tests (0):**
+- **Tests (2):**
+  - `tests/hang_guards_test.ts :: task gate: asks twice about the same open tasks, then parks them as blocked and lets the run finish`
+  - `tests/hang_guards_test.ts :: task gate: progress resets the question (a changed open set is asked afresh)`

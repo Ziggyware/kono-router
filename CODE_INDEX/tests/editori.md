@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/editor_ide_test.ts` | 7548 | 130 | 2 | — | — |
-| `tests/editor_ide2_test.ts` | 14468 | 237 | 3 | — | — |
+| `tests/editor_ide2_test.ts` | 15736 | 252 | 3 | — | — |
 | `tests/editor_ide3_test.ts` | 6607 | 120 | 2 | — | — |
 | `tests/editor_ide4_test.ts` | 6196 | 104 | 2 | — | — |
 | `tests/editor_ide5_test.ts` | 8792 | 130 | 2 | — | — |
@@ -36,7 +36,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `test: ide organize imports / indent / quick fixes / encode` | effect | 103–112 | 718 | `Deno.test("ide organize imports / indent / quick fixes / encode", () => { eq(core.ideOrganizeImports('import b from "b";\nimport a from "a";\nimport a from "a";\ncode();')?.text, …` | — | assert, core, eq, ideConvertIndent, ideEncodeSelection, ideOrganizeImports +1 | uses: f |
 | `test: ide wiring: scripts loaded, attach/detach, menu items, rainbow css` | effect (async) | 114–129 | 1072 | `Deno.test("ide wiring: scripts loaded, attach/detach, menu items, rainbow css", async () => { const html = await readFile("index.html", "utf8"); for (const f of ["editor-ide-core.…` | — | assert | uses: readFile |
 
-### `tests/editor_ide2_test.ts` (14.1 KB, 237 lines)
+### `tests/editor_ide2_test.ts` (15.4 KB, 252 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -50,11 +50,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `cx` | const | 21–21 | 33 | `cx = api.editorComplexCore as Any` | — | — | ← test: complex app 1-20+: scaffolds generate working-shaped code and analyses, test: complex generators execute: event bus, cache, queue, pagination, permissions, client |
 | `parsesJs` | function | 23–37 | 793 | `parsesJs(code: string, label: string)` | — | — | ← test: complex app 1-20+: scaffolds generate working-shaped code and analyses · uses: vm |
 | `test: ide2 features 1-12: outline/breadcrumbs/markers/hotspots/dupes/unused/magic/complexity/census/secrets` | effect | 39–67 | 1630 | `Deno.test("ide2 features 1-12: outline/breadcrumbs/markers/hotspots/dupes/unused/magic/complexity/census/secrets", () => { const src = [ 'import { used, unused } from "./x.js";', …` | — | assert, eq, ide2, ide2Breadcrumbs, ide2Complexity, ide2DuplicateBlocks +9 | uses: ?b, f, ?h, ?m, ?o, ?s, ?u |
-| `test: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys` | effect | 69–93 | 1843 | `Deno.test("ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys", () => { eq(ide2.ide2JsonTransform('{"b":1,"a":2}', "sort"), '{\n "a"…` | `chat-completions`, `tool-plane-core` | assert, eq, ide2, Parser.parse, ide2AlignAssignments, ide2CaseExtra +11 | — |
-| `test: codegen fixes 1-20+: each repair class transforms model output` | effect | 95–130 | 2845 | `Deno.test("codegen fixes 1-20+: each repair class transforms model output", () => { const fix = (id: string, src: string) => cg.cgFix(src, id).text as string; eq(fix("strip-fences…` | `chat-completions`, `tool-plane-core` | assert, cg, eq, Parser.parse, cgFix, cgFixAll | — |
-| `test: complex app 1-20+: scaffolds generate working-shaped code and analyses` | effect | 132–175 | 2845 | `Deno.test("complex app 1-20+: scaffolds generate working-shaped code and analyses", () => { assert(cx.cgBlueprint("User\nOrder").includes("src/order/service.ts")); const crud = cx…` | `chat-completions`, `tool-plane-core` | assert, cx, eq, parsesJs, Parser.parse, cgApiContract +25 | — |
-| `test: complex generators execute: event bus, cache, queue, pagination, permissions, client` | effect (async) | 177–207 | 1600 | `Deno.test("complex generators execute: event bus, cache, queue, pagination, permissions, client", async () => { const run = (code: string, ret: string) => { const stripped = code.…` | `agent-orchestration` | Ledger.emit, assert, cx, eq, cgCache, cgEventBus +5 | uses: ?code |
-| `test: ui fixes + wiring: menu filter/scroll, popup/sticky/inlay/caret/stats, scripts loaded, ceilings` | effect (async) | 209–236 | 1981 | `Deno.test("ui fixes + wiring: menu filter/scroll, popup/sticky/inlay/caret/stats, scripts loaded, ceilings", async () => { const html = await readFile("index.html", "utf8"); for (…` | — | assert, commands | uses: readFile |
+| `test: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys` | effect | 69–97 | 2158 | `Deno.test("ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys", () => { eq(ide2.ide2JsonTransform('{"b":1,"a":2}', "sort"), '{\n "a"…` | `chat-completions`, `tool-plane-core` | assert, eq, ide2, Parser.parse, ide2AlignAssignments, ide2CaseExtra +11 | — |
+| `test: codegen fixes 1-20+: each repair class transforms model output` | effect | 99–137 | 3111 | `Deno.test("codegen fixes 1-20+: each repair class transforms model output", () => { const fix = (id: string, src: string) => cg.cgFix(src, id).text as string; eq(fix("strip-fences…` | `chat-completions`, `tool-plane-core` | assert, cg, eq, Parser.parse, cgFix, cgFixAll | — |
+| `test: complex app 1-20+: scaffolds generate working-shaped code and analyses` | effect | 139–187 | 3313 | `Deno.test("complex app 1-20+: scaffolds generate working-shaped code and analyses", () => { assert(cx.cgBlueprint("User\nOrder").includes("src/order/service.ts")); const crud = cx…` | `chat-completions`, `tool-plane-core` | assert, cx, eq, parsesJs, Parser.parse, cgApiContract +25 | — |
+| `test: complex generators execute: event bus, cache, queue, pagination, permissions, client` | effect (async) | 189–219 | 1600 | `Deno.test("complex generators execute: event bus, cache, queue, pagination, permissions, client", async () => { const run = (code: string, ret: string) => { const stripped = code.…` | `agent-orchestration` | Ledger.emit, assert, cx, eq, cgCache, cgEventBus +5 | uses: ?code |
+| `test: ui fixes + wiring: menu filter/scroll, popup/sticky/inlay/caret/stats, scripts loaded, ceilings` | effect (async) | 221–251 | 2200 | `Deno.test("ui fixes + wiring: menu filter/scroll, popup/sticky/inlay/caret/stats, scripts loaded, ceilings", async () => { const html = await readFile("index.html", "utf8"); for (…` | — | assert, commands | uses: readFile |
 
 ### `tests/editor_ide3_test.ts` (6.5 KB, 120 lines)
 
@@ -148,10 +148,10 @@ Covers: `workspace-studio`, `chat-completions`, `tool-plane-core`, `upstream-dis
 
 - L39 `ide2 features 1-12: outline/breadcrumbs/markers/hotspots/dupes/unused/magic/complexity/census/secrets` → `workspace-studio`
 - L69 `ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys` → `chat-completions`, `workspace-studio`, `tool-plane-core`
-- L95 `codegen fixes 1-20+: each repair class transforms model output` → `tool-plane-core`, `chat-completions`, `upstream-dispatch`
-- L132 `complex app 1-20+: scaffolds generate working-shaped code and analyses` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L177 `complex generators execute: event bus, cache, queue, pagination, permissions, client` → `agent-orchestration`, `toolbox-builtins`, `workspace-vfs`
-- L209 `ui fixes + wiring: menu filter/scroll, popup/sticky/inlay/caret/stats, scripts loaded, ceilings` → `dashboard-shell`
+- L99 `codegen fixes 1-20+: each repair class transforms model output` → `tool-plane-core`, `chat-completions`, `upstream-dispatch`
+- L139 `complex app 1-20+: scaffolds generate working-shaped code and analyses` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L189 `complex generators execute: event bus, cache, queue, pagination, permissions, client` → `agent-orchestration`, `toolbox-builtins`, `workspace-vfs`
+- L221 `ui fixes + wiring: menu filter/scroll, popup/sticky/inlay/caret/stats, scripts loaded, ceilings` → `dashboard-shell`
 
 ### `tests/editor_ide3_test.ts` (5 tests)
 

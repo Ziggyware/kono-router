@@ -8,10 +8,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#130 ui/key-pool.js` | 3268 | 65 | 0 | — | Provider key pool admin panel. Keys are sent once to the server and // cleared from the form; stored on the server, never in this browser. |
+| `#136 ui/key-pool.js` | 7415 | 161 | 0 | — | Provider key pool admin panel. Keys are sent once to the server and // cleared from the form; stored on the server, never in this browser. |
 
 ## Symbols
 
-### `ui/key-pool.js` (3.2 KB, 65 lines)
+### `ui/key-pool.js` (7.2 KB, 161 lines)
 
 _No top-level declarations (pure side-effect boot script)._

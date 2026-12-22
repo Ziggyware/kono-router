@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#84 ui/editor-ide6-core.js` | 26475 | 619 | 51 | — | IDE layer 6: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide6_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `IDE6_CATALOG, IDE6_FIXES, i6Camel, i6Lines, i6Pascal, ide6BytesHuman, ide6CheckboxList, ide6CssVars`… |
+| `#89 ui/editor-ide6-core.js` | 26475 | 619 | 51 | — | IDE layer 6: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide6_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `IDE6_CATALOG, IDE6_FIXES, i6Camel, i6Lines, i6Pascal, ide6BytesHuman, ide6CheckboxList, ide6CssVars`… |
 
 ## Symbols
 

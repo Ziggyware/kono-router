@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/tool_usage_admin_test.ts` | 11502 | 228 | 6 | `tool-plane-core` | Tool-usage hardening: the execute timeout cap and the per-tool disable // kill switch (routes/tools.ts). Drives the real Hono app; no external // network is used. |
-| `tests/tool_usage_disable_loop_test.ts` | 5588 | 103 | 3 | `tool-plane-core` | Loop-level enforcement of the per-tool disable kill switch // (tool-plane/partition.ts + tool-plane/projections.ts): a disabled tool // must never reach the model through the auto tool set, the preamble, or // class shaping — including when named by an alias. The HTTP surface // |
+| `tests/tool_usage_disable_loop_test.ts` | 5594 | 103 | 3 | `tool-plane-core` | Loop-level enforcement of the per-tool disable kill switch // (tool-plane/partition.ts + tool-plane/projections.ts): a disabled tool // must never reach the model through the auto tool set, the preamble, or // class shaping — including when named by an alias. The HTTP surface // |
 | `tests/tool_usage_guard_test.ts` | 5840 | 119 | 1 | `tool-plane-core` | — |
 
 ## Symbols
@@ -45,7 +45,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `availableNames` | function | 41–44 | 180 | `availableNames(preamble: string): string[]` | — | — | ← test: disabled tool is absent from the auto set / preamble / class shaping · uses: ?s |
 | `test: disabled tool is absent from the auto set / preamble / class shaping` | effect (async) | 46–75 | 2288 | `test("disabled tool is absent from the auto set / preamble / class shaping", async () => { assert(!isToolDisabled(PROBE), "probe disabled before the test"); assert(defaultAutoTool…` | `tool-plane-core` | assert, availableNames, isToolDisabled, listDisabledTools, setToolDisabled, autoToolsForClass +3 | uses: autoToolsForClass, defaultAutoToolNames, isToolDisabled, listDisabledTools, resolveAutoToolNames, setToolDisabled, toolPreamble |
 | `test: setToolDisabled rejects unknown tools` | effect (async) | 77–80 | 248 | `test("setToolDisabled rejects unknown tools", async () => { assert(setToolDisabled("no_such_tool_xyz", true) === false, "disable of unknown tool returned true"); assert(!isToolDis…` | `tool-plane-core` | assert, isToolDisabled, setToolDisabled | uses: isToolDisabled, setToolDisabled |
-| `test: refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools` | effect (async) | 82–102 | 1159 | `test("refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools", async () => { const TARGET = "time"; assert(!isToolDisabled(TARGET), "target disabled before …` | `tool-plane-core`, `persistence`, `chat-completions` | kv, assert, isToolDisabled, refreshDisabledTools, defaultAutoToolNames | uses: defaultAutoToolNames, isToolDisabled, kv, refreshDisabledTools |
+| `test: refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools` | effect (async) | 82–102 | 1165 | `test("refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools", async () => { const TARGET = "web_search"; assert(!isToolDisabled(TARGET), "target disabled b…` | `tool-plane-core`, `persistence`, `chat-completions` | kv, assert, isToolDisabled, refreshDisabledTools, defaultAutoToolNames | uses: defaultAutoToolNames, isToolDisabled, kv, refreshDisabledTools |
 
 ### `tests/tool_usage_guard_test.ts` (5.7 KB, 119 lines)
 

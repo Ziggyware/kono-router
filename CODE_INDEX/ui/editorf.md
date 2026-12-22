@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#75 ui/editor-fold.js` | 7014 | 166 | 10 | `workspace-vfs` | Brace folding for the textarea editor: collapse/expand { } blocks. // The textarea shows a folded view (placeholder line per fold); the full // text is always reconstructable and is what buffer/save see — folded // text can never be saved. Provides globals: `editorFoldAttach, editorFoldExpand, editorFoldRegions, editorFoldView, foldPlaceholder` |
+| `#80 ui/editor-fold.js` | 8230 | 189 | 10 | `workspace-vfs` | Brace folding for the textarea editor: collapse/expand { } blocks. // The textarea shows a folded view (placeholder line per fold); the full // text is always reconstructable and is what buffer/save see — folded // text can never be saved. Provides globals: `editorFoldAttach, editorFoldExpand, editorFoldRegions, editorFoldView, foldPlaceholder` |
 
 ## Symbols
 
-### `ui/editor-fold.js` (6.8 KB, 166 lines)
+### `ui/editor-fold.js` (8.0 KB, 189 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -20,9 +20,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `foldPlaceholder` | arrow | 26–26 | 52 | `foldPlaceholder = (n)` | — | — | ← editorFoldExpand, editorFoldView |
 | `editorFoldView` | function | 27–42 | 545 | `editorFoldView(text, folds)` | `dashboard-shell` | foldPlaceholder, folds | ← editorFoldAttach, editorFoldAttach.render |
 | `editorFoldExpand` | function | 43–54 | 390 | `editorFoldExpand(view, hidden)` | — | foldPlaceholder | ← editorFoldAttach |
-| `editorFoldAttach` | function | 57–156 | 4189 | `editorFoldAttach(ed, path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.focus, Lru.clear, editorFoldExpand, editorFoldRegions, editorFoldView, editorFoldAttach.paintGutter +3 | ← wspRenderEditor (ui/workspace-editor.js) · uses: ?a, ?b, ?e, ?h, ?r, ?toggle, view, ?x |
+| `editorFoldAttach` | function | 57–179 | 5405 | `editorFoldAttach(ed, path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.focus, Lru.clear, editorFoldExpand, editorFoldRegions, editorFoldView, editorFoldAttach.paintGutter +3 | ← wspRenderEditor (ui/workspace-editor.js) · uses: ?a, ?b, ?cs, ?e, ?h, ?mirror, ?r, ?row |
 | `editorFoldAttach.render` | function | 73–84 | 455 | `render(keepCaretLine)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, editorFoldView, editorFoldAttach.paintGutter | ← editorFoldAttach · uses: ?ed, ?fullText, ?state |
-| `editorFoldAttach.paintGutter` | function | 85–107 | 1067 | `paintGutter()` | `workspace-vfs`, `dashboard-shell`, `chat-completions` | editorFoldRegions, folds | ← editorFoldAttach, editorFoldAttach.render · uses: ?e, ?ed, ?gutter, ?h, ?state, ?toggle |
-| `editorFoldAttach.toggleAtCaret` | function | 113–127 | 788 | `toggleAtCaret()` | `workspace-vfs`, `chat-completions` | editorFoldRegions | ← editorFoldAttach · uses: ?a, ?b, ?ed, ?fullText, ?state, ?toggle, ?x |
-| `globalThis.editorFoldFull` | method | 158–158 | 85 | `globalThis.editorFoldFull = (ed) => ed?._foldFull ? ed._foldFull() : ed?.value ?? "";` | `workspace-vfs`, `workspace-studio` | — | ← editorLineNumbers (ui/editor-adorn.js), wspRenderEditor (ui/workspace-editor.js) |
-| `globalThis.editorFoldAll` | method | 159–165 | 312 | `globalThis.editorFoldAll = (ed, collapse) => { if (!ed?._fold) return; const st = ed._fold; st.folds.clear(); if (collapse) for (const r of editorFoldRegions(st.full \|\| ed.value))…` | `workspace-vfs`, `chat-completions`, `tool-plane-core` | Lru.clear, editorFoldRegions, folds | ← wspSaveFile (ui/workspace-analyze.js) |
+| `editorFoldAttach.paintGutter` | function | 85–127 | 2076 | `paintGutter()` | `workspace-vfs`, `dashboard-shell`, `chat-completions` | editorFoldRegions, folds | ← editorFoldAttach, editorFoldAttach.render · uses: ?e, ?ed, ?gutter, ?h, ?row, ?state, ?toggle, ?wrap |
+| `editorFoldAttach.toggleAtCaret` | function | 133–147 | 788 | `toggleAtCaret()` | `workspace-vfs`, `chat-completions` | editorFoldRegions | ← editorFoldAttach · uses: ?a, ?b, ?ed, ?fullText, ?state, ?toggle, ?x |
+| `globalThis.editorFoldFull` | method | 181–181 | 85 | `globalThis.editorFoldFull = (ed) => ed?._foldFull ? ed._foldFull() : ed?.value ?? "";` | `workspace-vfs`, `workspace-studio` | — | ← editorLineNumbers (ui/editor-adorn.js), wspRenderEditor (ui/workspace-editor.js) |
+| `globalThis.editorFoldAll` | method | 182–188 | 312 | `globalThis.editorFoldAll = (ed, collapse) => { if (!ed?._fold) return; const st = ed._fold; st.folds.clear(); if (collapse) for (const r of editorFoldRegions(st.full \|\| ed.value))…` | `workspace-vfs`, `chat-completions`, `tool-plane-core` | Lru.clear, editorFoldRegions, folds | ← wspSaveFile (ui/workspace-analyze.js) |

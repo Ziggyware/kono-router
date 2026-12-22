@@ -12,7 +12,6 @@ import {
 } from "./rag-schema.ts";
 import {
   buildChatChunks,
-  buildToolChunk,
   buildToolChunks,
   type ChatMessageInput,
   type ChatTurnInput,
@@ -515,11 +514,22 @@ export function createRagIngester(
 // --- module-level hooks (Packet 3 wiring) -----------------------------------
 // Shared ingester starts on MEM; setRagIngestCaps() at startup recreates
 // it on durable KV so hook-indexed chunks are visible to search.
-let sharedIngester = createRagIngester();
+// Created lazily: at module scope, rag.ts may still be mid-evaluation in a
+// circular import, leaving MAX_CHUNKS in its temporal dead zone. Deferring
+// construction to the first call avoids the race entirely.
+let sharedIngester: RagIngester | null = null;
+let sharedIngesterCaps: ToolCaps | null | undefined;
+function sharedIngesterNow(): RagIngester {
+  if (!sharedIngester) {
+    sharedIngester = createRagIngester(sharedIngesterCaps === undefined ? {} : (sharedIngesterCaps ? { caps: sharedIngesterCaps } : {}));
+  }
+  return sharedIngester;
+}
 
 /** Point the shared ingester at durable KV (null = MEM, tests). Call at
  *  startup only; queued unflushed batches in the old one are dropped. */
 export function setRagIngestCaps(caps: ToolCaps | null): void {
+  sharedIngesterCaps = caps;
   sharedIngester = createRagIngester(caps ? { caps } : {});
 }
 
@@ -537,13 +547,13 @@ function schedulePromptFlush(): void {
   if (promptFlushTimer !== undefined) return;
   promptFlushTimer = setTimeout(() => {
     promptFlushTimer = undefined;
-    void sharedIngester.flush().catch(() => {});
+    void sharedIngesterNow().flush().catch(() => {});
   }, 1500);
   (promptFlushTimer as unknown as { unref?: () => void }).unref?.();
 }
 
 export function ingestChatTurn(input: ChatTurnInput): void {
-  sharedIngester.ingestChatTurn(input);
+  sharedIngesterNow().ingestChatTurn(input);
   schedulePromptFlush();
 }
 
@@ -552,17 +562,17 @@ export function ingestChatTurn(input: ChatTurnInput): void {
  *  calls this from executeToolCalls() with the call and its result
  *  (result text via toolResultContent(), 64 KiB cap). */
 export function ingestToolCall(input: ToolCallIngestInput): void {
-  sharedIngester.ingestToolCall(input);
+  sharedIngesterNow().ingestToolCall(input);
   schedulePromptFlush();
 }
 
 export function ragIngestStats(): RagIngestStats {
-  return sharedIngester.stats();
+  return sharedIngesterNow().stats();
 }
 
 /** Flush the shared ingester (for tests and for Packet 3's wiring). */
 export function flushRagIngest(): Promise<RagIngestStats> {
-  return sharedIngester.flush();
+  return sharedIngesterNow().flush();
 }
 
 /** Enqueue pre-built chunk drafts (code/docs/trace, Packet 2/3) on the
@@ -570,7 +580,7 @@ export function flushRagIngest(): Promise<RagIngestStats> {
  *  throws. Packet 3's trace sink calls this. */
 export function ingestRagDrafts(drafts: RagChunk[]): void {
   try {
-    sharedIngester.ingestDrafts(drafts);
+    sharedIngesterNow().ingestDrafts(drafts);
     schedulePromptFlush();
   } catch {
     // ingestDrafts itself never throws; this is belt-and-braces so a
@@ -587,7 +597,7 @@ let autoFlushTimer: ReturnType<typeof setInterval> | undefined;
 export function ensureRagAutoFlush(intervalMs: number = DEFAULT_AUTO_FLUSH_MS): void {
   if (autoFlushTimer !== undefined) return;
   autoFlushTimer = setInterval(() => {
-    void sharedIngester.flush().catch(() => {});
+    void sharedIngesterNow().flush().catch(() => {});
   }, Math.max(1000, intervalMs));
   try {
     // Unref so the driver never holds the process (or a test run) open.

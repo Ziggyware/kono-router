@@ -9,6 +9,7 @@ import type { RewardSignal } from "../../learning.ts";
 import type { Delta, Json, ToolCallDelta } from "../../types.ts";
 import { errText, logErr, mergeToolCalls, strictErrors, toolNamespace } from "../../util.ts";
 import { degradedSse, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";import type { Dispatched, ToolCallVerdict } from "../chat-dispatch.ts";
+import { localFallbackSse } from "./local-fallback.ts";
 import { finalizeLearning } from "../chat-learning.ts";
 import type { Context } from "hono";
 import { routingHeartbeatMs } from "./idle.ts";
@@ -142,7 +143,7 @@ try {
             });
             endDegraded(error);
             ok = true;
-            yield strictErrors() ? `${frame}data: [DONE]\n\n` : degradedSse(degradedOpts(error));
+            yield strictErrors() || state.lifetime.signal.aborted ? `${frame}data: [DONE]\n\n` : await localFallbackSse(degradedOpts(error), messages);
             return;
           }
           const { cand, up, shape } = r.v;

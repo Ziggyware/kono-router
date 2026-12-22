@@ -77,6 +77,7 @@ async function complete(resumeRunId = null, csArg = null) {
     kono_continue: settings.kono_continue,
     kono_continue_rounds: settings.kono_continue_rounds,
     kono_modes: settings.modes,
+    kono_research_quality: settings.researchQuality || "standard",
     ...(cs.queuedTaskId ? { kono_queued_task_id: cs.queuedTaskId } : {}),
     ...(cs.queuedTaskIds?.length ? { kono_queued_task_ids: cs.queuedTaskIds } : {}),
     ...(cs.requestTasks?.length ? { kono_request_tasks: cs.requestTasks } : {}),
@@ -272,7 +273,7 @@ async function complete(resumeRunId = null, csArg = null) {
       if (j.error) { k.errorInfo = errorFrameInfo(j); throw new Error(cleanErrorText(j.error.message) || "Chat request failed"); }
       const msg = j.choices?.[0]?.message ?? {};
       const degraded = degradedHeader || j.kono?.degraded === true;
-      Object.assign(k, { ttft: j.telemetry?.observed_ttft_ms, finish: j.choices?.[0]?.finish_reason, tuple: j.kono?.tuple_id, provider: j.provider, degraded, attempts: j.kono?.attempts ?? j.kono?.endpoints_attempted, rounds: j.kono?.tool_rounds, executed: j.kono?.tools_executed });
+      Object.assign(k, { ttft: j.telemetry?.observed_ttft_ms, finish: j.choices?.[0]?.finish_reason, tuple: j.kono?.tuple_id, provider: j.provider, degraded, attempts: j.kono?.attempts ?? j.kono?.endpoints_attempted, rounds: j.kono?.tool_rounds, executed: j.kono?.tools_executed, localFallback: j.kono?.local_fallback === true });
       if (degraded) {
         // Degraded body is a status notice, never a model answer: keep out of m.content.
         k.degradedNote = cleanErrorText(msg.content, 20000);
@@ -545,15 +546,15 @@ async function sendChat(opts = {}) {
   const plan = typeof requestTaskPlan === "function" ? requestTaskPlan(text) : [];
   cs.requestTasks = plan;
   const createdAt = Date.now();
-  // Provisional rows are granular like the board: one FEATURE per planned
-  // task plus its scope/design/implement/test/complete sub-tasks.
-  const phases = typeof FEATURE_PHASES !== "undefined" ? FEATURE_PHASES : [];
-  const provisional = [];
-  plan.forEach((task, i) => {
-    const fid = `stream:request:${createdAt}:${i}`;
-    provisional.push({ id: fid, title: task.title, status: i === 0 ? "active" : "pending", assignee: task.assignee, seq: provisional.length, ...(phases.length ? { kind: "feature" } : {}) });
-    phases.forEach((ph, j) => provisional.push({ id: `${fid}:${ph.kind}`, title: `${ph.label}: ${task.title}`, status: i === 0 && j === 0 ? "active" : "pending", assignee: task.assignee, seq: provisional.length, kind: ph.kind, parent: fid }));
-  });
+  // One provisional row per planned task — the board tracks flat tasks,
+  // so the UI shows the same shape instead of six rows per request.
+  const provisional = plan.map((task, i) => ({
+    id: `stream:request:${createdAt}:${i}`,
+    title: task.title,
+    status: i === 0 ? "active" : "pending",
+    assignee: task.assignee,
+    seq: i,
+  }));
   const userMsg = { role: "user", content, _m: { created: createdAt,
     ...(provisional.length ? { tasks: provisional } : {}) } };
   cs.conv.messages.push(userMsg);

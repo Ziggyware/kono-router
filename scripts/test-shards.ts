@@ -15,6 +15,11 @@
 // `deno test tests/`: every tests/*_test.ts file runs exactly once.
 const SUITE_ENV: Record<string, string> = {
   KONO_KV_PATH: ":memory:",
+  // Unit tests must not try to download the ONNX fallback model; the
+  // local-fallback path is covered by tests/onnx_fallback_test.ts with an
+  // injected generator, and degraded-response tests expect the legacy
+  // behavior when the runtime is unavailable.
+  KONO_ONNX_ENABLED: "0",
   KONO_EMBED_LOCAL: "0",
   KONO_EMBED_DISCOVERY: "0",
   KONO_CATALOG_DISCOVERY: "0",

@@ -45,28 +45,28 @@ First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), gr
   - `ui/tools-table.js` — primary module
   - `ui/tools-workbench.js` — primary module
   - `routes/dispatch/guard.ts` — primary feature of declaredToolNames
-  - `ui/hljs-core.js` — primary feature of r.value
   - `engine/tool-settings.ts` — primary feature of registerToolParameters
-- **Functions & symbols (566) and tests (571)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+  - `ui/hljs-core.js` — primary feature of r.value
+- **Functions & symbols (582) and tests (650)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](tool-plane-core/a.md) — 1917 bytes
   - [`b.md`](tool-plane-core/b.md) — 2389 bytes
-  - [`c.md`](tool-plane-core/c.md) — 17760 bytes
+  - [`c.md`](tool-plane-core/c.md) — 19918 bytes
   - [`d.md`](tool-plane-core/d.md) — 4750 bytes
-  - [`e.md`](tool-plane-core/e.md) — 5987 bytes
-  - [`f.md`](tool-plane-core/f.md) — 3717 bytes
-  - [`g.md`](tool-plane-core/g.md) — 1209 bytes
-  - [`h.md`](tool-plane-core/h.md) — 2447 bytes
+  - [`e.md`](tool-plane-core/e.md) — 5734 bytes
+  - [`f.md`](tool-plane-core/f.md) — 4252 bytes
+  - [`g.md`](tool-plane-core/g.md) — 1797 bytes
+  - [`h.md`](tool-plane-core/h.md) — 2821 bytes
   - [`i.md`](tool-plane-core/i.md) — 1277 bytes
   - [`j.md`](tool-plane-core/j.md) — 444 bytes
   - [`k.md`](tool-plane-core/k.md) — 990 bytes
   - [`l.md`](tool-plane-core/l.md) — 1105 bytes
   - [`m.md`](tool-plane-core/m.md) — 2247 bytes
   - [`n.md`](tool-plane-core/n.md) — 2142 bytes
-  - [`o.md`](tool-plane-core/o.md) — 1087 bytes
-  - [`p.md`](tool-plane-core/p.md) — 3634 bytes
+  - [`o.md`](tool-plane-core/o.md) — 1325 bytes
+  - [`p.md`](tool-plane-core/p.md) — 3736 bytes
   - [`r.md`](tool-plane-core/r.md) — 10788 bytes
-  - [`s.md`](tool-plane-core/s.md) — 5257 bytes
-  - [`t.md`](tool-plane-core/t.md) — 17593 bytes
-  - [`u.md`](tool-plane-core/u.md) — 1137 bytes
+  - [`s.md`](tool-plane-core/s.md) — 5375 bytes
+  - [`t.md`](tool-plane-core/t.md) — 22397 bytes
+  - [`u.md`](tool-plane-core/u.md) — 1247 bytes
   - [`v.md`](tool-plane-core/v.md) — 1134 bytes
-  - [`w.md`](tool-plane-core/w.md) — 4850 bytes
+  - [`w.md`](tool-plane-core/w.md) — 5146 bytes

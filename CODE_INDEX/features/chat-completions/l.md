@@ -4,10 +4,11 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (48) by file:**
+- **Functions & symbols (52) by file:**
   - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `ChatLifetime.wait` (L158–175), `ChatLifetime.dispose` (L176–183), `optionalPreflight` (L187–202), `ChatLifetime.markUsableOutput` (L93–98), `ChatLifetime.signal` (L78–78), `ChatLifetime.arm` (L140–148), `ChatLifetime.armHardBound` (L131–139), `ChatLifetime.selectMode` (L106–111), `ChatLifetime.noUsableOutputError` (L122–127), `ChatLifetime.silenceBudgetMs` (L85–85), `CHAT_DEADLINE_FLOOR_MS` (L41–41), `chatDeadlineFloorMs` (L42–42), `chatOverallDeadlineMs` (L43–43), `chatTimeoutMs` (L44–44), `ChatLifetime` (L46–184), `ChatLifetime.remainingMs` (L80–80), `ChatLifetime.wallBudgetMs` (L82–82), `ChatLifetime.budgetExhausted` (L83–83), `ChatLifetime.hardBoundMs` (L87–87), `ChatLifetime.usableOutputProduced` (L89–89), `ChatLifetime.deadlineExtensions` (L101–101), `ChatLifetime.deadlineAutoContinueRounds` (L103–103), `ChatLifetime.budgetExhaustedError` (L112–115)
+  - `routes/chat/local-fallback.ts`: `localFallbackCompletion` (L41–75), `localFallbackSse` (L28–38), `wants` (L21–25), `FallbackRequestOpts` (L19–19)
   - `ui/library-intel.js`: `analyzeWorkspace` (L6–67)
-  - `ui/library.js`: `paintChatRail` (L39–50), `loadConversation` (L77–96), `paintConvList` (L16–31), `refreshConvList` (L51–55), `localLib` (L6–6), `ghSave` (L143–143), `renderWsConvs` (L56–56), `importUploads` (L351–367), `closeMobileChatRail` (L98–105), `convListMerged` (L7–15), `ghApi` (L162–172)
+  - `ui/library.js`: `paintChatRail` (L39–50), `loadConversation` (L77–96), `paintConvList` (L16–31), `refreshConvList` (L51–55), `localLib` (L6–6), `ghSave` (L143–143), `renderWsConvs` (L56–56), `closeMobileChatRail` (L98–105), `importUploads` (L351–367), `convListMerged` (L7–15), `ghApi` (L162–172)
   - `ui/library-forge.js`: `fgpRenderRows` (L73–78), `fgpSetMode` (L110–118), `fgpRowHTML` (L61–71), `fgpParse` (L46–46), `fgpCoerceDefault` (L80–86), `fgpCollect` (L88–108)
   - `engine/learning.ts`: `recordTupleFailure` (L376–429), `recordTupleSuccess` (L306–346)
   - `scripts/live-verify.ts`: `main` (L228–398), `fetchText` (L199–206), `fetchStreamText` (L208–226)

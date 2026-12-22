@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#77 ui/editor-ide-core.js` | 17468 | 343 | 24 | `workspace-studio`, `workspace-vfs` | Pure IDE transforms for the code editor (DOM-free, unit-tested). // The DOM layer (editor-ide.js) owns overlays, keys and menus; every // text mutation here returns { text, selStart, selEnd } so the caller // can apply it as one undoable edit. Provides globals: `ideCaseTransform, ideColumnRanges, ideConvertIndent, ideDedupeLines, ideDiffLines, ideEncodeSelection, ideExpandCandidates, ideExpandSelection`… |
-| `#90 ui/editor-ide-commands.js` | 19148 | 248 | 1 | — | IDE command registry: menu/CLI entries bound to an editor instance. // ctx is the helper bag from editor-ide.js (applyResult, replaceAll, …). Provides globals: `editorIdeCommands` |
+| `#82 ui/editor-ide-core.js` | 17468 | 343 | 24 | `workspace-studio`, `workspace-vfs` | Pure IDE transforms for the code editor (DOM-free, unit-tested). // The DOM layer (editor-ide.js) owns overlays, keys and menus; every // text mutation here returns { text, selStart, selEnd } so the caller // can apply it as one undoable edit. Provides globals: `ideCaseTransform, ideColumnRanges, ideConvertIndent, ideDedupeLines, ideDiffLines, ideEncodeSelection, ideExpandCandidates, ideExpandSelection`… |
+| `#95 ui/editor-ide-commands.js` | 19339 | 250 | 1 | — | IDE command registry: menu/CLI entries bound to an editor instance. // ctx is the helper bag from editor-ide.js (applyResult, replaceAll, …). Provides globals: `editorIdeCommands` |
 
 ## Symbols
 
@@ -42,8 +42,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `ideQuickFixes` | function | 315–332 | 1596 | `ideQuickFixes(src, caret)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | ideLineRange, ideResult, ideTrimWhitespace | ← test: ide organize imports / indent / quick fixes / encode (tests/editor_ide_test.ts), editorIdeCommands (ui/editor-ide-commands.js), editorIdeAttach (ui/editor-ide.js), editorIdeAttach.showQuickFixes (ui/editor-ide.js) |
 | `ideEncodeSelection` | function | 333–341 | 668 | `ideEncodeSelection(text, mode)` | `workspace-studio` | — | ← test: ide organize imports / indent / quick fixes / encode (tests/editor_ide_test.ts), editorIdeCommands (ui/editor-ide-commands.js) · uses: ?c |
 
-### `ui/editor-ide-commands.js` (18.7 KB, 248 lines)
+### `ui/editor-ide-commands.js` (18.9 KB, 250 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `editorIdeCommands` | function | 3–246 | 18950 | `editorIdeCommands(ctx)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | toast, cgFix, cgFixAll, cgApiContract, cgBlueprint, cgBundleManifest +73 | ← test: ide3 commands registry builds and invokes transform/report/gen items (tests/editor_ide3_test.ts), editorIdeAttach (ui/editor-ide.js) · uses: ?b, ?c, ?d, ?err, f, ?h, label, ?m |
+| `editorIdeCommands` | function | 3–248 | 19141 | `editorIdeCommands(ctx)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | toast, cgFix, cgFixAll, cgApiContract, cgBlueprint, cgBundleManifest +73 | ← test: ide3 commands registry builds and invokes transform/report/gen items (tests/editor_ide3_test.ts), editorIdeAttach (ui/editor-ide.js) · uses: ?b, ?c, ?d, ?err, f, ?h, label, ?m |

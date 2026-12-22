@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#24 ui/chat-render.js` | 32360 | 546 | 20 | `chat-completions` | Autoscroll follows content ONLY when the reader was already at the Provides globals: `FAILURE_KIND_WORDS, RK, RK_VAR, RS_PIECE, answeredIds, applyThreadPin, chatDataSignature, errorBlockHtml`… |
+| `#26 ui/chat-render.js` | 39442 | 674 | 23 | `chat-completions` | Autoscroll follows content ONLY when the reader was already at the Provides globals: `FAILURE_KIND_WORDS, RK, RK_VAR, RS_PIECE, answeredIds, applyThreadPin, chatDataSignature, errorBlockHtml`… |
 
 ## Symbols
 
-### `ui/chat-render.js` (31.6 KB, 546 lines)
+### `ui/chat-render.js` (38.5 KB, 674 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -28,20 +28,23 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `pinThreadToBottom` | function | 34–49 | 800 | `pinThreadToBottom(force = false, wasAtBottom = null)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | applyThreadPin, syncThreadBottomState, threadWasAtBottom | ← test: autoscroll: Follow off opts out, explicit force still pins (tests/chat_autoscroll_test.ts), test: autoscroll: deliberate scroll up cancels pending re-pin (tests/chat_autoscroll_test.ts), test: autoscroll: late layout growth re-pins, no offset (tests/chat_autoscroll_test.ts), test: autoscroll: no scroll to bottom when reader was not at bottom before resize (tests/chat_autoscroll_test.ts) +6 · uses: preferences |
 | `chatDataSignature` | function | 77–88 | 396 | `chatDataSignature(value)` | `chat-completions` | — | ← test: no-change: data signature stable, change-sensitive, circular-safe (tests/chat_autoscroll_test.ts), paint, renderThread |
 | `answeredIds` | function | 89–93 | 189 | `answeredIds(i)` | `chat-completions` | — | ← complete (ui/chat-complete.js) · uses: conv |
-| `msgEl` | function | 94–170 | 4946 | `msgEl(m, i)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | Parser.parse, textOf, paint, highlightCode, renderMd, esc +2 | ← complete (ui/chat-complete.js), renderThread · uses: appendMessageTime, ?b, esc, highlightCode, kfmt, renderMd, textOf |
-| `paint` | function | 171–275 | 6892 | `paint(el, m, i)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | textOf, chatDataSignature, errorBlockHtml, paintTextView, rsRender, rsSet +7 | ← test: timeline displays live from memory and a mid-stream save leaves it unchanged (tests/chat_timeline_persistence_test.ts), test: streaming: appends do not reset scroll position; completed rows are never rebuilt (tests/chat_transcript_timeline_test.ts), test: streaming: expanding a row mid-stream survives 5+ frames with content updated (tests/chat_transcript_timeline_test.ts), test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing (tests/chat_transcript_timeline_test.ts) +4 · uses: $, ?chatActivityDetail, ?chatActivityText, conv, esc, f, kfmt, ?konoSimplifiedText |
-| `FAILURE_KIND_WORDS` | const | 281–292 | 600 | `FAILURE_KIND_WORDS = { content_policy: "Blocked by an upstream safety filter", context_length: "The conversati…` | `chat-completions` | — | — |
-| `failureKindWords` | function | 293–296 | 129 | `failureKindWords(kind)` | `chat-completions` | — | ← errorBlockHtml |
-| `errorBlockHtml` | function | 303–333 | 2729 | `errorBlockHtml(k)` | `chat-completions` | failureKindWords, esc, ms, konoDiagHtml | ← paint · uses: ?a, ?d, esc, konoDiagHtml, ms |
-| `threadRenderSig` | let | 334–334 | 22 | `threadRenderSig = null` | `chat-completions` | — | — |
-| `renderThread` | function | 335–362 | 1410 | `renderThread(bottom = false)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | chatDataSignature, msgEl, pinThreadToBottom, syncThreadBottomState, thread, threadWasAtBottom | ← answerToolCalls (ui/chat-complete.js), dispatchQueued (ui/chat-complete.js), sendChat (ui/chat-complete.js), enter.chat (ui/chat-composer.js) +6 · uses: conv, ?m, ?nestedToolIndices, preferences, ?syncTaskPin |
-| `rsSet` | function | 377–377 | 90 | `rsSet(rs, k, open)` | `chat-completions` | — | ← paint |
-| `RK` | const | 380–385 | 583 | `RK = [ ["doubt", /^(wait\|hmm+\|actually\|but\b\|however\|no[,.!]\|oops\|hold on\|on second thought\|al…` | `chat-completions` | — | — |
-| `RK_VAR` | const | 386–386 | 101 | `RK_VAR = { plan: "--blue", check: "--vio", doubt: "--warn", done: "--ok", q: "--fg", "": "--line-2…` | `chat-completions` | — | — |
-| `rkClass` | function | 387–387 | 130 | `rkClass(t)` | `chat-completions` | — | ← rsPieces |
-| `RS_PIECE` | const | 388–388 | 50 | `RS_PIECE = /[^.!?\n]*(?:[.!?]+["')\]]*\|\n+\|$)\s*/g` | `chat-completions` | — | — |
-| `rsPieces` | function | 389–402 | 452 | `rsPieces(text, into, mix)` | `chat-completions` | rkClass | ← rsRender |
-| `rsRender` | function | 405–441 | 1924 | `rsRender(rb, text, final)` | `chat-completions` | rsPieces, hasCodeFence, splitCodeFences, thinkingHtml | ← paint · uses: hasCodeFence, splitCodeFences, thinkingHtml |
-| `rsStrip` | function | 442–446 | 324 | `rsStrip(mix)` | `chat-completions` | — | ← paint |
-| `thread.onclick` | method (async) | 456–499 | 2770 | `thread.onclick = async (e) => { // Timeline controls (row/call toggles, hunk expand, panel copy) update // their node in place and never trigger a repaint. const tlTarget = e.targ…` | `chat-completions`, `dashboard-shell`, `workspace-studio` | saveConv, textOf, paint, renderThread, copyText, $$ +2 | uses: $$, chatCtl, ?complete, conv, copyText, ?err, ?learningEnabled, ?openTrace |
-| `paintTextView` | function | 507–545 | 2119 | `paintTextView(el, m, k, live, displayText)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | textOf, paint, $, esc | ← paint · uses: $, conv, esc, textOf |
+| `msgEl` | function | 94–179 | 5596 | `msgEl(m, i)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | Parser.parse, textOf, paint, highlightCode, renderMd, esc +2 | ← complete (ui/chat-complete.js), renderThread · uses: appendMessageTime, ?b, esc, highlightCode, kfmt, renderMd, textOf |
+| `paint` | function | 180–309 | 9120 | `paint(el, m, i)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | ChatLiveStrip, textOf, chatDataSignature, errorBlockHtml, paintTextView, rsRender +10 | ← test: timeline displays live from memory and a mid-stream save leaves it unchanged (tests/chat_timeline_persistence_test.ts), test: streaming: appends do not reset scroll position; completed rows are never rebuilt (tests/chat_transcript_timeline_test.ts), test: streaming: expanding a row mid-stream survives 5+ frames with content updated (tests/chat_transcript_timeline_test.ts), test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing (tests/chat_transcript_timeline_test.ts) +4 · uses: $, ChatLiveStrip, ?chatActivityDetail, ?chatActivityText, conv, esc, f, kfmt |
+| `turnPatchList` | function | 314–328 | 687 | `turnPatchList(messages, upTo)` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Parser.parse, textOf | ← test: turn copy: aggregation collects every patch and only assistant text (tests/copy_patch_test.ts), test: turn copy: empty turns render nothing extra (tests/copy_patch_test.ts), paint, thread.onclick · uses: textOf |
+| `turnPatchText` | function | 332–334 | 157 | `turnPatchText(patches)` | `chat-completions` | — | ← test: turn copy: aggregation collects every patch and only assistant text (tests/copy_patch_test.ts), thread.onclick · uses: ?p |
+| `turnResponseText` | function | 337–349 | 406 | `turnResponseText(messages, upTo)` | `chat-completions` | textOf | ← test: turn copy: aggregation collects every patch and only assistant text (tests/copy_patch_test.ts), test: turn copy: empty turns render nothing extra (tests/copy_patch_test.ts), paint, thread.onclick · uses: textOf |
+| `FAILURE_KIND_WORDS` | const | 355–366 | 600 | `FAILURE_KIND_WORDS = { content_policy: "Blocked by an upstream safety filter", context_length: "The conversati…` | `chat-completions` | — | — |
+| `failureKindWords` | function | 367–370 | 129 | `failureKindWords(kind)` | `chat-completions` | — | ← errorBlockHtml |
+| `errorBlockHtml` | function | 377–407 | 2729 | `errorBlockHtml(k)` | `chat-completions` | failureKindWords, esc, ms, konoDiagHtml | ← paint · uses: ?a, ?d, esc, konoDiagHtml, ms |
+| `threadRenderSig` | let | 408–408 | 22 | `threadRenderSig = null` | `chat-completions` | — | — |
+| `renderThread` | function | 409–436 | 1410 | `renderThread(bottom = false)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | chatDataSignature, msgEl, pinThreadToBottom, syncThreadBottomState, thread, threadWasAtBottom | ← answerToolCalls (ui/chat-complete.js), dispatchQueued (ui/chat-complete.js), sendChat (ui/chat-complete.js), enter.chat (ui/chat-composer.js) +7 · uses: conv, ?m, ?nestedToolIndices, preferences, ?syncTaskPin |
+| `rsSet` | function | 453–461 | 331 | `rsSet(rs, k, open)` | `chat-completions` | — | ← paint, thread.onclick |
+| `RK` | const | 464–469 | 583 | `RK = [ ["doubt", /^(wait\|hmm+\|actually\|but\b\|however\|no[,.!]\|oops\|hold on\|on second thought\|al…` | `chat-completions` | — | — |
+| `RK_VAR` | const | 470–470 | 101 | `RK_VAR = { plan: "--blue", check: "--vio", doubt: "--warn", done: "--ok", q: "--fg", "": "--line-2…` | `chat-completions` | — | — |
+| `rkClass` | function | 471–471 | 130 | `rkClass(t)` | `chat-completions` | — | ← rsPieces |
+| `RS_PIECE` | const | 472–472 | 50 | `RS_PIECE = /[^.!?\n]*(?:[.!?]+["')\]]*\|\n+\|$)\s*/g` | `chat-completions` | — | — |
+| `rsPieces` | function | 473–486 | 452 | `rsPieces(text, into, mix)` | `chat-completions` | rkClass | ← rsRender |
+| `rsRender` | function | 489–525 | 1924 | `rsRender(rb, text, final)` | `chat-completions` | rsPieces, hasCodeFence, splitCodeFences, thinkingHtml | ← paint · uses: hasCodeFence, splitCodeFences, thinkingHtml |
+| `rsStrip` | function | 526–530 | 324 | `rsStrip(mix)` | `chat-completions` | — | ← paint |
+| `thread.onclick` | method (async) | 540–617 | 4179 | `thread.onclick = async (e) => { // Bottom-edge handles expand the section above them and mark the // expansion reader-owned (rsTouched / textView / resultExpanded / // _tlUser), s…` | `chat-completions`, `dashboard-shell`, `workspace-studio` | saveConv, textOf, paint, renderThread, rsSet, turnPatchList +6 | uses: $$, chatCtl, ?complete, conv, copyText, ?err, ?learningEnabled, ?openTrace |
+| `paintTextView` | function | 627–673 | 2415 | `paintTextView(el, m, k, live, displayText)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | textOf, paint, $, esc | ← paint · uses: $, conv, esc, textOf |

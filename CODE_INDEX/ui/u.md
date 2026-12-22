@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#68 ui/ui2.js` | 7395 | 167 | 11 | `dashboard-shell` | // UI v2 — theme, mobile shell, responsive tables, request progress // Provides globals: `FOCUSABLE, MQ_MOBILE, REDUCED, THEME_SEQ, VIEW_META, closeSheets, cvar, cycleTheme`… |
-| `#69 ui/ui2-nav.js` | 7642 | 179 | 9 | `dashboard-shell` | — Provides globals: `PRIMARY, activeCustomOverlay, annotate, booted, canVT, goBase, jumpBtn, jumpState`… |
-| `#70 ui/ui2-notches.js` | 8820 | 183 | 12 | `dashboard-shell` | // One mechanism for every collapsible control panel. A panel declares the side // it sits on (data-fold), its name (data-fold-label) and optionally the // splitter beside it (data-fold-split = prev\|next), hidden while folded. Provides globals: `askNotch, closeNotch, foldKey, foldMount, foldSet, foldToggle, folds, mountNotches`… |
+| `#73 ui/ui2.js` | 7395 | 167 | 11 | `dashboard-shell` | // UI v2 — theme, mobile shell, responsive tables, request progress // Provides globals: `FOCUSABLE, MQ_MOBILE, REDUCED, THEME_SEQ, VIEW_META, closeSheets, cvar, cycleTheme`… |
+| `#74 ui/ui2-nav.js` | 8159 | 187 | 9 | `dashboard-shell` | — Provides globals: `PRIMARY, activeCustomOverlay, annotate, booted, canVT, goBase, jumpBtn, jumpState`… |
+| `#75 ui/ui2-notches.js` | 8820 | 183 | 12 | `dashboard-shell` | // One mechanism for every collapsible control panel. A panel declares the side // it sits on (data-fold), its name (data-fold-label) and optionally the // splitter beside it (data-fold-split = prev\|next), hidden while folded. Provides globals: `askNotch, closeNotch, foldKey, foldMount, foldSet, foldToggle, folds, mountNotches`… |
 
 ## Symbols
 
@@ -44,7 +44,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `closeSheets` | function | 89–98 | 512 | `closeSheets({ restoreFocus = true } = {})` | `dashboard-shell`, `workspace-studio`, `chat-completions` | closeSettings, $$, refreshOverlays, restoreOverlayFocus | ← openWorkspace (ui/library-intel.js), loadConversation (ui/library.js), openSheet, stagePrompt (ui/workspace-kit-editor.js) +1 · uses: $$, closeSettings, ?wsWatch |
 | `side.onclick` | method | 103–122 | 1003 | `side.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.closest("#model-results")) return; if (b.dataset.settingsTarget) { const target = document.getE…` | `dashboard-shell`, `chat-completions`, `workspace-studio` | closeSettings, openChangelog, setDensity, setTheme, $, $$ | uses: $, $$, closeSettings, ?item, openChangelog, ?openKeys, setDensity, setTheme |
 
-### `ui/ui2-nav.js` (7.5 KB, 179 lines)
+### `ui/ui2-nav.js` (8.0 KB, 187 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -55,16 +55,16 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `goBase` | const | 21–21 | 11 | `goBase = go` | `dashboard-shell` | — | — |
 | `booted` | let | 22–22 | 14 | `booted = false` | `dashboard-shell` | — | — |
 | `vt` | let | 22–22 | 9 | `vt = null` | `dashboard-shell` | — | — |
-| `canVT` | arrow | 23–23 | 98 | `canVT = ()` | `dashboard-shell` | — | uses: MQ_MOBILE, REDUCED |
-| `annotate` | function | 67–80 | 526 | `annotate(root)` | `chat-completions`, `tool-plane-core`, `learning-kernel` | a.root | uses: ?td, ?th |
-| `scanQueued` | let | 81–81 | 18 | `scanQueued = false` | `dashboard-shell` | — | — |
-| `threadEl` | const | 98–98 | 23 | `threadEl = $("#thread")` | `dashboard-shell` | — | — |
-| `jumpBtn` | const | 98–98 | 20 | `jumpBtn = $("#jump")` | `dashboard-shell` | — | — |
-| `jumpState` | function | 108–111 | 153 | `jumpState()` | `dashboard-shell` | — | — |
-| `jumpBtn.onclick` | method | 113–119 | 355 | `jumpBtn.onclick = () => { // Instant exact-bottom pin, never smooth: a smooth jump toward a // still-growing thread lands offset above the newest event. if (typeof pinThreadToBott…` | `chat-completions`, `dashboard-shell` | pinThreadToBottom | uses: pinThreadToBottom |
-| `openKeys` | function | 123–127 | 139 | `openKeys()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
-| `activeCustomOverlay` | function | 128–130 | 118 | `activeCustomOverlay()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | ← trapOverlayTab · uses: $, side |
-| `trapOverlayTab` | function | 131–141 | 756 | `trapOverlayTab(e)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, activeCustomOverlay | uses: $, FOCUSABLE, ?el |
+| `canVT` | arrow | 25–25 | 118 | `canVT = ()` | `dashboard-shell` | — | uses: MQ_MOBILE, REDUCED |
+| `annotate` | function | 75–88 | 526 | `annotate(root)` | `chat-completions`, `tool-plane-core`, `learning-kernel` | a.root | uses: ?td, ?th |
+| `scanQueued` | let | 89–89 | 18 | `scanQueued = false` | `dashboard-shell` | — | — |
+| `threadEl` | const | 106–106 | 23 | `threadEl = $("#thread")` | `dashboard-shell` | — | — |
+| `jumpBtn` | const | 106–106 | 20 | `jumpBtn = $("#jump")` | `dashboard-shell` | — | — |
+| `jumpState` | function | 116–119 | 153 | `jumpState()` | `dashboard-shell` | — | — |
+| `jumpBtn.onclick` | method | 121–127 | 355 | `jumpBtn.onclick = () => { // Instant exact-bottom pin, never smooth: a smooth jump toward a // still-growing thread lands offset above the newest event. if (typeof pinThreadToBott…` | `chat-completions`, `dashboard-shell` | pinThreadToBottom | uses: pinThreadToBottom |
+| `openKeys` | function | 131–135 | 139 | `openKeys()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
+| `activeCustomOverlay` | function | 136–138 | 118 | `activeCustomOverlay()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | ← trapOverlayTab · uses: $, side |
+| `trapOverlayTab` | function | 139–149 | 756 | `trapOverlayTab(e)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, activeCustomOverlay | uses: $, FOCUSABLE, ?el |
 
 ### `ui/ui2-notches.js` (8.6 KB, 183 lines)
 

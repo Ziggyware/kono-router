@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#132 ui/embeddings-page.js` | 18758 | 362 | 0 | — | Dedicated embeddings administration + processing page (#embeddings). // Service health, catch-up/ingest/backfill processing, manual embed and // indexing, every index, stored-embedding browser, and search test — // over the existing /v1/rag admin surface. |
-| `#133 ui/embeddings-inspect.js` | 13297 | 262 | 0 | — | Embeddings page: duplicate entries, raw record inspector, and // key-slice image visualizations. Split from embeddings-page.js for // the file-size ceiling; self-contained over the same admin routes. |
+| `#139 ui/embeddings-page.js` | 18758 | 362 | 0 | — | Dedicated embeddings administration + processing page (#embeddings). // Service health, catch-up/ingest/backfill processing, manual embed and // indexing, every index, stored-embedding browser, and search test — // over the existing /v1/rag admin surface. |
+| `#140 ui/embeddings-inspect.js` | 13297 | 262 | 0 | — | Embeddings page: duplicate entries, raw record inspector, and // key-slice image visualizations. Split from embeddings-page.js for // the file-size ceiling; self-contained over the same admin routes. |
 
 ## Symbols
 

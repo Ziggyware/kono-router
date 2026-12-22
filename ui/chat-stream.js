@@ -225,7 +225,7 @@ for await (const { data, comment } of sse(res, signal)) {
   }
   if (j.provider) k.provider = j.provider;
   if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
-  if (j.kono) { k.tuple = j.kono.tuple_id ?? k.tuple; k.degraded ||= j.kono.degraded === true; k.rounds = j.kono.tool_rounds ?? k.rounds; if (j.kono.usage) k.usage = j.kono.usage; }
+  if (j.kono) { k.tuple = j.kono.tuple_id ?? k.tuple; k.degraded ||= j.kono.degraded === true; k.rounds = j.kono.tool_rounds ?? k.rounds; k.localFallback ||= j.kono.local_fallback === true; if (j.kono.usage) k.usage = j.kono.usage; }
   if (performance.now() - streamSave.at > (globalThis.konoTiming?.('timing_stream_save') ?? 15000)) { streamSave.at = performance.now(); saveConv(cs); }
   repaint();
 }

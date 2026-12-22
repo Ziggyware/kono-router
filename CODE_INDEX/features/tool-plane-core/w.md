@@ -7,7 +7,10 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 - **Functions & symbols (3) by file:**
   - `ui/workspace-kit-editor.js`: `jsonHasDuplicateKeys` (L227–268), `wspFormatCode` (L270–420)
   - `ui/workspace-find.js`: `findParseFilters` (L24–37)
-- **Tests (37):**
+- **Tests (40):**
+  - `tests/web_deep_research_test.ts :: web_search: deep research raises the limit and reads the top pages`
+  - `tests/web_deep_research_test.ts :: web_search: explicit tool arguments win over deep defaults`
+  - `tests/web_deep_research_test.ts :: web_search: standard keeps the legacy defaults`
   - `tests/workflow_test.ts :: workflow passes only bounded direct dependency reports as untrusted context`
   - `tests/workflow_test.ts :: workflow records bounded status without task or report text and isolates tenants`
   - `tests/workflow_test.ts :: workflow records running steps before execution and updates waves without exposing tasks`

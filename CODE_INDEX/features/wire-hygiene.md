@@ -8,25 +8,24 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entropy collapses before commit and mid-stream; sanitises upstream errors and keeps degraded status notices out of model history.
 
-- **Related features:** `chat-completions`, `upstream-dispatch`, `tool-plane-core`, `learning-kernel`
+- **Related features:** `upstream-dispatch`, `chat-completions`, `tool-plane-core`, `learning-kernel`
 - **Files (2):**
   - `engine/dispatch/wire.ts` — primary module
   - `routes/dispatch/degraded.ts` — primary module
-- **Functions & symbols (36) by file:**
+- **Functions & symbols (34) by file:**
   - `engine/dispatch/wire.ts`: `stripCodeForWireCheck` (L122–149), `detectWireBlob` (L213–253), `sanitizeUpstreamError` (L258–266), `verifyCleanText` (L268–286), `POISON_REGEX` (L1–2), `computeShannonEntropy` (L8–22), `startsWithWireBlob` (L180–208), `isUnresolvedDocStartLine` (L52–77), `DOC_START_OPENERS` (L35–39), `isUndecidedWirePrefix` (L88–117), `hasPageAdjacency` (L154–172), `WireBlobKind` (L28–28)
   - `routes/dispatch/degraded.ts`: `degradationMessage` (L18–33), `degradedMeta` (L53–75), `degradedSse` (L80–96), `degradedCompletion` (L100–115), `dominantKind` (L9–16), `DegradedOpts` (L37–49)
-  - `engine/dispatch/upstream.ts`: `openUpstreamInner` (L138–270)
-  - `ui/core.js`: `cleanErrorText` (L387–393), `isHtmlResponse` (L377–380), `hasRawHttpHeaders` (L382–385)
-  - `ui/chat-persistence.js`: `wireHistory` (L376–379), `isRouterStatusMsg` (L374–375)
+  - `engine/dispatch/upstream.ts`: `openUpstreamInner` (L155–287)
+  - `ui/core.js`: `cleanErrorText` (L397–403), `isHtmlResponse` (L387–390), `hasRawHttpHeaders` (L392–395)
+  - `ui/chat-persistence.js`: `wireHistory` (L420–423), `isRouterStatusMsg` (L418–419)
   - `engine/dispatch/failure.ts`: `classifyFailure` (L253–301), `makeFailure` (L124–163), `failureAdvice` (L419–431)
-  - `routes/chat.ts`: `registerChat` (L24–129), `POST /v1/chat/completions` (L25–128)
-  - `routes/chat/idle.ts`: `chatEventBody` (L415–446), `enrichChatError` (L72–92), `keepalive` (L363–411)
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
+  - `routes/chat/idle.ts`: `enrichChatError` (L72–92), `chatEventBody` (L415–446)
   - `engine/dispatch/exhaustion.ts`: `formatAttempts` (L115–120)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–58)
   - `engine/dispatch/sse.ts`: `parseDeltas` (L286–360)
-- **Tests (36):**
-  - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`
+  - `routes/chat/local-fallback.ts`: `localFallbackCompletion` (L41–75)
+- **Tests (33):**
   - `tests/chat_fastfail_test.ts :: Packet C enriched frame: structured fields and the bracketed message text agree`
   - `tests/chat_fastfail_test.ts :: kono mirror supplies kind/attempts/endpoints when j.error is bare`
   - `tests/chat_fastfail_test.ts :: message-text fallback recovers gateway-deadline and rate-limit kinds`
@@ -34,8 +33,6 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `tests/chat_fastfail_test.ts :: structured error fields win over message text when Packet C ships them`
   - `tests/chat_lifetime_test.ts :: SSE body cancellation aborts immediately during pending source next`
   - `tests/chat_lifetime_test.ts :: chatEventBody closes with a terminal frame on source error`
-  - `tests/chat_lifetime_test.ts :: keepalive does not extend the wall budget even when the source hangs`
-  - `tests/chat_lifetime_test.ts :: keepalive frames a generator error instead of ending silently`
   - `tests/chat_lifetime_test.ts :: successful SSE completes without cancellation error and clears lifetime`
   - `tests/chat_questions_test.ts :: ask_user: run() returns a record-only acknowledgement, never an answer`
   - `tests/chat_questions_test.ts :: client-execution mechanism: partition only trusts caller-declared names`

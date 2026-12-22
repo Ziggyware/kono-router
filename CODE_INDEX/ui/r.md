@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#131 ui/rag-panel.js` | 18373 | 394 | 0 | — | Knowledge index (RAG) panel: collections, indexing and hybrid search // over the REST surface in routes/rag.ts (which shares the tool-plane // rag_index/rag_search/rag_collections implementations). Collections are // scoped to the current session namespace like every other tool s |
-| `#134 ui/runs-banner.js` | 8736 | 163 | 0 | — | Reattach banner: interrupted runs (gateway cutoff, disconnect, reload) // stay resumable on the server (routes/chat/runs.ts). This panel lists // the caller's checkpointed/stale-running runs and resumes them in place: // salvaged streamed text seeds a new assistant message, then |
+| `#138 ui/rag-panel.js` | 18373 | 394 | 0 | — | Knowledge index (RAG) panel: collections, indexing and hybrid search // over the REST surface in routes/rag.ts (which shares the tool-plane // rag_index/rag_search/rag_collections implementations). Collections are // scoped to the current session namespace like every other tool s |
+| `#141 ui/runs-banner.js` | 9260 | 175 | 0 | — | Reattach banner: interrupted runs (gateway cutoff, disconnect, reload) // stay resumable on the server (routes/chat/runs.ts). This panel lists // the caller's checkpointed/stale-running runs and resumes them in place: // salvaged streamed text seeds a new assistant message, then |
 
 ## Symbols
 
@@ -17,6 +17,6 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 _No top-level declarations (pure side-effect boot script)._
 
-### `ui/runs-banner.js` (8.5 KB, 163 lines)
+### `ui/runs-banner.js` (9.0 KB, 175 lines)
 
 _No top-level declarations (pure side-effect boot script)._

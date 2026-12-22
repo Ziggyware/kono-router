@@ -4,7 +4,7 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (108) by file:**
+- **Functions & symbols (110) by file:**
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `routes/tool-source.ts`: `registerToolSourceRoutes` (L12–121), `PUT /v1/tools/:name/source` (L76–119), `GET /v1/tools/:name/source` (L25–74)
   - `routes/tools.ts`: `TOOL_FLAVORS` (L31–31), `registerToolsRoutes` (L72–426), `GET /v1/tools` (L77–135), `POST /v1/tools/execute` (L192–286), `GET /v1/tools/disabled` (L375–408), `POST /v1/tools/forge` (L290–301), `filterDisabledWire` (L50–70), `DELETE /v1/tools/forge/:name` (L304–312), `POST /v1/tools/:name/disable` (L410–416), `POST /v1/tools/:name/enable` (L419–425), `POST /v1/tools/:name/evolve` (L331–334), `POST /v1/tools/:name/variants/:variant_id/promote` (L337–340), `GET /v1/tools/:name/parameter-defaults` (L141–149), `POST /v1/tools/:name/parameter-defaults` (L151–176), `DELETE /v1/tools/:name/parameter-defaults` (L178–190), `GET /v1/tools/:name/lineage` (L325–328), `POST /v1/tools/:name/pin` (L349–354), `TOOL_TIMEOUT_MAX_MS` (L37–37), `POST /v1/tools/:name/variants/:variant_id/retire` (L343–346), `GET /v1/tools/speciation` (L320–322), `GET /v1/storage/status` (L75–75)
@@ -16,23 +16,66 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `engine/tool-settings.ts`: `effectiveToolParameters` (L31–47), `registerToolParameters` (L6–30)
   - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–30)
   - `toolbox/team.ts`: `parseAgentReport` (L64–94), `toolsForRole` (L58–60)
-  - `ui/thinking-markdown.js`: `extractStreamingFile` (L189–207), `mdProseHtml` (L87–152)
+  - `ui/thinking-markdown.js`: `extractStreamingFile` (L189–210), `mdProseHtml` (L87–152)
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113)
+  - `ui/task-board-ui.js`: `taskBoardOpenMap` (L22–24), `taskBoardCall` (L160–166)
   - `ui/task-modes-components.js`: `toolCallPaths` (L123–131)
   - `ui/traces.js`: `trParseJson` (L69–74)
   - `routes/traces.ts`: `registerTraces` (L10–66)
-- **Tests (122):**
+- **Tests (164):**
   - `tests/task_assignment_lifecycle_test.ts :: agent_team: auto-creates, assigns, activates before spawn, settles after`
   - `tests/task_assignment_lifecycle_test.ts :: agent_workflow: steps tracked pending→active→done/blocked with assignees`
   - `tests/task_assignment_lifecycle_test.ts :: task board: assign names owner, activates, history and owner filter`
+  - `tests/task_calls_under_test.ts :: calls: a failed call shows its error line under the task`
+  - `tests/task_calls_under_test.ts :: calls: earlier-turn calls are carried and new ones append`
+  - `tests/task_calls_under_test.ts :: calls: explicit task_id binding attaches even outside the active window`
+  - `tests/task_calls_under_test.ts :: calls: nothing nests on a task that never started`
+  - `tests/task_calls_under_test.ts :: calls: the task row renders the call lines under it`
+  - `tests/task_calls_under_test.ts :: calls: tool calls made while a task is active nest under that task`
   - `tests/task_dedupe_test.ts :: file task and agent add with same title converge`
   - `tests/task_dedupe_test.ts :: pre-existing open duplicate without marker is adopted, not duplicated`
   - `tests/task_dedupe_test.ts :: task add: concurrent identical creates converge on one task`
   - `tests/task_dedupe_test.ts :: task add: re-adding an open title merges instead of duplicating`
   - `tests/task_dedupe_test.ts :: task add: terminal task does not block fresh work; done add settles open duplicate`
   - `tests/task_dedupe_test.ts :: task update: rename/reopen into an existing open title is refused`
+  - `tests/task_display_dedupe_test.ts :: breadth: a title past one line is refused with where the detail belongs`
+  - `tests/task_display_dedupe_test.ts :: dedupe: concurrent creates with the same title converge on one task`
+  - `tests/task_display_dedupe_test.ts :: duplication: a finished add shows ONE row — its stream:… row is dropped`
+  - `tests/task_display_dedupe_test.ts :: duplication: a retry still in flight shows a second row only while running`
+  - `tests/task_features_test.ts :: calculation features need expected-value tests and unit evidence`
+  - `tests/task_features_test.ts :: cancelling a feature cancels its open sub-tasks; done work stays done`
+  - `tests/task_features_test.ts :: manual sub-task + cancelled phase does not wedge the chain`
+  - `tests/task_features_test.ts :: rollup + strict completion: feature is done only when its sub-tasks are`
+  - `tests/task_features_test.ts :: task add kind=feature: parent + five chained sub-tasks`
   - `tests/task_parts_test.ts :: task add: multi-part task creates one task per part`
   - `tests/task_parts_test.ts :: task add: split_parts=false and acceptance-array tasks stay single`
+  - `tests/task_perf_multitask_test.ts :: list: ready is the parallel queue — open tasks with no unmet dependencies`
+  - `tests/task_perf_multitask_test.ts :: multi-tasking: batch assign activates pending tasks for concurrent agents`
+  - `tests/task_perf_multitask_test.ts :: multi-tasking: batch cancel cascades per feature and aggregates cancelled_children`
+  - `tests/task_perf_multitask_test.ts :: multi-tasking: ids settles many tasks in one call; gates fail per task, successes land`
+  - `tests/task_perf_multitask_test.ts :: perf: cancel cascades through putMany; clear deletes through delMany`
+  - `tests/task_perf_multitask_test.ts :: perf: one board scan per task op (claims and rollups reuse the loaded board)`
+  - `tests/task_perf_multitask_test.ts :: perf: update scans the board once (was 3: op, parent rollup, response rollup)`
+  - `tests/task_quality_speed_test.ts :: quality: 6+ criteria reads as several tasks (INVEST: Small) and points at sub-tasks`
+  - `tests/task_quality_speed_test.ts :: quality: suggestions are advisory — gates still pass without them and are not auto-inserted`
+  - `tests/task_quality_speed_test.ts :: quality: unmeasurable criteria are flagged with Given/When/Then guidance`
+  - `tests/task_quality_speed_test.ts :: quality: vague titles are flagged (SMART: Specific) with a rewrite hint`
+  - `tests/task_quality_speed_test.ts :: speed: auto-advance never bypasses completion gates`
+  - `tests/task_quality_speed_test.ts :: speed: completing a feature phase auto-starts the next chained phase`
+  - `tests/task_quality_speed_test.ts :: speed: finishing a task auto-starts the pending work waiting on it (activated_next)`
+  - `tests/task_quality_speed_test.ts :: speed: multi-dependency tasks activate once, when the last blocker clears`
+  - `tests/task_quality_speed_test.ts :: subtasks: one call decomposes a feature into (optionally chained) sub-tasks`
+  - `tests/task_quality_speed_test.ts :: subtasks: unchained entries are parallel work with no depends_on`
+  - `tests/task_stream_msgs_test.ts :: msgs: earlier turns' messages carry; the user's request text never nests`
+  - `tests/task_stream_msgs_test.ts :: msgs: the live tail refreshes in place as it streams`
+  - `tests/task_stream_msgs_test.ts :: msgs: the row renders the message lines under the calls`
+  - `tests/task_stream_msgs_test.ts :: msgs: what the agent said while the task ran nests under it`
+  - `tests/task_update_flows_test.ts :: add done with evidence= records proof, and the agent-team log flow completes`
+  - `tests/task_update_flows_test.ts :: update done with empty evidence: 'evidence is empty', not a phantom missing criterion`
+  - `tests/task_update_flows_test.ts :: update done without evidence: error says how to record it`
+  - `tests/task_update_flows_test.ts :: update done: verification keyed by a paraphrased criterion is called out as unmatched`
+  - `tests/task_update_flows_test.ts :: update done: verification matches case/quote/punctuation-insensitively and clipped restatements`
+  - `tests/task_update_flows_test.ts :: update: blank/null title keeps the current title instead of failing with 'title is required'`
   - `tests/timeouts_park_test.ts :: ask_user parks: no expiry by default, late answer still lands`
   - `tests/timeouts_park_test.ts :: resume restores pending patch card exactly (fs_write new file +179, cut, resume, apply)`
   - `tests/tool_defaults_settings_test.ts :: settings: Tools section + advanced collapse wiring present`

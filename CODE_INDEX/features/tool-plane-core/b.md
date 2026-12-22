@@ -5,7 +5,7 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
 - **Functions & symbols (6) by file:**
-  - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–134)
+  - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–145)
   - `math/bandit.ts`: `modelSimilarity` (L103–119), `discountedPosterior` (L42–55), `wilsonLowerBound` (L59–70), `sampleBeta` (L29–33)
   - `ui/boost-profiles.js`: `boostImport` (L22–35)
 - **Tests (17):**

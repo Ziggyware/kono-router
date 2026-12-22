@@ -35,7 +35,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tool-plane/skills.ts`: `skillSummary` (L166–190), `emptyToolSkill` (L88–103)
   - `state.ts`: `FORGED_TOOLS` (L229–229), `TOOL_SKILLS` (L195–195)
   - `routes/tool-source.ts`: `registerToolSourceRoutes` (L12–121)
-  - `tool-plane/execute.ts`: `executeTool` (L182–366), `isStatefulTool` (L391–394)
+  - `tool-plane/execute.ts`: `executeTool` (L182–375), `isStatefulTool` (L400–403)
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `util.ts`: `toolSkillsSnapshot` (L36–47), `toolPlaneTotals` (L51–62)
   - `engine/dispatch/skills.ts`: `atomicUpdateToolSkill` (L58–83), `toolSkillRecordsFor` (L37–49), `getToolSkillRecord` (L29–31)
@@ -44,7 +44,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tools-text.ts`: `isPlainObject` (L10–12)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182)
   - `ui/viz-dag.js`: `VDAG_STATUS_COLOR` (L13–13)
-- **Tests (117):**
+- **Tests (120):**
   - `tests/admin_fail_closed_test.ts :: KV write failure still applies in-process and reports durable: false`
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
@@ -75,6 +75,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/evaluation_test.ts :: evaluation compares multiple explicit checks without returning source`
   - `tests/evaluation_test.ts :: evaluation rejects empty substring and bounded totals`
   - `tests/failing_messages_regression_test.ts :: msg: disabled tools vanished — include_disabled lists them marked (admin)`
+  - `tests/file_completeness_test.ts :: completeness: a failed write envelope never shows schema-default repair notes as issues`
   - `tests/forged_alias_test.ts :: forged tools cannot shadow built-in names or aliases, including persisted definitions`
   - `tests/forged_alias_test.ts :: hydration purges stale forged defs with reserved names instead of retrying forever`
   - `tests/forged_sandbox_test.ts :: forged sandbox: SSRF guard refuses private addresses and non-HTTP schemes`
@@ -113,6 +114,8 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/speciation_test.ts :: promotionDecision: evidence floor, competence, latency gate`
   - `tests/speciation_test.ts :: specialize shape: eligibility follows the sampled arg patterns`
   - `tests/task_dedupe_test.ts :: task update: rename/reopen into an existing open title is refused`
+  - `tests/task_display_dedupe_test.ts :: breadth: a title past one line is refused with where the detail belongs`
+  - `tests/task_perf_multitask_test.ts :: multi-tasking: batch assign activates pending tasks for concurrent agents`
   - `tests/tool_execution_hardening_test.ts :: native JSON arguments receive the same byte cap as serialized arguments`
   - `tests/tool_execution_hardening_test.ts :: non-finite runtime limits fall back to safe defaults`
   - `tests/tool_execution_hardening_test.ts :: oversized tool batches return an explicit result for every submitted call`

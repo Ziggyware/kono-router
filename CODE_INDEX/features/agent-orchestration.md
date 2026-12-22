@@ -38,12 +38,12 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `host/support.ts`: `clampInt` (L31–33), `isRecord` (L35–37), `note` (L39–46), `preview` (L64–67), `tailCap` (L82–85), `safeStringify` (L127–135), `errText` (L144–147), `goalText` (L260–267), `withDeadline` (L205–227), `byteLen` (L50–52), `abortable` (L176–201), `digest` (L55–62), `clampNum` (L27–29), `shortId` (L249–251), `isAbort` (L137–142), `newTraceparent` (L253–257), `extractJson` (L89–125), `elide` (L71–80), `sleep` (L149–172), `raceSoft` (L231–246), `encoder` (L48–48), `DEFAULT_LIMITS` (L14–25)
   - `routes/agent-run/route.ts`: `registerAgentRun` (L119–263), `POST /v1/agent/run` (L120–262), `executeRun` (L12–108), `persistRun` (L111–113)
   - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `ChatLifetime.signal` (L78–78), `ChatLifetime.dispose` (L176–183), `optionalPreflight` (L187–202)
-  - `ui/hljs-core.js`: `r.value` (L24–24)
   - `routes/agent-run/internal.ts`: `toolName` (L163–165), `internalChat` (L64–110), `parsePlan` (L134–148), `parseVerdict` (L150–161), `ChatMessage` (L9–9), `ToolExec` (L11–11), `ChatResult` (L13–18), `Subtask` (L20–20), `Step` (L22–27), `RunState` (L29–33), `Hooks` (L35–38), `ChatCtx` (L41–46), `DegradedError` (L49–55), `extractJson` (L118–132)
   - `host/contracts.ts`: `Json` (L17–17), `CallPurpose` (L194–194), `PlanSource` (L340–340), `StageName` (L387–394), `ChunkKind` (L322–322), `Chunk` (L324–338), `ChunkPlan` (L342–354), `TaskClass` (L26–33), `Severity` (L53–53), `Note` (L57–62), `HostContext` (L64–73), `ToolDecl` (L75–80), `SamplingParams` (L82–100), `RequestLimits` (L102–123), `ToolsRequest` (L125–125), `HostRequest` (L127–154), `ChunkStatus` (L360–360), `ChunkResult` (L362–374), `Assembled` (L376–381), `Role` (L19–19), `RoutingMode` (L23–23), `ToolCall` (L35–39), `ChatMessage` (L41–47), `CandidateRef` (L160–172), `RankQuery` (L174–182), `CandidatePort` (L184–188), `ModelCall` (L196–214), `ModelReply` (L216–226), `ModelPort` (L228–230), `ToolResult` (L236–244), `ToolRunOptions` (L246–250), `ToolPort` (L252–256), `PromptContributor` (L262–271), `ToolSelection` (L277–282), `PromptPart` (L284–289), `BudgetSplit` (L291–296), `BuildManifest` (L298–309), `BuiltRequest` (L311–316), `Phase` (L396–396), `HostEvent` (L398–415), `EventSink` (L417–417), `StageSummary` (L419–424), `RouteReport` (L430–451), `HostResponse` (L453–459), `Clock` (L465–467), `IdSource` (L469–471), `HostPorts` (L473–481), `HostRouter` (L483–488)
+  - `ui/hljs-core.js`: `r.value` (L24–24)
   - `toolbox/rag-backfill-runs.ts`: `processChatRun` (L369–439), `processToolRun` (L487–555)
   - `toolbox/rag-backfill-sources.ts`: `runTraceSource` (L71–101), `runCatalogSource` (L103–149), `runSkillsSource` (L151–200)
-  - `ui/core.js`: `chatRequest` (L333–374)
+  - `ui/core.js`: `chatRequest` (L336–384)
   - `scripts/chat-probe.ts`: `req` (L13–25)
   - `scripts/live-verify.ts`: `fetchText` (L199–206), `fetchStreamText` (L208–226)
   - `ui/boost-run.js`: `boostStop` (L51–55)
@@ -55,7 +55,7 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `toolbox/rag-backfill-workspace.ts`: `runWorkspaceKind` (L42–214), `runRepoCodeSource` (L219–290)
   - `toolbox/rag-backfill-deadline.ts`: `withBackfillDeadline` (L57–99)
   - `ui/chat-conversations.js`: `closeConv` (L132–145)
-- **Tests (78):**
+- **Tests (79):**
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound aborts a run with no usable output as a timeout, not budget exhaustion`
@@ -84,6 +84,7 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/chat_timeout_test.mjs :: ordinary requests abort at the fixed 1800s wall clock`
   - `tests/chat_timeout_test.mjs :: real HTTP stream resets inactivity and aborts a stalled body`
   - `tests/chat_timeout_test.mjs :: user stop cancels a stalled response rather than being reported as a timeout`
+  - `tests/conn_gate_test.ts :: conn gate: abort while queued rejects and loses the place`
   - `tests/durable_workflow_test.ts :: cancellation during an agent call preserves an uncertain claim`
   - `tests/editor_ide2_test.ts :: complex generators execute: event bus, cache, queue, pagination, permissions, client`
   - `tests/execution_protocol_test.ts :: deliberation nudge names the action and forbids narration`

@@ -104,7 +104,7 @@ Covers: `chat-completions`, `toolbox-builtins`, `tool-plane-core`, `workspace-vf
 
 ### `tests/chat_production_gaps_test.ts` (10 tests)
 
-Covers: `chat-completions`, `dashboard-shell`, `pages-security`, `learning-kernel`, `tool-plane-core`, `speciation`, `workspace-vfs`
+Covers: `chat-completions`, `dashboard-shell`, `pages-security`, `learning-kernel`, `tool-plane-core`, `speciation`, `workspace-vfs`, `shared-contracts`
 
 - L27 `gaps: malformed chat body is a 400, not a degraded 200` → `chat-completions`, `dashboard-shell`, `pages-security`
 - L36 `gaps: conversation saved timestamp cannot poison the stale-save guard` → `chat-completions`, `dashboard-shell`, `pages-security`
@@ -115,4 +115,4 @@ Covers: `chat-completions`, `dashboard-shell`, `pages-security`, `learning-kerne
 - L113 `gaps: task list output is bounded with an honest truncation flag` → `tool-plane-core`
 - L121 `gaps: SSE parser handles CR boundaries, trailing block, and caps runaway buffers` → `chat-completions`, `dashboard-shell`
 - L140 `gaps: streamInto tolerates malformed frames and hostile tool-call indices` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
-- L172 `gaps: task snapshot derivation bounds hostile ids/assignees/board size` → `chat-completions`
+- L172 `gaps: task snapshot derivation bounds hostile ids/assignees/board size` → `tool-plane-core`, `chat-completions`, `shared-contracts`

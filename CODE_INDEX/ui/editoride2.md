@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#78 ui/editor-ide2-core.js` | 19119 | 352 | 30 | `workspace-studio`, `chat-completions` | Second IDE layer (pure, DOM-free): outline, breadcrumbs, markers, // hotspots, duplicate blocks, unused symbols, complexity, censuses, // secret scan, and selection transforms JSON/CSV/entities/case/align/ // renumber/color/epoch/Emmet/JSDoc/test-stub. Commands live in // editor- Provides globals: `I2_DEF, i2Lines, i2Mask, ide2AlignAssignments, ide2Breadcrumbs, ide2CaseExtra, ide2ColorConvert, ide2Complexity`… |
+| `#83 ui/editor-ide2-core.js` | 21021 | 389 | 31 | `workspace-studio`, `chat-completions` | Second IDE layer (pure, DOM-free): outline, breadcrumbs, markers, // hotspots, duplicate blocks, unused symbols, complexity, censuses, // secret scan, and selection transforms JSON/CSV/entities/case/align/ // renumber/color/epoch/Emmet/JSDoc/test-stub. Commands live in // editor- Provides globals: `I2_DEF, i2Lines, i2Mask, ide2AlignAssignments, ide2Breadcrumbs, ide2CaseExtra, ide2ColorConvert, ide2Complexity`… |
 
 ## Symbols
 
-### `ui/editor-ide2-core.js` (18.7 KB, 352 lines)
+### `ui/editor-ide2-core.js` (20.5 KB, 389 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -45,5 +45,6 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `ide2Emmet` | function | 272–306 | 1823 | `ide2Emmet(abbr)` | `workspace-studio`, `chat-completions` | — | ← test: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys (tests/editor_ide2_test.ts), editorIdeCommands (ui/editor-ide-commands.js) · uses: ?children, ?classes, ?id, ?text |
 | `ide2FunctionAt` | function | 307–315 | 558 | `ide2FunctionAt(src, caret)` | — | i2Lines, ide2FunctionSpans, ide2Outline | ← ide2Jsdoc, ide2TestStub · uses: f, ?o, ?p |
 | `ide2Jsdoc` | function | 316–325 | 556 | `ide2Jsdoc(src, caret)` | `workspace-studio`, `chat-completions` | i2Lines, ide2FunctionAt | ← test: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys (tests/editor_ide2_test.ts), editorIdeCommands (ui/editor-ide-commands.js) |
-| `ide2TestStub` | function | 326–332 | 442 | `ide2TestStub(src, caret)` | `workspace-studio`, `chat-completions` | ide2FunctionAt | ← test: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys (tests/editor_ide2_test.ts), editorIdeCommands (ui/editor-ide-commands.js) |
-| `ide2SortObjectKeys` | function | 333–350 | 887 | `ide2SortObjectKeys(text)` | `chat-completions`, `workspace-studio` | ide2JsonTransform | ← test: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys (tests/editor_ide2_test.ts), editorIdeCommands (ui/editor-ide-commands.js) · uses: ?e |
+| `ide2FixtureArg` | function | 327–335 | 628 | `ide2FixtureArg(name)` | — | — | — |
+| `ide2TestStub` | function | 341–369 | 1290 | `ide2TestStub(src, caret)` | `workspace-studio`, `chat-completions` | ide2FunctionAt | ← test: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys (tests/editor_ide2_test.ts), editorIdeCommands (ui/editor-ide-commands.js) |
+| `ide2SortObjectKeys` | function | 370–387 | 887 | `ide2SortObjectKeys(text)` | `chat-completions`, `workspace-studio` | ide2JsonTransform | ← test: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys (tests/editor_ide2_test.ts), editorIdeCommands (ui/editor-ide-commands.js) · uses: ?e |

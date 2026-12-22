@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#89 ui/github-browser.js` | 19136 | 361 | 11 | — | GitHub integration: browse repositories, browse a repo's code // files and classes, pull a class into the workspace, and auto-hook // it into the current editor file with an import. When the pulled // class name conflicts with a name already in the current file, the // user choos Provides globals: `GHB_CLASS, ghbConflict, ghbExtractClass, ghbHook, ghbInsertImport, ghbParseClasses, ghbPullDecision, ghbRelativeImport`… |
-| `#111 ui/github-linked.js` | 20519 | 369 | 11 | — | Linked GitHub repositories, per chat. Linking a repo copies its // source into this chat's workspace under github/<owner>-<repo>/, so // the agent sees it with the normal fs tools (and RAG live-indexing), // the files show in the editor file view, and local copies are // editable Provides globals: `GHL_MAX_BYTES, GHL_MAX_FILES, GHL_MAX_REPOS, GHL_SECRET_NAME, GHL_SKIP_DIR, GHL_TEXT, GHL_TEXT_NAME, ghlGlobRegex`… |
+| `#94 ui/github-browser.js` | 19136 | 361 | 11 | — | GitHub integration: browse repositories, browse a repo's code // files and classes, pull a class into the workspace, and auto-hook // it into the current editor file with an import. When the pulled // class name conflicts with a name already in the current file, the // user choos Provides globals: `GHB_CLASS, ghbConflict, ghbExtractClass, ghbHook, ghbInsertImport, ghbParseClasses, ghbPullDecision, ghbRelativeImport`… |
+| `#118 ui/github-linked.js` | 20519 | 369 | 11 | — | Linked GitHub repositories, per chat. Linking a repo copies its // source into this chat's workspace under github/<owner>-<repo>/, so // the agent sees it with the normal fs tools (and RAG live-indexing), // the files show in the editor file view, and local copies are // editable Provides globals: `GHL_MAX_BYTES, GHL_MAX_FILES, GHL_MAX_REPOS, GHL_SECRET_NAME, GHL_SKIP_DIR, GHL_TEXT, GHL_TEXT_NAME, ghlGlobRegex`… |
 
 ## Symbols
 

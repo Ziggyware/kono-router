@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#36 ui/chat-deadlines.js` | 4962 | 94 | 0 | `chat-completions` | Server-reported countdowns are advisory snapshots, never client timeout clocks. Provides globals: `ChatDeadlineView` |
+| `#39 ui/chat-deadlines.js` | 4962 | 94 | 0 | `chat-completions` | Server-reported countdowns are advisory snapshots, never client timeout clocks. Provides globals: `ChatDeadlineView` |
 
 ## Symbols
 

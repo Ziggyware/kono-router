@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#34 ui/chat-render-diff.js` | 16426 | 316 | 10 | — | Timeline diff rendering for the chat transcript: unified-diff previews // for file-edit rows (synthesized from request args or rendered from the // real server diff) and the tl-diff grid with gutters and collapsed hunks. // Split out of ui/chat-render-tools.js to stay under the 2 Provides globals: `EDIT_TOOL_NAMES, _toolArgsObj, _unifiedDiffFromEdit, renderRawDiffHtml, renderToolDiffHtml, tlDiffHtml, tlDiffLines, tlDiffSegmentHtml`… |
+| `#37 ui/chat-render-diff.js` | 16426 | 316 | 10 | — | Timeline diff rendering for the chat transcript: unified-diff previews // for file-edit rows (synthesized from request args or rendered from the // real server diff) and the tl-diff grid with gutters and collapsed hunks. // Split out of ui/chat-render-tools.js to stay under the 2 Provides globals: `EDIT_TOOL_NAMES, _toolArgsObj, _unifiedDiffFromEdit, renderRawDiffHtml, renderToolDiffHtml, tlDiffHtml, tlDiffLines, tlDiffSegmentHtml`… |
 
 ## Symbols
 

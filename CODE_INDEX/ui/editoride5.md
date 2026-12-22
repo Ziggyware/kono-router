@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#83 ui/editor-ide5-core.js` | 24362 | 534 | 54 | — | IDE layer 5: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide5_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `I5_KEYWORDS, IDE5_CATALOG, IDE5_FIXES, i5Camel, i5Lines, i5Pascal, i5Words, ide5ArrayToJsonLines`… |
+| `#88 ui/editor-ide5-core.js` | 24362 | 534 | 54 | — | IDE layer 5: pure transforms/reports/generators (no DOM), unit-tested in // tests/editor_ide5_test.ts. Commands wiring lives in editor-ide-commands.js. Provides globals: `I5_KEYWORDS, IDE5_CATALOG, IDE5_FIXES, i5Camel, i5Lines, i5Pascal, i5Words, ide5ArrayToJsonLines`… |
 
 ## Symbols
 

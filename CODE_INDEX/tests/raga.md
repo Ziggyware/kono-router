@@ -51,17 +51,17 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/rag_admin_inspect_test.ts` (2 tests)
 
-Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+Covers: `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 
 - L24 `vecSlices: slices, top dims, histogram, series` → `toolbox-builtins`
-- L54 `duplicates: exact copies, shared refs, broken shared, raw header` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L54 `duplicates: exact copies, shared refs, broken shared, raw header` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 
 ### `tests/rag_admin_query_test.ts` (2 tests)
 
-Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+Covers: `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 
-- L23 `audit + cleanup removes invalid rows and empty indexes only` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L67 `query assortment: facets, groups, similar, invalid, context` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L23 `audit + cleanup removes invalid rows and empty indexes only` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L67 `query assortment: facets, groups, similar, invalid, context` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 
 ### `tests/rag_api_test.ts` (5 tests)
 

@@ -87,12 +87,12 @@ Covers: `tool-plane-core`, `workspace-vfs`, `chat-completions`, `speciation`
 
 ### `tests/workspace_restore_recovery_test.ts` (7 tests)
 
-Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+Covers: `toolbox-builtins`, `tool-plane-core`, `agent-loop`, `shared-contracts`
 
-- L8 `restore creates a discoverable safety checkpoint and can undo a completed restore` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L25 `partial restore exposes a safety id and a damaged workspace can be recovered` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L50 `stale restore confirmation does not create backup or modify files` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L62 `backup storage failure leaves the workspace untouched` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L79 `restore protects its target checkpoint during retention pruning` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L91 `safety checkpoint restore works with Deno KV` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L105 `memory and KV listings return the same relative keys` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L8 `restore creates a discoverable safety checkpoint and can undo a completed restore` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L25 `partial restore exposes a safety id and a damaged workspace can be recovered` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L50 `stale restore confirmation does not create backup or modify files` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L62 `backup storage failure leaves the workspace untouched` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L79 `restore protects its target checkpoint during retention pruning` → `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
+- L91 `safety checkpoint restore works with Deno KV` → `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
+- L105 `memory and KV listings return the same relative keys` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`

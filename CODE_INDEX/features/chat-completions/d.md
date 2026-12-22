@@ -6,13 +6,13 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (15) by file:**
   - `routes/chat/dispatch.ts`: `createChatDispatch` (L28–347)
-  - `routes/dispatch/degraded.ts`: `degradedCompletion` (L100–115), `degradationMessage` (L18–33)
   - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114), `refreshDisabledToolsFromKv` (L71–100), `isToolDisabled` (L126–128)
   - `toolbox/compute/data.ts`: `dataTool` (L7–151)
   - `engine/deadline.ts`: `isUpstreamSilenceTimeout` (L171–174), `checkpointSaveTimeoutMs` (L198–200), `patchDecisionMs` (L220–222), `specificAttemptMs` (L280–282)
+  - `routes/dispatch/degraded.ts`: `degradedCompletion` (L100–115), `degradationMessage` (L18–33)
   - `host/decompose.ts`: `decompose` (L306–474)
-  - `engine/stall/detect.ts`: `detectStall` (L8–139)
   - `engine/speciation/dispatch.ts`: `runVariantExecution` (L135–192)
+  - `engine/stall/detect.ts`: `detectStall` (L8–139)
 - **Tests (44):**
   - `tests/deadline_authority_test.ts :: deadline authority: tier budgets match the old per-mode defaults`
   - `tests/deadline_authority_test.ts :: deadline authority: upstream, stall, bench and specific-endpoint budgets`

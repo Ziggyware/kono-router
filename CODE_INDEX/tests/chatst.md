@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/chat_stream_rows_test.ts` | 9227 | 164 | 5 | — | — |
-| `tests/chat_stream_thinking_display_test.ts` | 6676 | 105 | 4 | — | Streaming display spec: thinking shown in a 6-line view, never auto-scrolled; // view; tool calls under that thinking item in an expanded // "tool calls" group, first call expanded, sections // parameters/stdout/stderr (+stdwarn only with warnings); new // thinking collapses the |
+| `tests/chat_stream_thinking_display_test.ts` | 7255 | 109 | 4 | — | Streaming display spec: thinking shown in a 6-line view, never auto-scrolled; // view; tool calls under that thinking item in an expanded // "tool calls" group, first call expanded, sections // parameters/stdout/stderr (+stdwarn only with warnings); new // thinking collapses the |
 
 ## Symbols
 
@@ -25,18 +25,18 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `test: tracker counts chars and keeps only first 8 / latest 24` | effect | 26–41 | 650 | `test("tracker counts chars and keeps only first 8 / latest 24", () => { const t = new StreamAttemptTracker("a#1", "provA", "m1", "provA::m1", 0, "code"); t.observe("Hello, "); t.o…` | `chat-completions` | StreamAttemptTracker.observe, StreamAttemptTracker.payload, StreamAttemptTracker.shouldEmit, assert, eq | uses: StreamAttemptTracker |
 | `loadRows` | function (async) | 43–52 | 522 | `async loadRows()` | — | — | uses: ?meta |
 
-### `tests/chat_stream_thinking_display_test.ts` (6.5 KB, 105 lines)
+### `tests/chat_stream_thinking_display_test.ts` (7.1 KB, 109 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `assert` | function | 8–10 | 111 | `assert(ok: unknown, message = "assertion failed"): asserts ok` | — | — | ← test: stream display: 6-line thinking CSS + live reasoning shown, never auto-scrolled, test: stream display: consecutive thinking rounds group under one expanded main block, test: stream display: no warnings means no stdwarn; stderr section still present, test: stream display: parameters/stdout/stderr/stdwarn sections in order, expanded |
-| `loadApi` | function (async) | 12–28 | 1157 | `async loadApi(messages: unknown[])` | `chat-completions`, `workspace-studio`, `workspace-vfs` | readUiBundle, esc | ← test: stream display: consecutive thinking rounds group under one expanded main block, test: stream display: no warnings means no stdwarn; stderr section still present, test: stream display: parameters/stdout/stderr/stdwarn sections in order, expanded · uses: readUiBundle |
+| `assert` | function | 8–10 | 111 | `assert(ok: unknown, message = "assertion failed"): asserts ok` | — | — | ← test: stream display: consecutive thinking rounds group under one expanded main block, test: stream display: no warnings means no stdwarn; empty stderr section is absent, test: stream display: scroll-window clamp + live reasoning shown as it arrives, test: stream display: sections in order, calm by default — only the failure's reason opens |
+| `loadApi` | function (async) | 12–28 | 1157 | `async loadApi(messages: unknown[])` | `chat-completions`, `workspace-studio`, `workspace-vfs` | readUiBundle, esc | ← test: stream display: consecutive thinking rounds group under one expanded main block, test: stream display: no warnings means no stdwarn; empty stderr section is absent, test: stream display: sections in order, calm by default — only the failure's reason opens · uses: readUiBundle |
 | `ev` | arrow | 30–30 | 47 | `ev = (label: string)` | — | — | ← turn |
-| `turn` | function | 31–44 | 384 | `turn(executed: Array<Record<string, any>>)` | — | ev | ← test: stream display: consecutive thinking rounds group under one expanded main block, test: stream display: no warnings means no stdwarn; stderr section still present, test: stream display: parameters/stdout/stderr/stdwarn sections in order, expanded |
-| `test: stream display: consecutive thinking rounds group under one expanded main block` | effect (async) | 46–64 | 1672 | `Deno.test("stream display: consecutive thinking rounds group under one expanded main block", async () => { const m = turn([ { id: "a", name: "fs_read", tool: "fs_read", round: 1, …` | — | assert, loadApi, turn, timelineHtml | — |
-| `test: stream display: parameters/stdout/stderr/stdwarn sections in order, expanded` | effect (async) | 66–82 | 1318 | `Deno.test("stream display: parameters/stdout/stderr/stdwarn sections in order, expanded", async () => { const m = turn([ { id: "b", name: "fs_write", tool: "fs_write", round: 2, o…` | — | assert, loadApi, turn, timelineHtml, toolRowsFor | — |
-| `test: stream display: no warnings means no stdwarn; stderr section still present` | effect (async) | 84–93 | 675 | `Deno.test("stream display: no warnings means no stdwarn; stderr section still present", async () => { const m = turn([ { id: "b", name: "fs_read", tool: "fs_read", round: 2, ok: t…` | — | assert, loadApi, turn, timelineHtml | — |
-| `test: stream display: 6-line thinking CSS + live reasoning shown, never auto-scrolled` | effect (async) | 95–104 | 921 | `Deno.test("stream display: 6-line thinking CSS + live reasoning shown, never auto-scrolled", async () => { const css = await Deno.readTextFile(new URL("../ui/cli.css", import.meta…` | — | assert | uses: ?meta |
+| `turn` | function | 31–44 | 384 | `turn(executed: Array<Record<string, any>>)` | — | ev | ← test: stream display: consecutive thinking rounds group under one expanded main block, test: stream display: no warnings means no stdwarn; empty stderr section is absent, test: stream display: sections in order, calm by default — only the failure's reason opens |
+| `test: stream display: consecutive thinking rounds group under one expanded main block` | effect (async) | 46–64 | 1693 | `Deno.test("stream display: consecutive thinking rounds group under one expanded main block", async () => { const m = turn([ { id: "a", name: "fs_read", tool: "fs_read", round: 1, …` | — | assert, loadApi, turn, timelineHtml | — |
+| `test: stream display: sections in order, calm by default — only the failure's reason opens` | effect (async) | 66–83 | 1464 | `Deno.test("stream display: sections in order, calm by default — only the failure's reason opens", async () => { const m = turn([ { id: "b", name: "fs_write", tool: "fs_write", rou…` | — | assert, loadApi, turn, timelineHtml, toolRowsFor | — |
+| `test: stream display: no warnings means no stdwarn; empty stderr section is absent` | effect (async) | 85–94 | 652 | `Deno.test("stream display: no warnings means no stdwarn; empty stderr section is absent", async () => { const m = turn([ { id: "b", name: "fs_read", tool: "fs_read", round: 2, ok:…` | — | assert, loadApi, turn, timelineHtml | — |
+| `test: stream display: scroll-window clamp + live reasoning shown as it arrives` | effect (async) | 96–108 | 1356 | `Deno.test("stream display: scroll-window clamp + live reasoning shown as it arrives", async () => { const css = await Deno.readTextFile(new URL("../ui/cli.css", import.meta.url));…` | — | assert | uses: ?meta |
 
 ## Test suite index
 
@@ -48,9 +48,9 @@ Covers: `chat-completions`, `workspace-vfs`
 
 ### `tests/chat_stream_thinking_display_test.ts` (4 tests)
 
-Covers: `chat-completions`, `workspace-studio`, `workspace-vfs`, `upstream-dispatch`
+Covers: `chat-completions`, `workspace-studio`, `workspace-vfs`
 
 - L46 `stream display: consecutive thinking rounds group under one expanded main block` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L66 `stream display: parameters/stdout/stderr/stdwarn sections in order, expanded` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L84 `stream display: no warnings means no stdwarn; stderr section still present` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L95 `stream display: 6-line thinking CSS + live reasoning shown, never auto-scrolled` → `upstream-dispatch`
+- L66 `stream display: sections in order, calm by default — only the failure's reason opens` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L85 `stream display: no warnings means no stdwarn; empty stderr section is absent` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L96 `stream display: scroll-window clamp + live reasoning shown as it arrives` → —

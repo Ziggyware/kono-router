@@ -6,8 +6,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (6) by file:**
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182), `signalFor` (L30–33), `headerObject` (L35–43), `readCapped` (L45–81), `Fetched` (L9–18), `FetchOpts` (L20–28)
-- **Tests (8):**
+- **Tests (9):**
   - `tests/failing_messages_regression_test.ts :: msg: rows said 'task' / 'used fs_list' — descriptors describe what happened`
+  - `tests/file_completeness_test.ts :: completeness: strings and templates never count as structure`
   - `tests/file_references_test.ts :: extractReferences: packages and URLs are not file references`
   - `tests/file_references_test.ts :: fs_move rewrites references; fs_write new file repairs broken refs; fs_file_refs graph`
   - `tests/file_references_test.ts :: planNewFileReferences: broken ref repaired, ambiguous left alone`

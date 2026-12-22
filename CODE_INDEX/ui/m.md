@@ -8,10 +8,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#49 ui/media.js` | 8303 | 153 | 9 | `images`, `chat-completions` | // MEDIA // Provides globals: `gallery, genMedia, genOnce, imageSettings, loadMediaPrefs, mBusy, mLoop, mediaModelsLoaded`… |
-| `#50 ui/models.js` | 6544 | 114 | 10 | `dashboard-shell` | Model choices shared by chat and generation settings. Provides globals: `IMAGE_GROUP, LANE_GROUP, LANE_IDS, MODEL_WEIGHT_PRESETS, caps, catalog, cleanVendor, groupedModels`… |
-| `#51 ui/models-budget.js` | 3300 | 44 | 6 | `dashboard-shell` | Use the smallest advertised context; provider metadata is only a hint. Provides globals: `automaticBudget, chatTokenBudget, currentAutoCap, estimatePromptTokens, modelContext, updateModelHint` |
-| `#52 ui/models-picker.js` | 11589 | 186 | 11 | `dashboard-shell` | The model browser in Settings is driven by the composer #cmodel — the // single model source. There is no #pmodel anymore: picking a result sets // #cmodel (persisted under the "cmodel" store key, not a PARAM) and the // capability/context filters narrow the list. Provides globals: `LANE_DESC, alignCmodelMenu, chooseModel, closeCmodelMenu, closeModelResults, cmodelIndex, cmodelItems, cmodelMenu`… |
+| `#52 ui/media.js` | 8303 | 153 | 9 | `images`, `chat-completions` | // MEDIA // Provides globals: `gallery, genMedia, genOnce, imageSettings, loadMediaPrefs, mBusy, mLoop, mediaModelsLoaded`… |
+| `#53 ui/models.js` | 6544 | 114 | 10 | `dashboard-shell` | Model choices shared by chat and generation settings. Provides globals: `IMAGE_GROUP, LANE_GROUP, LANE_IDS, MODEL_WEIGHT_PRESETS, caps, catalog, cleanVendor, groupedModels`… |
+| `#54 ui/models-budget.js` | 3300 | 44 | 6 | `dashboard-shell` | Use the smallest advertised context; provider metadata is only a hint. Provides globals: `automaticBudget, chatTokenBudget, currentAutoCap, estimatePromptTokens, modelContext, updateModelHint` |
+| `#55 ui/models-picker.js` | 11589 | 186 | 11 | `dashboard-shell` | The model browser in Settings is driven by the composer #cmodel — the // single model source. There is no #pmodel anymore: picking a result sets // #cmodel (persisted under the "cmodel" store key, not a PARAM) and the // capability/context filters narrow the list. Provides globals: `LANE_DESC, alignCmodelMenu, chooseModel, closeCmodelMenu, closeModelResults, cmodelIndex, cmodelItems, cmodelMenu`… |
 
 ## Symbols
 

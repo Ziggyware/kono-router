@@ -44,16 +44,6 @@ function requestTaskTitle(fragment) {
   if (s.length > 100) s = s.slice(0, 99).replace(/\s+\S*$/, "") + "…";
   return s ? s[0].toUpperCase() + s.slice(1) : "";
 }
-// Each planned task is a FEATURE: the board turns it into one feature task
-// plus scope / design / implement / test / complete sub-tasks (the same five
-// phases as toolbox/task-features.ts PHASE_KINDS — keep them aligned).
-const FEATURE_PHASES = [
-  { kind: "scope", label: "Scope" },
-  { kind: "design", label: "Design" },
-  { kind: "implement", label: "Implement" },
-  { kind: "test", label: "Test" },
-  { kind: "complete", label: "Complete" },
-];
 const GENERIC_TASK_ACCEPTANCE = /^(?:completed and verified|checked and reported)\b/i;
 /** "Build a starfield with zoom controls, a settings panel and a legend" →
  *  ["Build a starfield", "Zoom controls", "Settings panel", "Legend"]: a
@@ -186,10 +176,10 @@ function queuedTaskCalls(item) {
       status: "pending",
       assignee: task.assignee,
       ...(task.priority ? { priority: task.priority } : {}),
-      // One FEATURE per planned task: the board adds the five phase
-      // sub-tasks. Only real (non-boilerplate) criteria ride along; they
-      // are verified at the feature's "complete" phase.
-      kind: "feature",
+      // Plain tasks, not features: a feature fans out to six board
+      // entries per request and the extra sub-task churn (read, update,
+      // evidence per phase) is what was bogging the system down. Feature
+      // kind stays available explicitly; it is just not created by default.
       ...((task.acceptance ?? []).filter((c) => !GENERIC_TASK_ACCEPTANCE.test(c)).length
         ? { acceptance: task.acceptance.filter((c) => !GENERIC_TASK_ACCEPTANCE.test(c)) } : {}),
       notes: `Queued while the previous reply was still running; part ${i + 1} of ${plan.length} for this request — do in order.\n\n${String(item.text ?? "").slice(0, 3500)}`,

@@ -8,10 +8,15 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `engine/mesh/forged.ts`: `registerForgedTool` (L352–384), `forgeTool` (L394–400), `retireForgedTool` (L411–423), `validateForgedDef` (L315–346), `assertForgedNameAvailable` (L309–313), `forgedMapKey` (L25–28), `forgedKvKey` (L38–41), `getForgedDef` (L31–33), `forgedNamespace` (L44–46)
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182)
   - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70)
-- **Tests (25):**
+- **Tests (30):**
   - `tests/failing_messages_regression_test.ts :: msg: 'Resume hit HTTP 502/503/429 retrying' — health-gated backoff, park-not-fail`
   - `tests/failing_messages_regression_test.ts :: msg: HTML-200 provider page shown as content — wrong_shape, never content`
   - `tests/failing_messages_regression_test.ts :: msg: disabled tools vanished — include_disabled lists them marked (admin)`
+  - `tests/file_completeness_test.ts :: completeness: a failed write envelope never shows schema-default repair notes as issues`
+  - `tests/file_completeness_test.ts :: completeness: a truncated source file is refused, complete writes land`
+  - `tests/file_completeness_test.ts :: completeness: append chunks and binary are not judged mid-stream`
+  - `tests/file_completeness_test.ts :: completeness: stub bodies are refused and named`
+  - `tests/file_completeness_test.ts :: completeness: the refusal names the offending function(s)`
   - `tests/file_references_test.ts :: fs_move rewrites references; fs_write new file repairs broken refs; fs_file_refs graph`
   - `tests/file_references_test.ts :: planNewFileReferences: broken ref repaired, ambiguous left alone`
   - `tests/file_tasks_test.ts :: changed file with no open task adds update-references task, deduped`

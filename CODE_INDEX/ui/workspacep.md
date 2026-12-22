@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#102 ui/workspace-preview.js` | 18434 | 312 | 10 | `workspace-vfs` | // chat \| workspace, where the workspace is (tree / inspector) \| live view. // The live view assembles the project from its entry point in the browser: // every file is read whole (paged past fs_read's line cap, batched 16 per // request, cached by bytes+mtime), CSS and classic s Provides globals: `WSP_HOST, WSP_JS, WSP_MODULE_ASSET, WSP_RUN, WSP_SPEC, b64utf8, wspAssemble, wspCompiled`… |
-| `#103 ui/workspace-prelude.js` | 14027 | 221 | 7 | `workspace-vfs` | Hooks an opaque-origin sandbox lacks. fetch() of a workspace path is served // from the snapshot; storage falls back to an in-memory Storage persisted to // the parent; pushState keeps its state when the URL part is refused; links // to workspace pages navigate the live view inst Provides globals: `WSP_PRELUDE, wspBuild, wspBuildIfStale, wspBuildOnce, wspDocNow, wspPreviewVisible, wspSchedule, wspScheduleNow` |
+| `#107 ui/workspace-preview.js` | 18434 | 312 | 10 | `workspace-vfs` | // chat \| workspace, where the workspace is (tree / inspector) \| live view. // The live view assembles the project from its entry point in the browser: // every file is read whole (paged past fs_read's line cap, batched 16 per // request, cached by bytes+mtime), CSS and classic s Provides globals: `WSP_HOST, WSP_JS, WSP_MODULE_ASSET, WSP_RUN, WSP_SPEC, b64utf8, wspAssemble, wspCompiled`… |
+| `#108 ui/workspace-prelude.js` | 15077 | 243 | 7 | `workspace-vfs` | Hooks an opaque-origin sandbox lacks. fetch() of a workspace path is served // from the snapshot; storage falls back to an in-memory Storage persisted to // the parent; pushState keeps its state when the URL part is refused; links // to workspace pages navigate the live view inst Provides globals: `WSP_PRELUDE, wspBuild, wspBuildIfStale, wspBuildOnce, wspDocNow, wspPreviewVisible, wspSchedule, wspScheduleNow` |
 
 ## Symbols
 
@@ -33,15 +33,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `WSP_MODULE_ASSET` | const | 134–134 | 201 | `WSP_MODULE_ASSET = /\.(json\|css\|svg\|md\|markdown\|txt\|xml\|csv\|glsl\|frag\|vert\|geom\|comp\|tesc\|tese\|hlsl\|hlsli\|fx…` | `workspace-vfs` | — | ← wspAssemble |
 | `wspAssemble` | function (async) | 136–310 | 10440 | `async wspAssemble(page, opts = {})` | `workspace-vfs`, `chat-completions`, `workspace-studio` | Ledger.emit, Parser.parse, esc, store, rootOf, WSP_JS +6 | ← wspBuildOnce (ui/workspace-prelude.js), wspDocNow (ui/workspace-prelude.js), wspTestDoc (ui/workspace-runner.js) · uses: ?body, esc, ?seen, store, ?t, ?text, wsp, ?wspLog |
 
-### `ui/workspace-prelude.js` (13.7 KB, 221 lines)
+### `ui/workspace-prelude.js` (14.7 KB, 243 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `WSP_PRELUDE` | const | 5–98 | 7421 | `WSP_PRELUDE = `(function(FS, DIR, HOST, LS){ ${KONO_INSPECT_SRC} function localPath(u){ try { var s = t…` | `workspace-vfs` | — | — |
 | `wspPreviewVisible` | function | 102–108 | 377 | `wspPreviewVisible()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $ | ← wspBuild, wspBuildIfStale · uses: $, current, wsp, ?wspIsMobile, ?wspPaneMode |
-| `wspBuild` | function | 109–124 | 732 | `wspBuild(force = false, pageOverride = "")` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspBuildOnce, wspPreviewVisible | ← wspProbe (ui/workspace-console.js), wspChoosePane (ui/workspace-editor.js), wspTab (ui/workspace-editor.js), kitAction (ui/workspace-kit-tools.js) +3 · uses: wsp, ?wspConBadge, ?wspRunSettled |
-| `wspBuildOnce` | function (async) | 125–203 | 4023 | `async wspBuildOnce(pageOverride = "")` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, sessionId, globalThis.konoTiming, sbxTranspileDoc, sbxWrap, wspAssemble +5 | ← wspBuild · uses: $, ?cap, f, sbxTranspileDoc, sbxWrap, sessionId, wsFiles, wsp |
-| `wspSchedule` | arrow | 204–204 | 153 | `wspSchedule = (ms)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming | ← wspRenderEditor (ui/workspace-editor.js), wspOnFiles (ui/workspace-layout.js), wspScheduleNow · uses: wsp |
-| `wspScheduleNow` | arrow | 205–205 | 37 | `wspScheduleNow = ()` | `workspace-vfs`, `workspace-studio` | wspSchedule | — |
-| `wspBuildIfStale` | function | 208–211 | 196 | `wspBuildIfStale()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, wspBuild, wspPreviewVisible | uses: $, wsp |
-| `wspDocNow` | function (async) | 213–219 | 296 | `async wspDocNow()` | `workspace-vfs`, `workspace-studio` | wspAssemble, wspEntry, wspFetch, wspSig, wsFiles | uses: f, wsFiles, wsp, wspAssemble, wspEntry, wspFetch, wspSig |
+| `wspBuild` | function | 109–146 | 1782 | `wspBuild(force = false, pageOverride = "")` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspBuildOnce, wspPreviewVisible | ← test: wspBuild watchdog releases a stalled build for everyone waiting on it (tests/hang_guards_test.ts), wspProbe (ui/workspace-console.js), wspChoosePane (ui/workspace-editor.js), wspTab (ui/workspace-editor.js) +4 · uses: ?run, wsp, ?wspConBadge, ?wspLog, ?wspRunSettled |
+| `wspBuildOnce` | function (async) | 147–225 | 4023 | `async wspBuildOnce(pageOverride = "")` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, sessionId, globalThis.konoTiming, sbxTranspileDoc, sbxWrap, wspAssemble +5 | ← wspBuild · uses: $, ?cap, f, sbxTranspileDoc, sbxWrap, sessionId, wsFiles, wsp |
+| `wspSchedule` | arrow | 226–226 | 153 | `wspSchedule = (ms)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming | ← wspRenderEditor (ui/workspace-editor.js), wspOnFiles (ui/workspace-layout.js), wspScheduleNow · uses: wsp |
+| `wspScheduleNow` | arrow | 227–227 | 37 | `wspScheduleNow = ()` | `workspace-vfs`, `workspace-studio` | wspSchedule | — |
+| `wspBuildIfStale` | function | 230–233 | 196 | `wspBuildIfStale()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, wspBuild, wspPreviewVisible | uses: $, wsp |
+| `wspDocNow` | function (async) | 235–241 | 296 | `async wspDocNow()` | `workspace-vfs`, `workspace-studio` | wspAssemble, wspEntry, wspFetch, wspSig, wsFiles | uses: f, wsFiles, wsp, wspAssemble, wspEntry, wspFetch, wspSig |

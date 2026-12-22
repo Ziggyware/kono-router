@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#42 ui/chat-resume.js` | 10532 | 215 | 4 | `chat-completions` | // Checkpoint resume must survive a host deploy restart: the edge answers // 502/503 (HTML) while the new instance spins up, then 429 (HTML) when // retry traffic piles onto the edge. The router itself never 429s chat // or resume traffic (main.ts exempts both), so an HTML 429/50 Provides globals: `KONO_RESUME_BACKOFF_MS, KONO_RESUME_TRANSIENT, KONO_RESUME_WINDOW_MS, KonoResumeCompleted, KonoResumeParked, KonoResumeWaiting, konoResumeBackoffMs, konoResumeCause`… |
+| `#45 ui/chat-resume.js` | 10532 | 215 | 4 | `chat-completions` | // Checkpoint resume must survive a host deploy restart: the edge answers // 502/503 (HTML) while the new instance spins up, then 429 (HTML) when // retry traffic piles onto the edge. The router itself never 429s chat // or resume traffic (main.ts exempts both), so an HTML 429/50 Provides globals: `KONO_RESUME_BACKOFF_MS, KONO_RESUME_TRANSIENT, KONO_RESUME_WINDOW_MS, KonoResumeCompleted, KonoResumeParked, KonoResumeWaiting, konoResumeBackoffMs, konoResumeCause`… |
 
 ## Symbols
 

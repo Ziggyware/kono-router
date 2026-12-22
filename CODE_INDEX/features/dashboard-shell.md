@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Shell markup, markdown/highlight pipeline, view routing, docked drawers and focus/Escape accessibility, theme, connection fallback, validated conversation preferences, model budgets and AI field notches.
 
-- **Entry points:** `GET /health`, `GET /v1/admin/environment`, `GET /v1/rag/admin/chunks`, `GET /v1/rag/admin/duplicates`, `GET /v1/rag/admin/query`, `GET /v1/rag/admin/record`, `GET /v1/rag/jobs`, `GET /v1/rag/jobs/:id`, `GET /v1/traces/:id`, `POST /v1/tools/:name/evolve`, `PUT /v1/admin/environment`
+- **Entry points:** `DELETE /v1/admin/onnx`, `GET /health`, `GET /v1/admin/onnx`, `GET /v1/auth/google/callback`, `GET /v1/auth/google/start`, `GET /v1/rag/admin/chunks`, `GET /v1/rag/admin/duplicates`, `GET /v1/rag/admin/query`, `GET /v1/rag/admin/record`, `GET /v1/rag/jobs`, `GET /v1/rag/jobs/:id`, `GET /v1/traces/:id`
 - **Related features:** `chat-completions`, `workspace-vfs`, `tool-plane-core`, `workspace-studio`, `learning-kernel`
-- **Files (21):**
+- **Files (22):**
   - `ui/core-markdown.js` — primary module
   - `ui/core-shell.js` — primary module
   - `ui/core.js` — primary module
@@ -21,20 +21,21 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/ui2-notches.js` — primary module
   - `ui/ui2.js` — primary module
   - `ui/core-layout.js` — primary module
-  - `ui/preferences.js` — primary module
   - `ui/preferences-view.js` — primary module
+  - `ui/preferences.js` — primary module
   - `ui/viz-frame.js` — primary feature of vizSvgEl
   - `ui/viz.js` — primary feature of vizEsc
   - `ui/boot.js` — primary module
+  - `routes/auth.ts` — primary feature of secureCookie
   - `ui/tools-speciation.js` — primary feature of spRenderLineage
   - `ui/improvement-view.js` — primary feature of improvementRenderComparison
   - `ui/boot-theme.js` — primary module
   - `ui/traces-viz.js` — primary feature of tvSpanInspector
   - `routes/rag-admin.ts` — primary feature of GET /v1/rag/admin/chunks
   - `ui/error-diag.js` — primary feature of konoSafePath
-- **Functions & symbols (374) by file:**
+- **Functions & symbols (384) by file:**
   - `ui/core-markdown.js`: `postProcessCode` (L212–245), `renderMd` (L247–276), `highlightCode` (L35–183), `copyText` (L198–210), `hljsEnsure` (L10–32), `hljsCore` (L8–8), `hljsLoading` (L9–9), `HLJS_LANGS` (L7–7), `hljsCorePromise` (L8–8), `mdlib` (L185–194), `MD` (L195–195)
-  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `creds` (L28–28), `apiBase` (L35–35), `hostOf` (L36–36), `netNote` (L84–88), `headers` (L98–105), `toast` (L109–113), `req` (L144–154), `reqOnce` (L155–329), `cleanErrorText` (L387–393), `sessionId` (L92–97), `isHtmlResponse` (L377–380), `netErr` (L52–59), `sse` (L400–443), `chatRequest` (L333–374), `httpErr` (L62–74), `isNetFail` (L38–38), `disableClientCache` (L123–131), `diagError` (L43–51), `isTransientHostErr` (L75–81), `clientCacheDisabled` (L120–120), `kfmt` (L7–7), `serverCacheNoted` (L132–132), `reqInflightGets` (L143–143), `store.get` (L9–9), `forceOriginFor` (L34–34), `globalThis.konoCacheStatus` (L121–121), `globalThis.konoCacheReenable` (L122–122), `ms` (L6–6), `hasRawHttpHeaders` (L382–385), `f` (L5–5), `originOf` (L37–37), `newSessionId` (L91–91), `store.set` (L10–10), `store.del` (L11–11), `preferences` (L14–14), `ORIGIN` (L27–27), `toastT` (L108–108)
+  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `creds` (L28–28), `apiBase` (L35–35), `hostOf` (L36–36), `netNote` (L84–88), `headers` (L98–105), `toast` (L109–113), `req` (L144–154), `reqOnce` (L155–332), `cleanErrorText` (L397–403), `sessionId` (L92–97), `isHtmlResponse` (L387–390), `netErr` (L52–59), `sse` (L410–453), `chatRequest` (L336–384), `httpErr` (L62–74), `isNetFail` (L38–38), `disableClientCache` (L123–131), `diagError` (L43–51), `isTransientHostErr` (L75–81), `clientCacheDisabled` (L120–120), `kfmt` (L7–7), `serverCacheNoted` (L132–132), `reqInflightGets` (L143–143), `store.get` (L9–9), `forceOriginFor` (L34–34), `globalThis.konoCacheStatus` (L121–121), `globalThis.konoCacheReenable` (L122–122), `ms` (L6–6), `hasRawHttpHeaders` (L392–395), `f` (L5–5), `originOf` (L37–37), `newSessionId` (L91–91), `store.set` (L10–10), `store.del` (L11–11), `preferences` (L14–14), `ORIGIN` (L27–27), `toastT` (L108–108)
   - `ui/editor-agentic.js`: `editorAgenticReview` (L15–27)
   - `ui/error-diag.js`: `konoDescribeCall` (L147–163), `konoDiagText` (L168–182), `konoSafePath` (L59–63), `konoPurposeFor` (L52–56), `konoClassifyShape` (L87–104), `konoEncodeUtf8` (L66–70), `konoDecodeUtf8` (L71–77), `konoCauseFor` (L121–143), `konoDiagHtml` (L186–189), `konoResponseDiag` (L210–214)
   - `ui/library-intel.js`: `openWorkspace` (L73–82), `wsDrawerOpen` (L85–91)
@@ -42,13 +43,13 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/models-budget.js`: `chatTokenBudget` (L21–25), `updateModelHint` (L33–43), `automaticBudget` (L11–20), `modelContext` (L2–5), `estimatePromptTokens` (L6–10), `currentAutoCap` (L27–32)
   - `ui/models-picker.js`: `showModelResults` (L10–28), `chooseModel` (L30–37), `showCmodelMenu` (L101–135), `pickCmodel` (L142–150), `closeCmodelMenu` (L136–141), `modelInput` (L7–7), `alignCmodelMenu` (L91–100), `globalThis.refreshCmodelMenu` (L185–185), `cmodelMetaLine` (L55–68), `cmodelToggle` (L50–50), `modelResults` (L7–7), `modelMatches` (L9–9), `closeModelResults` (L29–29), `cmodelMenu` (L50–50), `cmodelItems` (L51–51), `cmodelOptions` (L69–82), `cmodelSortBar` (L83–90), `modelIndex` (L9–9), `modelSearch` (L9–9), `cmodelIndex` (L51–51), `cmodelSort` (L52–52), `cmodelWeights` (L53–53), `LANE_DESC` (L54–54)
   - `ui/models.js`: `renderModelList` (L107–113), `groupedModels` (L76–106), `caps` (L32–32), `LANE_IDS` (L6–6), `catalog` (L2–2), `leafModelName` (L13–18), `modelScore` (L60–75), `LANE_GROUP` (L7–7), `IMAGE_GROUP` (L7–7), `routePreference` (L21–21), `cleanVendor` (L23–23), `modelVendor` (L24–30), `modelMeta` (L35–41), `mergeMeta` (L42–49), `MODEL_WEIGHT_PRESETS` (L52–59)
-  - `ui/preferences-view.js`: `applyPreferences` (L73–157), `persistPreferences` (L68–72), `ADVANCED_PREFERENCE` (L12–14), `UNRENDERED_PREFERENCE_KEYS` (L6–7), `preferenceFields` (L1–1), `advancedBoxes` (L15–15), `advancedBox` (L16–29)
-  - `ui/preferences.js`: `globalThis.konoTiming` (L159–159), `appendMessageTime` (L144–157), `parseImportedPreferences` (L167–178), `parsePreferences` (L130–139), `serializePreferences` (L163–166), `messageCreated` (L140–143), `KONO_EDITOR_TOKENS` (L6–29), `PREFERENCES` (L31–129)
+  - `ui/preferences-view.js`: `applyPreferences` (L73–163), `persistPreferences` (L68–72), `ADVANCED_PREFERENCE` (L12–14), `UNRENDERED_PREFERENCE_KEYS` (L6–7), `preferenceFields` (L1–1), `advancedBoxes` (L15–15), `advancedBox` (L16–29)
+  - `ui/preferences.js`: `globalThis.konoTiming` (L166–166), `appendMessageTime` (L151–164), `parseImportedPreferences` (L174–185), `parsePreferences` (L137–146), `serializePreferences` (L170–173), `messageCreated` (L147–150), `KONO_EDITOR_TOKENS` (L6–29), `PREFERENCES` (L31–136)
   - `ui/studio.js`: `runChatTool` (L35–60)
   - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPromote` (L245–256), `spRenderLineage` (L116–214), `spPin` (L236–243), `spRetire` (L258–266), `spRenderKpis` (L97–114), `spGate` (L48–54), `spRenderCycles` (L216–223)
   - `ui/tools.js`: `loadTools` (L68–85), `renderTools` (L129–164), `tpSaveDefaults` (L201–215), `renderToolSettings` (L230–238), `enter.tools` (L375–375), `tpClearDefaults` (L216–226), `tpToggle` (L251–263), `tpRun` (L166–199), `tpAdminStatus` (L295–311)
   - `ui/traces-detail.js`: `toggleLive` (L345–355), `openTrace` (L356–372), `trRenderRowInspector` (L200–260), `enter.traces` (L434–434), `loadTraces` (L332–344), `trEnsureDetail` (L187–194)
-  - `ui/ui2-nav.js`: `syncNav` (L5–20), `trapOverlayTab` (L131–141), `activeCustomOverlay` (L128–130), `openKeys` (L123–127), `PRIMARY` (L2–2), `navEl` (L3–3), `navFit` (L4–4), `goBase` (L21–21), `booted` (L22–22), `vt` (L22–22), `canVT` (L23–23), `scanQueued` (L81–81), `threadEl` (L98–98), `jumpBtn` (L98–98), `jumpState` (L108–111), `jumpBtn.onclick` (L113–119)
+  - `ui/ui2-nav.js`: `syncNav` (L5–20), `trapOverlayTab` (L139–149), `activeCustomOverlay` (L136–138), `openKeys` (L131–135), `PRIMARY` (L2–2), `navEl` (L3–3), `navFit` (L4–4), `goBase` (L21–21), `booted` (L22–22), `vt` (L22–22), `canVT` (L25–25), `scanQueued` (L89–89), `threadEl` (L106–106), `jumpBtn` (L106–106), `jumpState` (L116–119), `jumpBtn.onclick` (L121–127)
   - `ui/ui2-notches.js`: `foldSet` (L31–46), `foldMount` (L48–67), `openNotch` (L109–129), `askNotch` (L136–167), `tipShow` (L16–29), `mountNotches` (L90–103), `foldKey` (L15–15), `foldToggle` (L47–47), `closeNotch` (L131–134), `notchLabel` (L105–107), `tipHide` (L30–30), `notchTip` (L11–11), `folds` (L10–10), `notchHostFor` (L77–88), `notchField` (L75–75), `notchReplacement` (L75–75)
   - `ui/ui2.js`: `paintTheme` (L12–24), `cycleTheme` (L25–30), `openSheet` (L80–88), `closeSheets` (L89–98), `side.onclick` (L103–122), `refreshOverlays` (L62–66), `focusOverlay` (L71–74), `VIEW_META` (L47–53), `restoreOverlayFocus` (L75–79), `THEME_SEQ` (L9–9), `cvar` (L6–6), `themeResolved` (L11–11), `rememberOverlayTrigger` (L67–70), `REDUCED` (L4–4), `MQ_MOBILE` (L5–5), `themePref` (L10–10), `scrim` (L59–59), `moreSheet` (L59–59), `FOCUSABLE` (L60–60), `overlayReturnFocus` (L61–61), `progBar` (L33–33), `reqBase` (L34–34), `inflight` (L35–35), `progTimer` (L35–35), `side` (L59–59)
   - `ui/viz-frame.js`: `vizFmtPct` (L26–26), `vizCard` (L179–274), `vizFmtMs` (L24–24), `vizTipRows` (L130–132)
@@ -71,20 +72,20 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/task-modes-components.js`: `loadComponentMap` (L204–224), `selectedComponentId` (L275–278), `initComponentModes` (L354–383), `renderComponentSection` (L280–338), `setComponentModes` (L160–167), `clearComponentModes` (L169–174), `toggleComponentMode` (L340–352)
   - `ui/task-modes.js`: `initTaskModes` (L412–423), `syncShowMeToPreferences` (L347–358), `setModes` (L391–395), `currentBehaviorSelections` (L329–336), `renderModePicker` (L360–389), `readSelectedModes` (L338–340)
   - `ui/workspace-analyze.js`: `wiWorkspaceFind` (L87–127)
-  - `ui/improvement-data.js`: `improvementKey` (L33–33)
   - `ui/tools-source.js`: `tpSaveTool` (L126–151), `tpOpenWorkspace` (L152–161), `tpLoadSource` (L31–52), `tpWsWrite` (L84–90), `tpWsRead` (L91–97)
+  - `ui/improvement-data.js`: `improvementKey` (L33–33)
   - `ui/workspace-editor.js`: `wspDropClear` (L114–117), `wspSelect` (L199–205)
   - `ui/library-forge.js`: `fgpRenderRows` (L73–78), `fgpSetMode` (L110–118), `fgpCollect` (L88–108)
-  - `ui/chat-complete.js`: `complete` (L49–453), `answerToolCalls` (L455–468)
+  - `ui/chat-complete.js`: `complete` (L49–461), `answerToolCalls` (L463–476)
   - `ui/chat.js`: `closeSettings` (L53–60), `openChangelog` (L88–95)
-  - `ui/workspace-read.js`: `wsReadScope` (L7–7)
   - `ui/traces.js`: `upsert` (L18–26)
+  - `ui/workspace-read.js`: `wsReadScope` (L7–7)
   - `ui/boost-source.js`: `boostPlan` (L16–48)
-  - `ui/chat-render.js`: `msgEl` (L94–170), `thread.onclick` (L456–499), `paint` (L171–275), `paintTextView` (L507–545)
+  - `ui/chat-render.js`: `msgEl` (L94–179), `thread.onclick` (L540–617), `paint` (L180–309), `paintTextView` (L627–673)
   - `routes/provider-scoreboard.ts`: `registerProviderScoreboard` (L14–56), `GET /v1/providers/scoreboard` (L15–55)
   - `ui/pixel-events.js`: `pixelFailure` (L18–24)
-  - `ui/chat-persistence.js`: `saveConv` (L306–322), `putConv` (L249–286)
-  - `ui/chat-stream.js`: `streamInto` (L13–234)
+  - `ui/chat-persistence.js`: `saveConv` (L338–354), `putConv` (L263–318)
+  - `ui/chat-stream.js`: `streamInto` (L13–242)
   - `ui/boost-view.js`: `boostActivityRender` (L44–59)
   - `engine/bandwidth.ts`: `bandwidthMiddleware` (L88–186)
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
@@ -94,33 +95,37 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/workspace-preview.js`: `wspFetch` (L24–70)
   - `ui/improvement-io.js`: `improvementTool` (L5–11)
   - `ui/provider-scoreboard.js`: `loadProviderScoreboard` (L31–40)
+  - `ui/task-board-ui.js`: `taskBoardCall` (L160–166)
   - `ui/viz-dag.js`: `vdagLineage` (L18–161), `vdagOpColor` (L14–14), `vdagFlamegraph` (L220–311)
+  - `ui/sbx-diag.js`: `sbxDiag` (L16–230)
   - `ui/studio-generate.js`: `openFormModal` (L76–76)
   - `ui/viz-charts.js`: `vcForest` (L100–161), `vcPareto` (L164–228)
-  - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
+  - `ui/chat-render-settings.js`: `generationSettings` (L38–168)
   - `ui/chat-parallel.js`: `parFetch` (L15–24)
   - `compiler/retrieve.ts`: `signatureLine` (L76–82)
   - `embed-service/main.ts`: `handleEmbeddings` (L94–134)
   - `engine/mesh/delegation.ts`: `bearerToken` (L279–283)
   - `engine/response-cache.ts`: `cacheKey` (L160–169), `responseCacheMiddleware` (L171–239)
   - `routes/admin-password.ts`: `registerAdminPasswordRoutes` (L29–102), `POST /v1/admin/password` (L36–101)
-  - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27), `PUT /v1/admin/environment` (L17–26)
+  - `routes/auth.ts`: `secureCookie` (L15–18), `requestOrigin` (L20–24), `sessionFrom` (L32–35), `registerAuthRoutes` (L37–163), `GET /v1/auth/google/start` (L67–86), `GET /v1/auth/google/callback` (L88–111), `POST /v1/auth/google/logout` (L113–119), `POST /v1/auth/google/sync-keys` (L121–162)
   - `routes/key-pool.ts`: `POST /v1/admin/key-pool/keys` (L11–27), `DELETE /v1/admin/key-pool/keys` (L28–40)
+  - `routes/onnx.ts`: `registerOnnxRoutes` (L9–31), `PUT /v1/admin/onnx` (L19–28)
   - `routes/pages.ts`: `GET /ui/:file` (L229–244)
   - `routes/rag-admin.ts`: `GET /v1/rag/admin/chunks` (L49–61), `POST /v1/rag/admin/cleanup` (L70–77), `GET /v1/rag/admin/query` (L83–96), `POST /v1/rag/admin/dedupe` (L100–107), `GET /v1/rag/admin/duplicates` (L111–122), `GET /v1/rag/admin/record` (L126–136), `POST /v1/rag/admin/embed` (L139–165), `POST /v1/rag/admin/index-workspace` (L169–176), `POST /v1/rag/admin/index-file` (L178–206)
   - `routes/rag.ts`: `GET /v1/rag/jobs` (L309–319), `GET /v1/rag/jobs/:id` (L321–325), `POST /v1/rag/collections/:name/reindex` (L345–359), `POST /v1/embeddings` (L364–394), `POST /v1/rag/index` (L396–402), `POST /v1/rag/search` (L404–492), `GET /v1/rag/collections` (L494–503)
   - `routes/specific-endpoints.ts`: `POST /v1/admin/specific-endpoints/models` (L19–31)
   - `routes/tools.ts`: `POST /v1/tools/:name/evolve` (L331–334), `POST /v1/tools/:name/variants/:variant_id/promote` (L337–340), `POST /v1/tools/:name/pin` (L349–354)
   - `routes/traces.ts`: `GET /v1/traces` (L14–26)
-  - `ui/chat-queue-tasks.js`: `queuedTaskExecute` (L167–177)
+  - `ui/chat-queue-tasks.js`: `queuedTaskExecute` (L199–209)
   - `ui/chat-resume.js`: `konoResumeFetch` (L95–213)
   - `routes/chat/runs.ts`: `registerChatRuns` (L244–562), `POST /v1/chat/runs/:id/resume` (L291–515)
-  - `ui/editor-fold.js`: `editorFoldAttach.paintGutter` (L85–107)
+  - `ui/editor-fold.js`: `editorFoldAttach.paintGutter` (L85–127)
   - `scripts/chat-probe.ts`: `show` (L5–12)
   - `ui/chat-render-diff.js`: `renderRawDiffHtml` (L130–133), `tlDiffSegmentHtml` (L221–229)
   - `ui/boot.js`: `storageBannerAutoDismiss` (L17–19)
-- **Tests (138):**
+- **Tests (142):**
   - `tests/bandwidth_test.ts :: gzip shrinks compressible bodies, SSE untouched`
+  - `tests/call_dedupe_test.ts :: conversation save skips a PUT whose messages the server already has`
   - `tests/chat_activity_test.mjs :: F6: second cutoff during a resume surfaces instead of ending silently`
   - `tests/chat_activity_test.mjs :: activity distinguishes heartbeats, stalled progress, disconnected data and buffered mode`
   - `tests/chat_activity_test.mjs :: activity follows actual tool and model stages, and detects incomplete streams`
@@ -183,6 +188,8 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/chat_transcript_timeline_test.ts :: streaming: appends do not reset scroll position; completed rows are never rebuilt`
   - `tests/chat_transcript_timeline_test.ts :: streaming: expanding a row mid-stream survives 5+ frames with content updated`
   - `tests/chat_transcript_timeline_test.ts :: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing`
+  - `tests/chat_wire_test.ts :: wire recorder: each transmission appears exactly once, sent bytes as they went out`
+  - `tests/chat_wire_test.ts :: wire view: raw bytes stay exactly as transmitted, in the nested fold`
   - `tests/circuit_breaker_storm_test.ts :: health: force respects backoff, 429 floor and 5s min interval`
   - `tests/code_view_guard_test.ts :: resume 404 falls back instead of dead-ending`
   - `tests/command_palette_find_test.ts :: [ui] palette index: all settings, values, tools, properties; secrets hidden`
@@ -238,6 +245,7 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/multi_conversation_test.ts :: multi-conv: follow-up queue is capped and composer text survives refusal`
   - `tests/multi_conversation_test.ts :: multi-conv: queued task id reaches the agent without duplicates (static)`
   - `tests/neural_embed_test.ts :: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled`
+  - `tests/onnx_fallback_test.ts :: onnx fallback SSE mirrors the chunk contract with local provenance`
   - `tests/provider_exhaustion_test.ts :: [ui] failover progress + exhaustion payload through real chat-stream consumer`
   - `tests/providers_tested_update_overlay_test.ts :: [ui] update overlay polling: backoff, 429 floor, one timer, shared health client`
   - `tests/providers_tested_update_overlay_test.ts :: [ui] update overlay: health fail shows, new boot reloads, same boot hides`

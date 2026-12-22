@@ -55,7 +55,7 @@ Covers: `tool-plane-core`, `chat-completions`, `speciation`
 
 ### `tests/rag_code_test.ts` (11 tests)
 
-Covers: `toolbox-builtins`, `code-index`, `chat-completions`, `tool-plane-core`
+Covers: `toolbox-builtins`, `code-index`, `tool-plane-core`, `agent-loop`
 
 - L56 `rag code: a code chunk is complete only with signature + docstring + file + line range + symbol links` → `toolbox-builtins`, `code-index`
 - L88 `rag code: buildCodeChunk refuses a chunk without signature, file, or line range` → `toolbox-builtins`
@@ -63,8 +63,8 @@ Covers: `toolbox-builtins`, `code-index`, `chat-completions`, `tool-plane-core`
 - L170 `rag code: index chunks are re-embedded at RAG dims, never stored at the code-index 512 dims` → `toolbox-builtins`
 - L201 `rag code: symbol extractor finds top-level declarations with signatures, docstrings, and line ranges` → `toolbox-builtins`, `code-index`
 - L223 `rag code: doc chunks carry source path + section, split long sections` → `toolbox-builtins`
-- L251 `rag code: workspace indexing writes code chunks, then skips unchanged files on re-index` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L276 `rag code: workspace re-index re-embeds ONLY the changed file and removes its stale chunks` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L303 `rag code: workspace docs indexing writes sectioned doc chunks and skips unchanged docs` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L319 `rag code: workspace indexing respects the 5000-chunk ceiling before embedding (overflow dropped)` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L251 `rag code: workspace indexing writes code chunks, then skips unchanged files on re-index` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L276 `rag code: workspace re-index re-embeds ONLY the changed file and removes its stale chunks` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L303 `rag code: workspace docs indexing writes sectioned doc chunks and skips unchanged docs` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
+- L319 `rag code: workspace indexing respects the 5000-chunk ceiling before embedding (overflow dropped)` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 - L342 `rag code: repo index driver indexes CODE_INDEX data into rag-code and skips a matching fingerprint` → `toolbox-builtins`, `code-index`
