@@ -165,6 +165,12 @@ export interface HedgeAttemptEvent {
 }
 
 export interface HedgeHooks {
+  /** One tuple pinned by the run layer (the model that just completed a
+   *  tool round, or the last proven-good tuple from an earlier run in
+   *  this process): attempted even if `tried` names it, and ordered
+   *  before everything else. Tool rounds in one run pin the winner so
+   *  round N+1 launches it immediately instead of re-walking the catalog. */
+  preferTuple?: ScoredCandidate | null;
   onStall?: StallHandler;
   silenceBudgetMs?: number;
   /** Per-attempt lifecycle for the live provider stream rows. */
@@ -210,7 +216,11 @@ export async function hedgedDispatch(
   const hedgeMinMs = customPolicy ? base.hedgeMinMs : hedgeDelayMs(tier, mode, "MIN");
   const policy = { ...base, hedgeMinMs, hedgeMaxMs: Math.max(hedgeMinMs, customPolicy ? base.hedgeMaxMs : hedgeDelayMs(tier, mode, "MAX")), killFloorMs: floor, killCeilMs: killCeilMs(mode, floor) };
 
-  const pending = order.filter((c) => !tried.has(c.tupleId)).slice(0, maxAttempts);
+  const preferId = hooks?.preferTuple?.tupleId;
+  const pending = order
+    .filter((c) => !tried.has(c.tupleId) || c.tupleId === preferId)
+    .sort((a, b) => (a.tupleId === preferId ? -1 : b.tupleId === preferId ? 1 : 0))
+    .slice(0, maxAttempts);
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
   const busy = new Set<string>();
   const live = new Map<AbortController, ScoredCandidate>();

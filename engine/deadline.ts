@@ -106,6 +106,18 @@ export function benchResetWaitsMs(readEnv: EnvReader = liveEnv): number[] {
   return [timeoutSettingFrom(readEnv, "KONO_CHAT_BENCH_WAIT_MS", 5_000, 60_000)];
 }
 
+/** How long an auth/credits/WAF failure benches a whole provider (all of its
+ *  tuples) in the ranked pools. Those failure classes are properties of the
+ *  credential or the edge, not of one model, so sibling models fail
+ *  identically until a human fixes the key. Long by design (2 h); the
+ *  exhaustive sweep still re-attempts benched providers when the ranked pool
+ *  comes up empty (same contract as the provider breaker). 0 disables. */
+export function providerFatalMs(readEnv: EnvReader = liveEnv): number {
+  const raw = readEnv("KONO_PROVIDER_FATAL_MS");
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.min(86_400_000, Math.round(n)) : 7_200_000;
+}
+
 // --- Upstream ----------------------------------------------------------------
 
 /** First-token deadline per wire-negotiation attempt. */

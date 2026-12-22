@@ -108,6 +108,14 @@
         pushLine(a, "router", `${type.replace(/_/g, " ")}${k.round ? ` · round ${k.round}` : ""}${k.message ? ` · ${k.message}` : ""}`);
         return;
       }
+      if (type === "deadlines") {
+        // Keepalive telemetry: one line, updated in place — never a
+        // growing "deadlines ×N" tally (noise above the signal).
+        const r = k.routing;
+        const detail = r && r.tier ? ` · tier ${r.tier}/4 ${r.tier_label ?? ""}` : "";
+        upsertLine(a, "router", "deadlines", `deadlines${k.attempts != null ? ` · ${k.attempts} attempts` : ""}${detail}`);
+        return;
+      }
       if (type) { pushLine(a, "sys", `${type}${k.round ? ` · round ${k.round}` : ""}${k.status ? ` · ${k.status}` : ""}`); return; }
       // Type-less status heartbeats: run state + routing summary.
       const summary = k.routing?.summary ? String(k.routing.summary) : "";

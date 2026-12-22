@@ -1,5 +1,5 @@
 import { operationalNumber } from "../operational-settings.ts";
-import { PROVIDER_BREAKER } from "../../constants.ts";
+import { PROVIDER_BREAKER, PROVIDER_FATAL } from "../../constants.ts";
 import { ensureCatalogSynced } from "../../catalog-sync.ts";
 import { hydrateL1Cache, hydrateLearning } from "../../hydrate.ts";
 import { loadServiceJsonRegistry, providerModelHints } from "../registry.ts";
@@ -44,6 +44,12 @@ export async function getRankedCandidates(
   if (!opts.includeCoolingDown && !opts.unrestricted) {
     for (const [pid, state] of PROVIDER_BREAKER) {
       if (state.openUntil > now) activeProviderIds.delete(pid);
+    }
+    // Auth/credits/WAF-benched providers: every model behind the dead
+    // credential fails identically, so keep them out of the ranked pools.
+    for (const [pid, until] of PROVIDER_FATAL) {
+      if (until > now) activeProviderIds.delete(pid);
+      else PROVIDER_FATAL.delete(pid);
     }
   }
   const totalPulls = totalCatalogPulls(catalog);
