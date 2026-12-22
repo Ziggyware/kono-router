@@ -145,10 +145,16 @@ function failoverCap(envName: string, fallback: number): number {
   const n = raw?.trim() ? Number(raw) : NaN;
   return Number.isFinite(n) && n >= 0 ? Math.min(100_000, Math.round(n)) : fallback;
 }
-/** Try ALL providers before any error: these caps are loop guards set
- *  far past the configured provider count, not failover budgets. The
- *  real bound is candidate exhaustion — dispatch throws the structured
- *  ProvidersExhaustedError when no untried provider remains. */
+/** Loop guards for the re-dispatch loop, deliberately far above the
+ *  configured provider count: the 2026-12-13 directive is try ALL providers
+ *  before returning any form of error, so these are not failover budgets —
+ *  the real bounds are candidate exhaustion (structured
+ *  ProvidersExhaustedError) and, under KONO_ROUTING_V2, the first-token
+ *  SLO. The older Packet C cap of 3 conflicted with that directive
+ *  (see tests/chat_fastfail_packet_c_test.ts); tests/fastfail_repro_test.ts
+ *  (d) is accordingly stale. Per-tuple shape quarantine in
+ *  engine/providers/candidates.ts is the surgical bound on re-proving
+ *  deterministically unusable tuples; raise/lower via env per deployment. */
 export const MAX_MIDSTREAM_FAILOVERS = failoverCap("KONO_MAX_MIDSTREAM_FAILOVERS", 512);
 export const MAX_EMPTY_COMPLETIONS = failoverCap("KONO_MAX_EMPTY_COMPLETIONS", 512);
 export const MAX_RATE_LIMIT_FAILOVERS = failoverCap("KONO_MAX_RATE_LIMIT_FAILOVERS", 512);

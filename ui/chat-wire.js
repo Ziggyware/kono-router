@@ -112,8 +112,9 @@
         // Keepalive telemetry: one line, updated in place — never a
         // growing "deadlines ×N" tally (noise above the signal).
         const r = k.routing;
-        const detail = r && r.tier ? ` · tier ${r.tier}/4 ${r.tier_label ?? ""}` : "";
-        upsertLine(a, "router", "deadlines", `deadlines${k.attempts != null ? ` · ${k.attempts} attempts` : ""}${detail}`);
+        const phase = r && r.phase_v2 ? ` · ${r.phase_v2}` : (r && r.tier ? ` · tier ${r.tier}/4 ${r.tier_label ?? ""}` : "");
+        const slo = r && r.slo_remaining_ms != null ? ` · first token ≤ ${Math.max(0, Math.ceil(r.slo_remaining_ms / 1000))}s` : "";
+        upsertLine(a, "router", "deadlines", `deadlines${k.attempts != null ? ` · ${k.attempts} attempts` : ""}${phase}${slo}`);
         return;
       }
       if (type) { pushLine(a, "sys", `${type}${k.round ? ` · round ${k.round}` : ""}${k.status ? ` · ${k.status}` : ""}`); return; }

@@ -1,5 +1,5 @@
 import { operationalNumber } from "../operational-settings.ts";
-import { PROVIDER_BREAKER, PROVIDER_FATAL } from "../../constants.ts";
+import { PROVIDER_BREAKER, PROVIDER_FATAL, TUPLE_SHAPE_QUARANTINE } from "../../constants.ts";
 import { ensureCatalogSynced } from "../../catalog-sync.ts";
 import { hydrateL1Cache, hydrateLearning } from "../../hydrate.ts";
 import { loadServiceJsonRegistry, providerModelHints } from "../registry.ts";
@@ -51,6 +51,12 @@ export async function getRankedCandidates(
       if (until > now) activeProviderIds.delete(pid);
       else PROVIDER_FATAL.delete(pid);
     }
+    // Shape-quarantined tuples: N consecutive empty/wrong-shape completions
+    // are deterministic properties of the tuple — drop them from the ranked
+    // pools (lazy expiry). The exhaustive sweep still reaches them.
+    for (const [tid, until] of TUPLE_SHAPE_QUARANTINE) {
+      if (until <= now) TUPLE_SHAPE_QUARANTINE.delete(tid);
+    }
   }
   const totalPulls = totalCatalogPulls(catalog);
   if (opts.taskClass) await hydrateLearning().catch((e) => console.error("learning hydrate:", e));
@@ -62,6 +68,10 @@ export async function getRankedCandidates(
     if (!opts.includeCoolingDown && !opts.unrestricted && r.cooldown_until > now) continue;
     if (opts.verifiedOnly && !opts.unrestricted && r.success_count <= 0) continue;
     if (requireVision && !opts.unrestricted && !r.supports_vision) continue;
+    if (!opts.unrestricted) {
+      const until = TUPLE_SHAPE_QUARANTINE.get(r.tuple_id);
+      if (until !== undefined && until > now) continue;
+    }
     candidates.push(scoreRecord(r, mode, deterministic, totalPulls, now, opts.toolAware ?? false, learning));
   }
 

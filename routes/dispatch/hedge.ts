@@ -171,6 +171,11 @@ export interface HedgeHooks {
    *  before everything else. Tool rounds in one run pin the winner so
    *  round N+1 launches it immediately instead of re-walking the catalog. */
   preferTuple?: ScoredCandidate | null;
+  /** Dynamic admission window (routing v2): the max number of attempts
+   *  allowed live at once. Consulted fresh on every fill; lowering it
+   *  only stops NEW launches — live attempts still settle or win. A
+   *  0 return suspends admission entirely (the SLO-degrade phase). */
+  admissionWindow?: () => number;
   onStall?: StallHandler;
   silenceBudgetMs?: number;
   /** Per-attempt lifecycle for the live provider stream rows. */
@@ -409,11 +414,14 @@ export async function hedgedDispatch(
       // ever opening every configured endpoint at once. The full catalog is
       // still attempted: candidates not launched yet stay in `pending` and
       // are drained by the waves behind this call.
-      const target = policy.burst
-        ? launchWindow
-        : launched === 0
-          ? Math.min(topK, pending.length)
-          : (live.size < policy.maxInflight ? live.size + 1 : live.size);
+      const dynamicTarget = hooks?.admissionWindow?.();
+      const target = dynamicTarget !== undefined
+        ? Math.max(0, Math.round(dynamicTarget))
+        : policy.burst
+          ? launchWindow
+          : launched === 0
+            ? Math.min(topK, pending.length)
+            : (live.size < policy.maxInflight ? live.size + 1 : live.size);
       while (live.size < target) {
         const i = pickNext(pending, busy, providerCooledUntil);
         if (i < 0) break;
@@ -431,7 +439,7 @@ export async function hedgedDispatch(
         } catch { /* aggregate error still usable without it */ }
         return fail(failure);
       }
-      if (pending.length > 0) hedgeTimer = setTimeout(launch, hedgeDelay);
+      if (pending.length > 0) hedgeTimer = setTimeout(launch, hooks?.admissionWindow ? Math.min(hedgeDelay, 250) : hedgeDelay);
     };
 
     launch();
