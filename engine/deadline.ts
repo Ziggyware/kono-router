@@ -118,6 +118,88 @@ export function providerFatalMs(readEnv: EnvReader = liveEnv): number {
   return Number.isFinite(n) && n >= 0 ? Math.min(86_400_000, Math.round(n)) : 7_200_000;
 }
 
+// --- Routing v2: one time-to-first-token SLO -----------------------------------
+// The v2 phase machine (admit → widen → sweep → degrade) shares ONE SLO
+// clock instead of four sequential tier budgets. The SLO stops ADMISSION
+// of new attempts when it expires; in-flight attempts (bounded by their
+// own kill ceilings / the silence budget) settle or win. 0 disables the
+// SLO stop-admission (phases then behave like an unbounded ladder) —
+// never recommended outside debugging.
+
+/** Hard cap on the admit→degrade first-token race, seconds-of-wall, not
+ *  a per-tier slice. Try-all-before-error survives: the sweep under the
+ *  SLO attempts every configured endpoint in parallel windows. */
+export const TTFT_SLO_MS = 60_000;
+export function ttftSloMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_CHAT_TTFT_SLO_MS", TTFT_SLO_MS, 600_000);
+}
+
+/** admit phase length when the pin/top-K has not produced a winner: the
+ *  machine widens to a bounded window instead of waiting out the ranked
+ *  ladder. */
+export const PHASE_ADMIT_MS = 1_500;
+export function phaseAdmitMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_CHAT_PHASE_ADMIT_MS", PHASE_ADMIT_MS, 60_000);
+}
+/** widen phase target window (concurrent attempts over the ranked pool). */
+export const PHASE_WIDEN_WIDTH = 8;
+export function phaseWidenWidth(readEnv: EnvReader = liveEnv): number {
+  const raw = readEnv("KONO_CHAT_PHASE_WIDEN_WIDTH");
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 1 ? Math.min(32, Math.round(n)) : PHASE_WIDEN_WIDTH;
+}
+
+/** widen phase length: bounded parallel window over the ranked pool.
+ *  After this the full catalog sweeps through a deep window. */
+export const PHASE_WIDEN_MS = 6_000;
+export function phaseWidenMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_CHAT_PHASE_WIDEN_MS", PHASE_WIDEN_MS, 120_000);
+}
+
+/** Sliding-window width for the sweep phase (sockets admitted at once,
+ *  refilled on settle). Bounded by the host connection budget; every
+ *  configured endpoint is still attempted across the window. */
+export const SWEEP_WINDOW = 12;
+export function sweepWindow(readEnv: EnvReader = liveEnv): number {
+  const raw = readEnv("KONO_SWEEP_WINDOW");
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 1 ? Math.min(32, Math.round(n)) : SWEEP_WINDOW;
+}
+
+/** Per-tuple shape quarantine: N consecutive wrong-shape/empty
+ *  completions keep a tuple out of the RANKED pools for the quarantine
+ *  window. Deterministic failures re-proven every round are pure quota
+ *  burn; the exhaustive sweep still reaches quarantined tuples. */
+export const SHAPE_QUARANTINE_MS = 600_000;
+export const SHAPE_QUARANTINE_STRIKES = 3;
+export function shapeQuarantineMs(readEnv: EnvReader = liveEnv): number {
+  const raw = readEnv("KONO_TUPLE_SHAPE_QUARANTINE_MS");
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.min(86_400_000, Math.round(n)) : SHAPE_QUARANTINE_MS;
+}
+
+/** The v2 phase window schedule — pure, so tests can pin every boundary.
+ *  admit: launch only the pin + top-K intel picks. widen: a bounded
+ *  parallel window over the ranked pool. sweep: the deep sliding window
+ *  over the whole catalog. Degrade (post-SLO): admit nothing new; live
+ *  attempts settle or win on their own bounds. 0 SLO disables the stop
+ *  (sweep window applies from widenMs onward, unbounded in time). */
+export interface PhaseWindowConfig {
+  admitMs: number;
+  widenMs: number;
+  sloMs: number;
+  topK: number;
+  widenWidth: number;
+  sweepWindow: number;
+}
+export type RoutingPhase = "admit" | "widen" | "sweep" | "degrade";
+export function phaseWindowAt(elapsedMs: number, cfg: PhaseWindowConfig): { phase: RoutingPhase; width: number } {
+  if (cfg.sloMs > 0 && elapsedMs >= cfg.sloMs) return { phase: "degrade", width: 0 };
+  if (elapsedMs >= cfg.widenMs) return { phase: "sweep", width: Math.max(1, Math.round(cfg.sweepWindow)) };
+  if (elapsedMs >= cfg.admitMs) return { phase: "widen", width: Math.max(1, Math.round(cfg.widenWidth)) };
+  return { phase: "admit", width: Math.max(1, Math.round(cfg.topK)) };
+}
+
 // --- Upstream ----------------------------------------------------------------
 
 /** First-token deadline per wire-negotiation attempt. */

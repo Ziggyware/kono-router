@@ -25,6 +25,11 @@ export interface RoutingStatus {
   winnerProvider?: string;
   lastFailure?: { kind: string; message: string; at: number };
   benchRetry?: { attempt: number; lifted: number; waitMs: number; at: number };
+  /** Routing v2 (KONO_ROUTING_V2=1): admit → widen → sweep → degrade,
+   *  and the shared first-token SLO clock. */
+  phaseV2?: string;
+  sloMs?: number | null;
+  sloRemainingMs?: number | null;
 }
 
 /** One canonical run state for the chat UI's live status header, derived

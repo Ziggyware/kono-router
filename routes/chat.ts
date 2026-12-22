@@ -99,6 +99,7 @@ honoApp.post("/v1/chat/completions", async (c) => {
       const now = performance.now();
       return {
         phase: r.phase, mode: r.mode ?? null, tier: r.tier ?? null, tier_label: r.tierLabel ?? null,
+        phase_v2: r.phaseV2 ?? null, slo_ms: r.sloMs ?? null, slo_remaining_ms: r.sloRemainingMs ?? null,
         tier_budget_ms: r.tierBudgetMs ?? null,
         tier_elapsed_ms: r.tierStartedAt !== undefined ? Math.round(now - r.tierStartedAt) : null,
         tier_remaining_ms: r.tierStartedAt !== undefined && r.tierBudgetMs !== undefined ? Math.max(0, Math.round(r.tierBudgetMs - (now - r.tierStartedAt))) : null,

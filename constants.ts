@@ -41,6 +41,11 @@ export const perEndpointSyncGate = new Map<string, Promise<void>>();
 export const PROVIDER_BREAKER = new Map<string, { fails: number; openUntil: number }>();
 /** providerId -> benched-until (epoch ms). Auth/credits/WAF failures bench a whole provider for KONO_PROVIDER_FATAL_MS; ranked pools skip it (sweep still re-attempts, mirroring the breaker). */
 export const PROVIDER_FATAL = new Map<string, number>();
+/** tupleId -> quarantine-until (epoch ms). Consecutive wrong-shape/empty
+ *  completions are deterministic properties of the tuple (model emits
+ *  nothing): re-proving them every round is pure quota burn. Ranked pools
+ *  skip quarantined tuples; the exhaustive sweep still reaches them. */
+export const TUPLE_SHAPE_QUARANTINE = new Map<string, number>();
 
 export const VALID_ROLES = new Set(["system", "user", "assistant", "tool", "developer", "function"]);
 

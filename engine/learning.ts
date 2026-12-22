@@ -1,4 +1,3 @@
-import { providerFatalMs } from "./deadline.ts";
 import { operationalNumber } from "./operational-settings.ts";
 import { dedupeWarn } from "./log-dedupe.ts";
 import { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS } from "../constants.ts";
@@ -10,7 +9,8 @@ import type { TaskClass, Lesson, GradedReward } from "../learning.ts";
 import { LEARNING_CELLS, TENANT_EVIDENCE_MIN, kv, ARM_CELLS, LESSONS, MAX_LEARN_CELLS, L1_CACHE } from "../state.ts";
 import { learnCellKey, tupleGlobalPosterior, armCellKey, logErr } from "../util.ts";
 import { learningKappa, hydrateL1Cache } from "../hydrate.ts";
-import { PROVIDER_BREAKER, PROVIDER_FATAL } from "../constants.ts";
+import { PROVIDER_BREAKER, PROVIDER_FATAL, TUPLE_SHAPE_QUARANTINE } from "../constants.ts";
+import { providerFatalMs, shapeQuarantineMs, SHAPE_QUARANTINE_STRIKES } from "./deadline.ts";
 import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, PendingDecision } from "../types.ts";
 import { executeTool } from "../tools.ts";
 import { kalmanObserve, clamp as clampNum, decorrelatedJitter } from "../math.ts";
@@ -304,6 +304,9 @@ export async function flushTupleRecords(): Promise<void> {
   return tupleFlushInFlight;
 }
 
+/** Consecutive wrong-shape strikes per tuple — reset by any success. */
+const SHAPE_STRIKES = new Map<string, number>();
+
 export async function recordTupleSuccess(
   tupleId: string,
   ttftMs: number,
@@ -314,6 +317,9 @@ export async function recordTupleSuccess(
   PROVIDER_BREAKER.delete(breakerProviderId(tupleId));
   // A proven-good response lifts any fatal bench — the key works again.
   PROVIDER_FATAL.delete(breakerProviderId(tupleId));
+  // …and any shape quarantine — the tuple emits real content again.
+  SHAPE_STRIKES.delete(tupleId);
+  TUPLE_SHAPE_QUARANTINE.delete(tupleId);
   const streamDurationSec = Math.max(0.05, (totalMs - ttftMs) / 1000);
   const observedTps = Math.min(800, Math.max(2, estTokens / streamDurationSec));
 
@@ -401,6 +407,22 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
   if (pid && ["auth", "credits", "waf_challenge"].includes(f.kind)) {
     const ms = providerFatalMs();
     if (ms > 0) PROVIDER_FATAL.set(pid, now + ms);
+  }
+  // Shape-invalid completions are deterministic per tuple: quarantine the
+  // tuple (not the provider — siblings may be fine) after a short streak.
+  if (f.kind === "wrong_shape") {
+    const strikes = (SHAPE_STRIKES.get(tupleId) ?? 0) + 1;
+    const qms = shapeQuarantineMs();
+    if (qms <= 0) {
+      SHAPE_STRIKES.delete(tupleId);
+    } else if (strikes >= SHAPE_QUARANTINE_STRIKES) {
+      TUPLE_SHAPE_QUARANTINE.set(tupleId, now + qms);
+      SHAPE_STRIKES.delete(tupleId);
+    } else {
+      SHAPE_STRIKES.set(tupleId, strikes);
+    }
+  } else {
+    SHAPE_STRIKES.delete(tupleId);
   }
   if (pid && f.countsTowardBreaker) {
     const state = PROVIDER_BREAKER.get(pid) || { fails: 0, openUntil: 0 };
