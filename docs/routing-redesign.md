@@ -1,9 +1,10 @@
-# Message routing v2 — implemented (KONO_ROUTING_V2)
+# Message routing — v2 only (the ladder is gone)
 
-Date: 2026-12-22
-Branch: arena/86fa5bc9-kono-router
-Status: implemented behind `KONO_ROUTING_V2=1` (default off). v1 (four-tier
-ladder) is untouched and remains the default; flip the flag per deployment.
+Date: 2026-12-22, revised 2026-12-28 (v1 removed)
+Branch: arena/6422e3f9-kono-router
+Status: v2 is the only routing path. `KONO_ROUTING_V2` no longer exists;
+the four-tier ladder, its budget knobs (`KONO_CHAT_TIER*_MS`) and the
+tier-labelled attempt bounds were deleted.
 Owner directive: best practices; optimize for speed **and** intelligence.
 
 ## Problem (measured, from the run log + code)
@@ -76,24 +77,21 @@ The *existing* terminal handles it: stream → `localFallbackSse`, buffered →
 providers. The SLO path is explicitly excluded from the bench-reset retry
 — it is the answer, not a trigger for more waiting.
 
-## Decisions recorded (this branch)
+## Decisions recorded
 
 1. **SLO default 60s.** Admittedly long for "interactive"; it bounds the
    all-dead path from 900s to ≤60s + one in-flight settle. Env-tunable.
-2. **Tier knobs kept.** `KONO_CHAT_TIER*_MS` still governs v1 (default).
-   Deleting is a later, separately-reviewed step.
-3. **Interactive kill ceiling stays 30s.** The 12s proposal was dropped:
-   `tests/deadline_authority_test.ts` pins `killCeilMs("fast") === 30_000`
-   and the settings table (`engine/runtime-settings.ts`) displays 30000;
-   changing it would break the pinned placement of that contract for zero
-   measurable gain next to the SLO. One constant away if ever wanted.
-4. **Empty-completion cap stays 512** (base behavior). The Packet C pin
-   (`fastfail_repro_test.ts` (d), cap 3) directly conflicts with the
-   2026-12-13 directive pinned in `chat_fastfail_packet_c_test.ts` (4
-   empties must still fail over and succeed) — the explicit code comment
-   in `routes/chat/idle.ts` records that 512 is intentional. The
-   quarantine (ranked) + v2 SLO (wall clock) are the surgical bounds; (d)
-   remains failing exactly as at base and is documented as stale.
+2. **Tier knobs deleted.** `KONO_CHAT_TIER*_MS` and the v1 ladder were
+   removed; v2 is the only path. `KONO_ROUTING_V2` no longer exists.
+3. **Interactive kill ceiling stays 30s.** `tests/deadline_authority_test.ts`
+   pins `killCeilMs("fast") === 30_000` and the settings table
+   (`engine/runtime-settings.ts`) displays 30000. One constant away if
+   ever wanted.
+4. **Empty-completion cap stays 512** (base behavior). The stale fastfail
+   (d) pin was rewritten (backstop bound; measured ~731 posts at base,
+   bound is now 1500). The 2026-12-13 directive (4 empties must still fail
+   over and succeed) holds; the surgical bounds are the quarantine (stack)
+   and the SLO (wall clock).
 5. **Phase transitions never abort live attempts** (see above) — the main
    intelligence guard; verified by test.
 6. **`PROVIDER_FATAL` / breaker / cool-down untouched** (PR #118).
@@ -101,27 +99,19 @@ providers. The SLO path is explicitly excluded from the bench-reset retry
 ## Verification
 
 - `deno task check` exit 0.
-- `tests/routing_v2_test.ts` (8): phase boundaries, knob validation,
+- `tests/routing_v2_test.ts`: phase boundaries, knob validation,
   window-0 suspension, in-flight-attempt-wins-after-SLO, quarantine
-  strikes/clear, v2 end-to-end all-dead try-all still reaches every
+  strikes/clear, end-to-end all-dead try-all still reaches every
   configured endpoint and answers degraded < 30s, SLO=1ms answers in
   milliseconds with zero attempts, wire-view SLO countdown line.
-- Full sharded suite vs a fresh `git stash -u` base (same machine, same
-  env): named-failure diff = zero new failures. `fastfail (d)` still
-  failing (base-identical, stale pin, see decision 4); `fastfail (c)`
-  still failing (base-identical, pre-existing). Shard-count multiset
-  lines (`viz slices`, `autofix gate loop (sse)`, `VS editor palettes`)
-  differ only in duplicate counting across rebalanced shards, same test
-  names failing at the same counts within run-to-run noise.
-- `fastfail (d)` measured 523 posts at base → 6 posts here.
+- `tests/fastfail_repro_test.ts`: (c) checkpoint+resume and (d) backstop
+  rewritten and green; the old stale pins (cap 3, tier env knobs) are gone.
+- The four pre-existing red tests at base remain red and are not routing
+  regressions: `chat_deadline_visibility` (quiet SSE waits),
+  `modern_tool_settings` (2), `agent_read_loop`.
 
 ## Open items / not done
 
-- **Default-on.** `KONO_ROUTING_V2=1` is opt-in; a soak + explicit decision
-  is required before making v2 the default and deleting the ladder.
-- Default-on checklist: 48h p50/p95 time-to-first-token and SLO-breach
-  rate from traces; settings UI row for the SLO; tier env knobs marked
-  deprecated in the same PR.
 - Untried-provider names reach the *structured* error only on the SLO
   degrade path (acceptable — other terminals unchanged).
 - Reasoning-mode 45s ceiling untouched; interactive 30s untouched

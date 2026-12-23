@@ -1,0 +1,215 @@
+/* =====================================================================
+   kono-router · design overhaul ("instrument panel", design system v3)
+   Layered AFTER dashboard.css — same-specificity refinements only.
+   Dark-first; every rule reads the shared tokens so all themes follow.
+   ===================================================================== */
+
+/* ---------- v3 tokens ---------- */
+:root {
+  --r-xs: 6px;
+  --r-xl: 22px;
+  --elev-0: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 1px 2px rgba(0, 0, 0, .35);
+  --elev-1: 0 1px 0 rgba(255, 255, 255, .045) inset, 0 10px 28px -18px rgba(0, 0, 0, .85);
+  --elev-2: 0 1px 0 rgba(255, 255, 255, .055) inset, 0 18px 44px -20px rgba(0, 0, 0, .9);
+  --elev-3: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 30px 72px -24px rgba(0, 0, 0, .95);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in oklab, var(--acc) 70%, transparent);
+  --hairline: linear-gradient(90deg, transparent, color-mix(in oklab, var(--acc) 55%, transparent) 30%, color-mix(in oklab, var(--blue) 55%, transparent) 70%, transparent);
+  --sheen: radial-gradient(120% 140% at 18% -10%, color-mix(in oklab, var(--acc) 9%, transparent), transparent 55%);
+}
+
+/* ---------- global focus: one ring, everywhere ---------- */
+:focus-visible {
+  outline: none !important;
+  box-shadow: var(--focus-ring) !important;
+  border-radius: max(var(--r-xs), 6px);
+}
+
+/* ---------- ambient backdrop: deeper, calmer depth ---------- */
+body::before {
+  background:
+    radial-gradient(58% 100% at 15% 0%, color-mix(in oklab, var(--acc) 16%, transparent), transparent 72%),
+    radial-gradient(46% 100% at 88% 0%, color-mix(in oklab, var(--blue) 12%, transparent), transparent 70%);
+  opacity: 1;
+}
+body::after {
+  background:
+    radial-gradient(55% 55% at 22% 30%, color-mix(in oklab, var(--acc) 12%, transparent), transparent 64%),
+    radial-gradient(50% 50% at 78% 78%, color-mix(in oklab, var(--vio) 10%, transparent), transparent 58%);
+  opacity: .55;
+}
+
+/* ---------- header: hairline accent bleed + denser glass ---------- */
+header {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--bg) 82%, transparent), color-mix(in oklab, var(--bg) 68%, transparent));
+  border-bottom: 1px solid color-mix(in oklab, var(--line-2) 70%, transparent);
+}
+header::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--hairline); opacity: .8; pointer-events: none;
+}
+.brand b { font-weight: 680; letter-spacing: -.02em; }
+.brand em {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--acc) 18%, transparent), 0 4px 14px -8px var(--acc);
+}
+.icon-btn { border-radius: var(--r-sm); }
+.icon-btn:hover { background: var(--surface-3); box-shadow: var(--elev-0); }
+
+/* ---------- buttons: tactile depth ---------- */
+.btn {
+  font-weight: 640; letter-spacing: .012em;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .28) inset, 0 10px 22px -14px var(--acc);
+}
+.btn:hover { filter: brightness(1.08) saturate(1.06); transform: translateY(-1px); }
+.btn:active { transform: translateY(1px) scale(.99); }
+.btn.q {
+  background: color-mix(in oklab, var(--bg-2) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-color: var(--line-2);
+  box-shadow: var(--elev-0);
+}
+.btn.q:hover {
+  background: var(--surface-2); border-color: color-mix(in oklab, var(--acc) 35%, var(--line-2));
+  color: var(--fg); box-shadow: var(--elev-1);
+}
+
+/* ---------- inputs: quieter chrome, stronger focus ---------- */
+input, select, textarea {
+  background: color-mix(in oklab, var(--bg-3) 72%, var(--bg-2));
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25) inset;
+}
+input:hover, select:hover, textarea:hover { border-color: color-mix(in oklab, var(--line-2) 80%, var(--acc) 20%); }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--acc-line);
+  box-shadow: 0 0 0 3px var(--acc-soft), 0 1px 2px rgba(0, 0, 0, .3) inset;
+}
+
+/* ---------- settings sheet: layered cards ---------- */
+.side {
+  background: color-mix(in oklab, var(--bg-2) 92%, var(--bg));
+  border-left: 1px solid color-mix(in oklab, var(--acc) 16%, var(--line-2));
+  box-shadow: var(--elev-3);
+}
+.settings-header {
+  background:
+    var(--sheen),
+    color-mix(in oklab, var(--bg-2) 92%, transparent);
+  border-bottom-color: color-mix(in oklab, var(--acc) 18%, var(--line));
+}
+.settings-title h2 {
+  font-weight: 700; letter-spacing: -.04em;
+  background: linear-gradient(115deg, var(--fg) 30%, color-mix(in oklab, var(--acc) 75%, var(--fg)) 90%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.settings-nav {
+  border-color: var(--line-2);
+  box-shadow: var(--elev-1);
+}
+.settings-nav button {
+  padding: 0 14px; min-height: 36px; font-weight: 560;
+  border-radius: 999px;
+}
+.settings-nav button:hover { background: var(--surface-2); transform: translateY(-1px); }
+.settings-nav button[aria-current="location"] {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--acc) 22%, transparent), var(--acc-soft));
+  box-shadow: 0 0 0 1px var(--acc-line), 0 6px 18px -10px var(--acc);
+}
+.setgroup {
+  background:
+    var(--sheen),
+    linear-gradient(155deg, color-mix(in oklab, var(--bg-3) 82%, transparent), color-mix(in oklab, var(--bg-2) 96%, transparent) 60%);
+  border-color: color-mix(in oklab, var(--line-2) 65%, transparent);
+  box-shadow: var(--elev-1);
+  border-radius: var(--r-lg);
+}
+.setgroup-h > svg { box-shadow: 0 0 0 1px var(--acc-line), 0 8px 20px -12px var(--acc); }
+.setrow {
+  border-color: color-mix(in oklab, var(--line) 80%, transparent);
+  background: color-mix(in oklab, var(--surface) 65%, transparent);
+}
+.setrow:hover {
+  background: color-mix(in oklab, var(--surface-2) 80%, transparent);
+  border-color: color-mix(in oklab, var(--acc) 28%, var(--line-2));
+  transform: translateY(-1px);
+  box-shadow: var(--elev-1);
+}
+
+/* ---------- toast: slide-up + accent rail ---------- */
+#toast {
+  border-color: color-mix(in oklab, var(--acc) 30%, var(--line-2));
+  padding-left: 14px;
+  overflow: hidden;
+  animation: toast-in .28s cubic-bezier(.22, 1, .36, 1);
+}
+#toast::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: linear-gradient(180deg, var(--acc), color-mix(in oklab, var(--acc) 35%, transparent));
+}
+@keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(14px) scale(.97); } }
+
+/* ---------- live strip: telemetry chip with pulse ---------- */
+.live-strip {
+  padding: 6px 12px;
+  border: 1px solid color-mix(in oklab, var(--acc) 26%, var(--line));
+  border-left: 2px solid var(--acc);
+  border-radius: var(--r-sm);
+  background: color-mix(in oklab, var(--bg-3) 60%, transparent);
+  box-shadow: var(--elev-0);
+  width: fit-content; min-width: min(100%, 320px); max-width: 100%;
+}
+.ls-state { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; letter-spacing: .01em; }
+.ls-state::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--acc); box-shadow: 0 0 8px var(--acc);
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+@keyframes pulse-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.72); opacity: .55; } }
+.sr-fold > summary { transition: color .15s; }
+.sr-fold > summary::before { content: "▸ "; transition: transform .18s; display: inline-block; }
+.sr-fold[open] > summary::before { transform: rotate(90deg); }
+
+/* ---------- server settings screens: entrance + focus polish ---------- */
+.srvset-group {
+  background: color-mix(in oklab, var(--surface) 55%, transparent);
+  border-color: color-mix(in oklab, var(--line-2) 55%, transparent);
+  box-shadow: var(--elev-0);
+  animation: srvset-in .3s ease both;
+}
+@keyframes srvset-in { from { opacity: 0; transform: translateY(6px); } }
+.srvset-input:focus {
+  outline: none;
+  border-color: var(--acc-line);
+  box-shadow: 0 0 0 3px var(--acc-soft);
+}
+.srvset-row:hover { border-color: color-mix(in oklab, var(--acc) 22%, var(--line)); }
+.srvset-badge { letter-spacing: .09em; }
+
+/* ---------- chips & badges ---------- */
+.chip {
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  transition: border-color .15s, color .15s, background .15s, transform .12s;
+}
+.chip:hover { border-color: var(--line-2); transform: translateY(-1px); }
+.chip.sel { box-shadow: 0 0 0 1px var(--acc-line), 0 6px 16px -10px var(--acc); }
+.badge { backdrop-filter: blur(4px); }
+
+/* ---------- reduced motion ---------- */
+[data-reduced="1"] .ls-state::before, [data-reduced="1"] #toast, [data-reduced="1"] .srvset-group { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ls-state::before, #toast, .srvset-group { animation: none !important; }
+}
+
+/* ---------- light theme: richer elevation ---------- */
+:root[data-theme="light"] {
+  --elev-1: 0 1px 2px rgba(16, 24, 40, .06), 0 16px 36px -22px rgba(16, 24, 40, .35);
+  --elev-2: 0 1px 2px rgba(16, 24, 40, .07), 0 24px 52px -26px rgba(16, 24, 40, .4);
+  --elev-3: 0 1px 2px rgba(16, 24, 40, .08), 0 40px 80px -34px rgba(16, 24, 40, .45);
+  --hairline: linear-gradient(90deg, transparent, color-mix(in oklab, var(--acc) 45%, transparent) 30%, color-mix(in oklab, var(--blue) 45%, transparent) 70%, transparent);
+}
+:root[data-theme="light"] .settings-title h2 {
+  background: linear-gradient(115deg, var(--fg) 40%, var(--acc) 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}

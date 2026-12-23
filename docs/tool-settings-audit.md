@@ -106,10 +106,14 @@ all-or-nothing validation and startup-value restore are preserved. Changes
 are nonpersistent and apply to one process only. For persistent values, use
 hosting environment variables and restart/redeploy.
 
-- **Chat/mode:** generation total, tier budgets, first-token attempt floor and
-  ceiling, and per-mode/per-tier hedge minimum/maximum delays are grouped by
-  mode. The shortest parent/tier/attempt/upstream deadline wins. Heartbeats
-  show transport liveness; they never extend a generation deadline.
+- **Chat/routing:** the shared run wall budget (`KONO_RUN_WALL_BUDGET_MS`),
+  the first-token SLO (`KONO_CHAT_TTFT_SLO_MS`), the admit/widen phase windows,
+  sweep width, first-token attempt floor/ceiling per mode, hedge minimum/maximum
+  delays and the bench/quarantine bounds are grouped by concern on the Server
+  settings screens (Routing · Performance · Reliability). The shortest
+  applicable deadline wins. Heartbeats show transport liveness; they never
+  extend a generation deadline. (The tier ladder and its knobs were deleted in
+  the v2-only cutover.)
 - **Every static registered tool:** `KONO_TOOL_<CANONICAL_NAME>_TIMEOUT_MS`,
   1–900000 ms, default from its ToolSpec (4000 ms if unspecified). Explicit
   execution timeout overrides this; parent cancellation still wins. Forged

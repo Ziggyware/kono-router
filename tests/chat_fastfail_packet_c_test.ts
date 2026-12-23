@@ -169,19 +169,19 @@ test("hard bound is capped at the wall budget", () => {
 
 // ---- idle.ts: enriched errors + hard-bound request error -------------------
 
-test("enriched error names provider/tuple/tier/attempts/kind in the message text and as fields", () => {
-  const ctx = { provider: "prov-a", tuple: "prov-a/model-x", tier: 2, attempts: 3 };
+test("enriched error names provider/tuple/attempts/kind in the message text and as fields", () => {
+  const ctx = { provider: "prov-a", tuple: "prov-a/model-x", attempts: 3 };
   const enriched = enrichChatError(new Error("TIMEOUT_UPSTREAM_SILENCE: 30000ms"), ctx);
-  for (const fact of ["prov-a", "prov-a/model-x", "tier 2", "attempts 3", "kind timeout"]) {
+  for (const fact of ["prov-a", "prov-a/model-x", "attempts 3", "kind timeout"]) {
     assert(enriched.message.includes(fact), `message must contain ${JSON.stringify(fact)}: ${enriched.message}`);
   }
   assert(enriched.message.startsWith("TIMEOUT_UPSTREAM_SILENCE"), "original error text must lead so classification survives");
   assert(enriched.provider === "prov-a" && enriched.tuple === "prov-a/model-x");
-  assert(enriched.tier === 2 && enriched.attempts === 3 && enriched.kind === "timeout");
+  assert(enriched.attempts === 3 && enriched.kind === "timeout");
   const frame = enrichedErrorFrame(new Error("HTTP_429: rate limit"), ctx);
   const parsed = JSON.parse(frame.slice("data: ".length).trim());
   assert(parsed.error.provider === "prov-a" && parsed.error.tuple === "prov-a/model-x");
-  assert(parsed.error.tier === 2 && parsed.error.attempts === 3 && parsed.error.kind === "rate_limit");
+  assert(parsed.error.attempts === 3 && parsed.error.kind === "rate_limit");
   assert(parsed.error.message.includes("prov-a/model-x") && parsed.error.message.includes("kind rate_limit"));
 });
 

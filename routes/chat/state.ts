@@ -15,18 +15,15 @@ import type { DegradedOpts } from "../chat-dispatch.ts";
 export interface RoutingStatus {
   phase: string;
   mode?: string;
-  tier?: number;
-  tierLabel?: string;
-  tierBudgetMs?: number;
-  tierStartedAt?: number;
+  phaseStartedAt?: number;
   candidates?: number;
   winner?: string;
   /** Provider of the winning tuple (F8: winner alone is a tuple id). */
   winnerProvider?: string;
   lastFailure?: { kind: string; message: string; at: number };
   benchRetry?: { attempt: number; lifted: number; waitMs: number; at: number };
-  /** Routing v2 (KONO_ROUTING_V2=1): admit → widen → sweep → degrade,
-   *  and the shared first-token SLO clock. */
+  /** Routing: admit → widen → sweep → degrade, and the shared
+   *  first-token SLO clock. */
   phaseV2?: string;
   sloMs?: number | null;
   sloRemainingMs?: number | null;
@@ -65,11 +62,9 @@ export interface RunStateInput {
 }
 
 /** True when the routing snapshot reports a retry that is still in effect:
- *  a bench-reset wait that has not yet elapsed, or a tier that just
- *  exhausted and is moving to the next one. */
+ *  a bench-reset wait that has not yet elapsed. */
 export function isRetrying(r: RoutingStatus | undefined, now: number): boolean {
   if (!r) return false;
-  if (r.phase === "tier-exhausted") return true;
   const bench = r.benchRetry;
   if (!bench) return false;
   return now - bench.at < bench.waitMs + 5_000;

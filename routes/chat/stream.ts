@@ -138,8 +138,7 @@ try {
             const { error, frame } = enrichedDispatchFailure(r.e, {
               provider: state.routing?.winnerProvider,
               tuple: state.routing?.winner,
-              tier: state.routing?.tier,
-              attempts: tried.size,
+                            attempts: tried.size,
             });
             endDegraded(error);
             ok = true;
@@ -264,7 +263,7 @@ try {
               root.event("empty_completion_rejected", { tuple: cand.tupleId, reasoning_chars: reasoning.length });
               emptyCompletions += 1;
               const terminal = emptyCompletionTerminal(emptyCompletions, unusable,
-                { provider: cand.providerId, tuple: cand.tupleId, tier: state.routing?.tier, attempts: tried.size },
+                { provider: cand.providerId, tuple: cand.tupleId, attempts: tried.size },
                 () => root.end("error", { tuple: cand.tupleId, error: "empty_completion_exhausted", content_chars: contentChars }));
               if (terminal) {
                 if (state.checkpointSeq > 0) {
@@ -432,7 +431,7 @@ try {
           } catch (e) {
             const handled = await handleTailError(e,
               { streamedText, reasoning, streamedToolCalls: streamedCalls.size, toolRound, seenCalls: seenCalls.size },
-              midstreamFailovers, master.signal.aborted, cand, state.routing?.tier, tried.size,
+              midstreamFailovers, master.signal.aborted, cand, tried.size,
               { span: root, tuple: cand.tupleId, contentChars, save: checkpointNow, frame: checkpointFrame, checkpointSeq: state.checkpointSeq, streamedText });
             if (handled === null) {
               midstreamFailovers += 1;

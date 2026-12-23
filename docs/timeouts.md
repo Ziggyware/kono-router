@@ -32,12 +32,13 @@ the client restores it and parks. Once decided, resume executes
 | Run wall budget | `KONO_RUN_WALL_BUDGET_MS` | 1800s | One shared clock; auto-continuations draw from it, never extend it |
 | Provider exhaustion deadline | `KONO_PROVIDER_EXHAUSTION_MS` | 900s | Try ALL providers before any error |
 | No-usable-output hard bound | `KONO_NO_USABLE_OUTPUT_MS` | 900s | Matches exhaustion; keepalives hold transport |
-| Tier first-token budgets | `KONO_CHAT_TIER{1..4}_{MODE}_MS` | 10–30s | Bounds one tier's race, never the run |
-| Attempt kill floor/ceiling | `KONO_CHAT_KILL_{FLOOR,CEIL}_{MODE}_MS` | 6–20s / 30–45s | A hung attempt dies; the walk continues |
+| First-token SLO | `KONO_CHAT_TTFT_SLO_MS` | 60s | One wall clock for the admit → widen → sweep race; bounds all-dead path end to end |
+| Phase windows | `KONO_CHAT_PHASE_ADMIT_MS` / `_WIDEN_MS` / `KONO_SWEEP_WINDOW` | 1.5s / 6s / 12-wide | Schedule of the race; admit ≤ widen ≤ SLO |
+| Attempt kill floor/ceiling | `KONO_CHAT_KILL_{FLOOR,CEIL}_{MODE}_MS` | 4–20s / 30–45s | A hung attempt dies; the walk continues |
 | Upstream first token | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20s | Per wire-negotiation attempt |
 | Stream silence budget | `KONO_UPSTREAM_SILENCE_BUDGET_MS` (+`_REASONING_MS`) | 30s / 90s reasoning | Dead relay cut while resume is cheap; checkpoint + fail over |
 | Stall checkpoint | `KONO_UPSTREAM_STALL_CHECKPOINT_MS` | 60s | Checkpoints, does not abort |
-| Bench-reset wait | `KONO_CHAT_BENCH_WAIT_MS` | 1s | One recovery retry per dispatch |
+| Bench-reset wait | `KONO_CHAT_BENCH_WAIT_MS` | 5s | One recovery retry per dispatch |
 | Specific-endpoint attempt/probe/models | `KONO_SPECIFIC_{ATTEMPT,PROBE,MODELS}_MS` | 20s/10s/10s | Falls through to catalog on failure |
 
 ## Awaiting a tool / subsystem — abort the op, keep the work

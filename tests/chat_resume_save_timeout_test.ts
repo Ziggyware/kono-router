@@ -102,7 +102,7 @@ test("hanging resume save with a prior checkpoint ends with a best-effort resume
     const sink = fakeSink({ checkpointSeq: 7 });
     const t0 = performance.now();
     const r = await raceSettle(
-      handleTailError(SILENCE_ERROR, COMMITTED, 0, true, CAND, 1, 1, sink),
+      handleTailError(SILENCE_ERROR, COMMITTED, 0, true, CAND, 1, sink),
       2000,
     );
     const ms = Math.round(performance.now() - t0);
@@ -125,7 +125,7 @@ test("hanging resume save with no checkpoint at all ends with a clear save-failu
     const sink = fakeSink({ checkpointSeq: 0 });
     const t0 = performance.now();
     const r = await raceSettle(
-      handleTailError(SILENCE_ERROR, COMMITTED, 0, true, CAND, 1, 1, sink),
+      handleTailError(SILENCE_ERROR, COMMITTED, 0, true, CAND, 1, sink),
       2000,
     );
     const ms = Math.round(performance.now() - t0);
@@ -151,7 +151,7 @@ test("failed (not hung) resume save with no checkpoint names the save reason", a
       save: async () => ({ ok: false, seq: 0, reason: "checkpoint save timed out after 1000ms (KV store stalled)" }),
     });
     const r = await raceSettle(
-      handleTailError(SILENCE_ERROR, COMMITTED, 0, true, CAND, 1, 1, sink),
+      handleTailError(SILENCE_ERROR, COMMITTED, 0, true, CAND, 1, sink),
       2000,
     );
     assert(r.settled && !r.error, `handleTailError did not terminate on a failed save: ${r.error}`);
@@ -175,7 +175,7 @@ test("slow-but-under-timeout resume save still checkpoints and resumes normally"
       },
     });
     const r = await raceSettle(
-      handleTailError(SILENCE_ERROR, COMMITTED, 0, true, CAND, 1, 1, sink),
+      handleTailError(SILENCE_ERROR, COMMITTED, 0, true, CAND, 1, sink),
       2000,
     );
     assert(r.settled && !r.error, `handleTailError did not terminate on a slow save: ${r.error}`);
@@ -206,7 +206,7 @@ test("terminal tail error marks the checkpoint failed so the run leaves the resu
     },
   });
   const r = await raceSettle(
-    handleTailError(new Error("CLIENT_DISCONNECTED"), COMMITTED, 1, true, CAND, 1, 1, sink),
+    handleTailError(new Error("CLIENT_DISCONNECTED"), COMMITTED, 1, true, CAND, 1, sink),
     2000,
   );
   assert(r.settled && !r.error, `handleTailError did not terminate: ${r.error}`);
@@ -227,6 +227,6 @@ test("terminal tail error marks the checkpoint failed so the run leaves the resu
       return { ok: true, seq: 1 };
     },
   });
-  await handleTailError(new Error("CLIENT_DISCONNECTED"), COMMITTED, 1, true, CAND, 1, 1, sink2);
+  await handleTailError(new Error("CLIENT_DISCONNECTED"), COMMITTED, 1, true, CAND, 1, sink2);
   assert(saved2.length === 0, `no terminal save when nothing was ever checkpointed, got ${JSON.stringify(saved2)}`);
 });

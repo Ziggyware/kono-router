@@ -10,7 +10,7 @@ import { LEARNING_CELLS, TENANT_EVIDENCE_MIN, kv, ARM_CELLS, LESSONS, MAX_LEARN_
 import { learnCellKey, tupleGlobalPosterior, armCellKey, logErr } from "../util.ts";
 import { learningKappa, hydrateL1Cache } from "../hydrate.ts";
 import { PROVIDER_BREAKER, PROVIDER_FATAL, TUPLE_SHAPE_QUARANTINE } from "../constants.ts";
-import { providerFatalMs, shapeQuarantineMs, SHAPE_QUARANTINE_STRIKES } from "./deadline.ts";
+import { providerFatalMs, shapeQuarantineMs, shapeQuarantineStrikes } from "./deadline.ts";
 import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, PendingDecision } from "../types.ts";
 import { executeTool } from "../tools.ts";
 import { kalmanObserve, clamp as clampNum, decorrelatedJitter } from "../math.ts";
@@ -415,7 +415,7 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
     const qms = shapeQuarantineMs();
     if (qms <= 0) {
       SHAPE_STRIKES.delete(tupleId);
-    } else if (strikes >= SHAPE_QUARANTINE_STRIKES) {
+    } else if (strikes >= shapeQuarantineStrikes()) {
       TUPLE_SHAPE_QUARANTINE.set(tupleId, now + qms);
       SHAPE_STRIKES.delete(tupleId);
     } else {

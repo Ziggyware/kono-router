@@ -81,22 +81,6 @@ export function chatDeadlineAutoContinueRounds(readEnv: EnvReader = liveEnv): nu
   return Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 2;
 }
 
-// --- Routing tiers ----------------------------------------------------------
-
-const TIER_BUDGET_DEFAULTS: Record<number, Record<RoutingMode, number>> = {
-  1: { fast: 10_000, smart: 30_000, code: 30_000, reasoning: 30_000 },
-  2: { fast: 10_000, smart: 10_000, code: 10_000, reasoning: 20_000 },
-  3: { fast: 10_000, smart: 10_000, code: 10_000, reasoning: 20_000 },
-  4: { fast: 10_000, smart: 10_000, code: 10_000, reasoning: 20_000 },
-};
-
-/** Per-attempt first-token budget for one routing tier. A tier budget
- *  bounds one tier's first-token race, never the run: the run is bounded
- *  solely by the shared wall budget. */
-export function tierBudgetMs(tier: 1 | 2 | 3 | 4, mode: RoutingMode, readEnv: EnvReader = liveEnv): number {
-  return timeoutSettingFrom(readEnv, `KONO_CHAT_TIER${tier}_${mode.toUpperCase()}_MS`, TIER_BUDGET_DEFAULTS[tier][mode]);
-}
-
 /** Waits before the single allowed bench-reset recovery retry per dispatch.
  *  One 5s wait: this retry re-attempts providers that just rate-limited,
  *  so it paces instead of immediately re-hitting their quotas (the
@@ -171,7 +155,14 @@ export function sweepWindow(readEnv: EnvReader = liveEnv): number {
  *  window. Deterministic failures re-proven every round are pure quota
  *  burn; the exhaustive sweep still reaches quarantined tuples. */
 export const SHAPE_QUARANTINE_MS = 600_000;
+/** Default strikes before quarantine; the live reader is used at the call
+ *  sites so the setting applies without a restart. */
 export const SHAPE_QUARANTINE_STRIKES = 3;
+export function shapeQuarantineStrikes(readEnv: EnvReader = liveEnv): number {
+  const raw = readEnv("KONO_TUPLE_SHAPE_QUARANTINE_STRIKES");
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 1 ? Math.min(10, Math.round(n)) : SHAPE_QUARANTINE_STRIKES;
+}
 export function shapeQuarantineMs(readEnv: EnvReader = liveEnv): number {
   const raw = readEnv("KONO_TUPLE_SHAPE_QUARANTINE_MS");
   const n = raw?.trim() ? Number(raw) : NaN;
@@ -359,13 +350,20 @@ export function checkKillFloorCeil(mode: RoutingMode, policyKillFloorMs: number,
   return floor > ceil ? `${mode.toUpperCase()}: attempt floor must not exceed ceiling.` : null;
 }
 
-// --- Hedge delays -----------------------------------------------------------
+/** Hedge pacing bounds for the phase dispatch (Performance · Hedges). The
+ *  operational rules are the store; this is the only read site. */
+export function hedgeMinMs(): number {
+  return operationalNumber("KONO_CHAT_HEDGE_MIN_MS");
+}
+export function hedgeMaxMs(): number {
+  return operationalNumber("KONO_CHAT_HEDGE_MAX_MS");
+}
 
-/** Bound on the adaptive delay before launching another parallel candidate
- *  in a tier. The operational rule (registered by routes/dispatch/hedge.ts
- *  with the policy default) is the store; this is the only read site. */
-export function hedgeDelayMs(tier: 1 | 2 | 3 | 4, mode: RoutingMode, bound: "MIN" | "MAX"): number {
-  return operationalNumber(`KONO_CHAT_HEDGE_TIER${tier}_${mode.toUpperCase()}_${bound}_MS`);
+/** Provider endpoint cool-down after a network-level endpoint failure
+ *  (refused/timeout). The operational rule is the store; this is the only
+ *  read site. */
+export function providerCoolMs(): number {
+  return operationalNumber("KONO_PROVIDER_COOL_MS");
 }
 
 // --- Specific endpoints -------------------------------------------------------

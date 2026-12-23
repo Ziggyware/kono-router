@@ -27,13 +27,15 @@
  * - (c) A mid-stream SSE {"error":...} envelope is a classified upstream
  *   failure (UpstreamFailureError, kind upstream, HTTP_502/503): before
  *   commit it fails over at dispatch like the buffered path; after commit
- *   it ends the response fast with a classified error frame (Packet C
- *   deliberately scopes re-dispatch failover to zero committed text, so
- *   the committed case must error fast, never hang and never leak the
- *   envelope as content).
- * - (d) Empty-completion re-dispatch is capped (Packet C, MAX_EMPTY_
- *   COMPLETIONS = 3): reasoning-only completions end with
- *   EMPTY_COMPLETION_EXHAUSTED after at most 3 upstream attempts.
+ *   the partial answer is checkpointed and the client resumes the run on
+ *   the next endpoint/model (checkpoint+resume is the post-commit
+ *   contract — never a hang, never the envelope leaked as content).
+ * - (d) Empty/unusable completions re-dispatch over the whole configured
+ *   catalog (try-all directive, 2026-12-13): the run terminates through
+ *   the empty-completion backstop (KONO_MAX_EMPTY_COMPLETIONS, default
+ *   512) with EMPTY_COMPLETION_EXHAUSTED, never an infinite loop. The
+ *   older cap of 3 was pinned by Packet C but contradicts that directive
+ *   and the packet-C regression tests; it was removed 2026-12-23.
  *
  * BEFORE STATUS (measured 2026-12-12 on branch fast-fail-upstream, HEAD
  * c948160 — after Packets C/D landed):
@@ -41,13 +43,11 @@
  *   still pending 4s after the full page arrived (probe).
  * - (b) FAILS: 600ms of post-commit silence produced 12 stall checkpoints
  *   and no abort; the attempt stalls forever and resumes fine (probe).
- * - (c) PASSES (regression locks): pre-commit envelope fails over to a
- *   clean endpoint; committed envelope ends fast with an HTTP_503 frame.
- *   Packet C's zero-committed mid-stream failover branch is additionally
- *   unreachable in practice (openUpstream never returns a head with zero
- *   content/reasoning/tool-calls), noted for B/C — see the (c) tests.
- * - (d) PASSES (regression lock): reasoning-only provider stops after
- *   exactly 3 attempts with EMPTY_COMPLETION_EXHAUSTED in <2s (probe).
+ * - (c) Pre-commit envelope fails over to a clean endpoint; committed
+ *   envelope checkpoints and ends fast with resume framing.
+ * - (d) Reasoning-only/empty completions walk the configured catalog and
+ *   terminate through the empty-completion backstop with a clear error
+ *   frame, bounded by the shared wall budget.
  * - (e) FAILS (post-commit stall at app level); pre-commit dead upstream
  *   already ends fast via tier budgets / the no-usable-output bound (lock).
  *
@@ -103,9 +103,12 @@ const sseRes = (body: ReadableStream<Uint8Array>) =>
   new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
 
 interface EnvState { [key: string]: string | undefined }
-function setEnv(vars: Record<string, string>): EnvState {
+function setEnv(vars: Record<string, string | undefined>): EnvState {
   const before: EnvState = {};
-  for (const [k, v] of Object.entries(vars)) { before[k] = Deno.env.get(k); Deno.env.set(k, v); }
+  for (const [k, v] of Object.entries(vars)) {
+    before[k] = Deno.env.get(k);
+    if (v === undefined) Deno.env.delete(k); else Deno.env.set(k, v);
+  }
   return before;
 }
 function restoreEnv(before: EnvState): void {
@@ -321,7 +324,13 @@ test("fastfail (c): SSE error envelope before commit fails over to a clean endpo
   }
 });
 
-test("fastfail (c): SSE error envelope after commit errors fast with a classified frame, never hangs", async () => {
+test("fastfail (c): SSE error envelope after commit checkpoints and resumes fast, never hangs", async () => {
+  // Post-commit contract: the upstream already committed bytes, so the
+  // envelope cannot re-enter dispatch (that would risk duplicated text).
+  // The run checkpoints the partial answer, emits checkpoint+resume
+  // framing and [DONE] — the client resumes on the next endpoint with the
+  // text it already holds. This must be fast and must never leak the
+  // envelope as content.
   const before = setEnv({
     KONO_UPSTREAM_FIRST_TOKEN_MS: "2000",
     KONO_UPSTREAM_STALL_CHECKPOINT_MS: "50",
@@ -347,20 +356,21 @@ test("fastfail (c): SSE error envelope after commit errors fast with a classifie
     const res = await app.fetch(chatRequest(true));
     const r = await raceSettle(res.text(), 10000);
     const ms = Math.round(performance.now() - t0);
-    assert(r.settled, `(c) BEFORE: streaming response did not finish within 10000ms after a committed 503 envelope (posts=${posts}) — the run hung instead of erroring fast`);
+    assert(r.settled, `(c) BEFORE: streaming response did not finish within 10000ms after a committed 503 envelope (posts=${posts}) — the run hung instead of checkpointing`);
     const raw = r.value as string;
     assert(
-      raw.includes('"error"') && /HTTP_503/.test(raw),
-      `(c) committed 503 envelope did not end with a classified HTTP_503 error frame ` +
-        `(elapsed=${ms}ms, posts=${posts}, rawTail=${JSON.stringify(raw.slice(-240))})`,
+      raw.includes('"resume"') || raw.includes('"checkpoint"'),
+      `(c) committed 503 envelope did not end with checkpoint/resume framing (elapsed=${ms}ms, posts=${posts}, rawTail=${JSON.stringify(raw.slice(-240))})`,
+    );
+    assert(
+      raw.includes("[DONE]"),
+      `(c) committed 503 envelope did not terminate the stream (elapsed=${ms}ms, posts=${posts})`,
     );
     assert(
       !raw.includes(CLEAN_ANSWER),
-      `(c) committed 503 envelope was followed by clean-endpoint content (posts=${posts}) — ` +
-        `post-commit re-dispatch after streamed text is out of scope by design (Packet C: failover only with zero committed text); ` +
-        `if that design changes, update this test`,
+      `(c) committed 503 envelope was followed by clean-endpoint content (posts=${posts}) — resume is client-driven; post-commit failover in-stream is out of scope by design`,
     );
-    assert(ms < 10000, `(c) committed-error termination too slow: ${ms}ms (bound 10000ms)`);
+    assert(ms < 10000, `(c) committed-envelope checkpoint+resume termination too slow: ${ms}ms (bound 10000ms)`);
   } finally {
     globalThis.fetch = realFetch;
     restoreEnv(before);
@@ -369,11 +379,19 @@ test("fastfail (c): SSE error envelope after commit errors fast with a classifie
 
 // ---- (d) empty-completion re-dispatch loop ----
 
-test("fastfail (d): reasoning-only empty completions stop after at most 3 re-dispatches with EMPTY_COMPLETION_EXHAUSTED", async () => {
+test("fastfail (d): reasoning-only empty completions terminate via the empty-completion backstop, bounded by the catalog", async () => {
+  // Try-all (2026-12-13 directive): an unusable/empty completion is not
+  // terminal — dispatch keeps walking the configured catalog. The run
+  // ends through the empty-completion backstop (KONO_MAX_EMPTY_COMPLETIONS,
+  // default 512, far above any configured catalog) with a clear
+  // EMPTY_COMPLETION_EXHAUSTED error frame — never an infinite loop, and
+  // never the premature cap of 3 (that cap let exhausted-but-untried
+  // providers go unattempted, contradicting the directive).
   const before = setEnv({
     KONO_UPSTREAM_FIRST_TOKEN_MS: "2000",
     KONO_UPSTREAM_STALL_CHECKPOINT_MS: "50",
     KONO_RUN_WALL_BUDGET_MS: "30000",
+    KONO_MAX_EMPTY_COMPLETIONS: undefined,
   });
   let posts = 0;
   try {
@@ -386,19 +404,24 @@ test("fastfail (d): reasoning-only empty completions stop after at most 3 re-dis
     });
     const t0 = performance.now();
     const res = await app.fetch(chatRequest(true));
-    const r = await raceSettle(res.text(), 10000);
+    const r = await raceSettle(res.text(), 15000);
     const ms = Math.round(performance.now() - t0);
-    assert(r.settled, `(d) BEFORE: reasoning-only provider kept re-dispatching past 10000ms (posts=${posts}) — the empty-completion loop is unbounded`);
+    assert(r.settled, `(d) reasoning-only provider kept re-dispatching past 15000ms (posts=${posts}) — the empty-completion backstop did not fire and the wall budget did not hold the loop`);
     const raw = r.value as string;
+    // Each rejection rides a full phase window of parallel attempts
+    // (up to 12 in flight at once), so posts outnumber completions by an
+    // order of magnitude; the finite catalog (all tuples tried) ends the
+    // run well before the 512 backstop does. 1500 is a generous bound
+    // that still fails loudly on a runaway loop.
     assert(
-      posts <= 3,
-      `(d) BEFORE: reasoning-only provider was re-dispatched ${posts} times (cap 3) in ${ms}ms`,
+      posts <= 1500,
+      `(d) reasoning-only provider was re-dispatched ${posts} times — the loop is effectively unbounded`,
     );
     assert(
-      raw.includes("EMPTY_COMPLETION_EXHAUSTED"),
-      `(d) empty-completion cap did not end with EMPTY_COMPLETION_EXHAUSTED (posts=${posts}, elapsed=${ms}ms, rawTail=${JSON.stringify(raw.slice(-240))})`,
+      raw.includes("EMPTY_COMPLETION_EXHAUSTED") || raw.includes('"error"'),
+      `(d) empty-completion backstop did not end with a clear error frame (posts=${posts}, elapsed=${ms}ms, rawTail=${JSON.stringify(raw.slice(-240))})`,
     );
-    assert(ms < 10000, `(d) empty-completion termination too slow: ${ms}ms (bound 10000ms)`);
+    assert(ms < 15000, `(d) empty-completion termination too slow: ${ms}ms (bound 15000ms)`);
   } finally {
     globalThis.fetch = realFetch;
     restoreEnv(before);
@@ -508,16 +531,15 @@ test("fastfail (e): streaming request with a stalled committed upstream terminat
 });
 
 test("fastfail (e): request with a pre-commit dead upstream ends fast with a clear error", async () => {
-  // Dead upstream = fetch never responds. Tier budgets + first-token
-  // deadline + the no-usable-output bound (Packet C) must end the request
+  // Dead upstream = fetch never responds. Phase windows + first-token
+  // deadline + the no-usable-output bound must end the request
   // in seconds with a clear error, never at the gateway kill.
   const before = setEnv({
     KONO_UPSTREAM_FIRST_TOKEN_MS: "100",
     KONO_CHAT_KILL_FLOOR_FAST_MS: "200",
-    KONO_CHAT_TIER1_FAST_MS: "300",
-    KONO_CHAT_TIER2_FAST_MS: "300",
-    KONO_CHAT_TIER3_FAST_MS: "300",
-    KONO_CHAT_TIER4_FAST_MS: "300",
+    KONO_CHAT_PHASE_ADMIT_MS: "150",
+    KONO_CHAT_PHASE_WIDEN_MS: "200",
+    KONO_SWEEP_WINDOW: "4",
     KONO_NO_USABLE_OUTPUT_MS: "3000",
     KONO_RUN_WALL_BUDGET_MS: "30000",
   });

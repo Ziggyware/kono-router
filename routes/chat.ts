@@ -98,11 +98,9 @@ honoApp.post("/v1/chat/completions", async (c) => {
       if (!r) return null;
       const now = performance.now();
       return {
-        phase: r.phase, mode: r.mode ?? null, tier: r.tier ?? null, tier_label: r.tierLabel ?? null,
+        phase: r.phase, mode: r.mode ?? null,
         phase_v2: r.phaseV2 ?? null, slo_ms: r.sloMs ?? null, slo_remaining_ms: r.sloRemainingMs ?? null,
-        tier_budget_ms: r.tierBudgetMs ?? null,
-        tier_elapsed_ms: r.tierStartedAt !== undefined ? Math.round(now - r.tierStartedAt) : null,
-        tier_remaining_ms: r.tierStartedAt !== undefined && r.tierBudgetMs !== undefined ? Math.max(0, Math.round(r.tierBudgetMs - (now - r.tierStartedAt))) : null,
+        phase_elapsed_ms: r.phaseStartedAt !== undefined ? Math.round(now - r.phaseStartedAt) : null,
         candidates: r.candidates ?? null, winner: r.winner ?? null,
         last_failure: r.lastFailure ? { kind: r.lastFailure.kind, message: sanitizeUpstreamError(r.lastFailure.message, 200), elapsed_ago_ms: Math.round(now - r.lastFailure.at) } : null,
         bench_retry: r.benchRetry ? { attempt: r.benchRetry.attempt, lifted: r.benchRetry.lifted, wait_ms: r.benchRetry.waitMs, elapsed_ago_ms: Math.round(now - r.benchRetry.at) } : null,

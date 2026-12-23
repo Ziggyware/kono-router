@@ -20,9 +20,9 @@ const ChatDeadlineView = Object.freeze({
     const r = snapshot.routing;
     if (r) {
       const rp = [];
-      if (r.tier) rp.push(`Tier ${r.tier}/4 ${r.tier_label || ''}`.trim());
+      if (r.phase_v2) rp.push(r.phase_v2);
       else if (r.phase) rp.push(r.phase);
-      if (Number.isFinite(r.tier_remaining_ms)) rp.push(`~${Math.ceil(Math.max(0, r.tier_remaining_ms - age) / 1000)}s tier left`);
+      if (Number.isFinite(r.slo_remaining_ms) && r.slo_remaining_ms != null) rp.push(`first token ≤ ${Math.max(0, Math.ceil(r.slo_remaining_ms / 1000))}s`);
       if (r.bench_retry && r.bench_retry.elapsed_ago_ms < r.bench_retry.wait_ms + 5000) rp.push(`bench-reset retry ${r.bench_retry.attempt} after ${Math.ceil(r.bench_retry.wait_ms / 1000)}s wait (${r.bench_retry.lifted} lifted)`);
       if (r.last_failure) rp.push(`last failure: ${r.last_failure.kind}`);
       if (rp.length) parts.push('Routing: ' + rp.join(' · '));
@@ -32,8 +32,8 @@ const ChatDeadlineView = Object.freeze({
   routingLabel(r) {
     if (!r) return null;
     if (r.bench_retry && r.bench_retry.elapsed_ago_ms < r.bench_retry.wait_ms + 5000) return `Bench-reset retry ${r.bench_retry.attempt} (${r.bench_retry.lifted} lifted, ${Math.ceil(r.bench_retry.wait_ms / 1000)}s wait)`;
-    if (r.tier && r.phase === 'tier-exhausted' && r.last_failure) return `Tier ${r.tier} (${r.tier_label}) exhausted: ${r.last_failure.kind}`;
-    if (r.tier && r.phase === 'routing') return `Routing tier ${r.tier}: ${r.tier_label}`;
+    if (r.phase_v2 === 'degrade') return 'First-token SLO expired — answering with what remains';
+    if (r.phase === 'routing' && r.phase_v2) return `Routing · ${r.phase_v2}${r.slo_remaining_ms != null ? ` · first token ≤ ${Math.max(0, Math.ceil(r.slo_remaining_ms / 1000))}s` : ''}`;
     return null;
   },
   // One-line plain-words label for the server-derived run state
@@ -47,7 +47,7 @@ const ChatDeadlineView = Object.freeze({
     const r = snapshot?.routing;
     switch (runState) {
       case 'routing':
-        return r?.tier ? `Routing · Tier ${r.tier}/4 ${r.tier_label || ''}`.trim() : 'Routing to a model';
+        return r?.phase_v2 ? `Routing · ${r.phase_v2}${r.slo_remaining_ms != null ? ` · first token ≤ ${Math.max(0, Math.ceil(r.slo_remaining_ms / 1000))}s` : ''}` : 'Routing to a model';
       case 'waiting_upstream':
         return 'Waiting for the first token';
       case 'streaming':
@@ -58,9 +58,9 @@ const ChatDeadlineView = Object.freeze({
         return `Stalled — upstream silent, ~${Math.max(0, Math.ceil((rem - age) / 1000))}s of silence budget left`;
       }
       case 'retrying': {
-        if (r?.last_failure) return `Retrying on the next tier — ${r.last_failure.kind}`;
+        if (r?.last_failure) return `Retrying — ${r.last_failure.kind}`;
         if (r?.bench_retry) return `Retrying — bench-reset retry ${r.bench_retry.attempt}`;
-        return 'Retrying on the next tier';
+        return 'Retrying';
       }
       case 'running_tools':
         return 'Running tools';

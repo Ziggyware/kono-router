@@ -169,8 +169,7 @@ const buffered = async (): Promise<Response> => {
               throw new Error(enrichChatError(terminal, {
                 provider: lastCand?.providerId,
                 tuple: lastCand?.tupleId,
-                tier: state.routing?.tier,
-                attempts: tried.size,
+                                attempts: tried.size,
               }).message);
             }
             const { cand, res } = produced;
