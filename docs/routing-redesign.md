@@ -1,6 +1,6 @@
 # Message routing — v2 only (the ladder is gone)
 
-Date: 2026-12-22, revised 2026-12-28 (v1 removed)
+Date: 2026-12-22, revised 2026-12-24 (v1 removed)
 Branch: arena/6422e3f9-kono-router
 Status: v2 is the only routing path. `KONO_ROUTING_V2` no longer exists;
 the four-tier ladder, its budget knobs (`KONO_CHAT_TIER*_MS`) and the

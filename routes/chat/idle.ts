@@ -361,11 +361,17 @@ export function emptyCompletionTerminal(
   return frame + "data: [DONE]\n\n";
 }
 
-export async function* keepalive(src: AsyncGenerator<string>, idle: number, lifetime?: ChatLifetime, telemetry?: () => string): AsyncGenerator<string> {
+export async function* keepalive(src: AsyncGenerator<string>, idle: number, lifetime?: ChatLifetime, telemetry?: () => string, telemetrySignature?: () => string): AsyncGenerator<string> {
   let next = src.next();
   const done = /(?:^|\n)data: \[DONE\]\n/; // JSON strings never hold a raw newline, so content cannot forge this
   let terminated = false;
   let nextStatusAt = performance.now() + (telemetry ? operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") : idle);
+  // Quiet-wait coalescing: the status snapshot the client interpolates from
+  // (at + budgets) only carries new information when the signature changed.
+  // Unchanged snapshots (same phase/attempts/winner/failure state) are not
+  // re-sent — the client keeps its countdown local — but the transport
+  // comment still goes out so proxies don't idle-cut the connection.
+  let lastTelemetrySig: string | undefined;
   // Attach a rejection handler even if cancellation happens between pulls.
   void next.catch(() => {});
   try {
@@ -373,6 +379,12 @@ export async function* keepalive(src: AsyncGenerator<string>, idle: number, life
       if (telemetry && performance.now() >= nextStatusAt) {
         lifetime?.signal.throwIfAborted();
         nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS");
+        const sig = telemetrySignature ? telemetrySignature() : undefined;
+        if (sig !== undefined && sig === lastTelemetrySig) {
+          yield ": keepalive\n\n";
+          continue;
+        }
+        lastTelemetrySig = sig;
         yield telemetry();
         continue;
       }
@@ -380,7 +392,15 @@ export async function* keepalive(src: AsyncGenerator<string>, idle: number, life
       try {
         const poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle))]);
         const r = lifetime ? await lifetime.wait(poll) : await poll();
-        if (r === null) { if (telemetry) nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS"); yield ": keepalive\n\n" + (telemetry ? telemetry() : ""); continue; }
+        if (r === null) {
+          if (telemetry) nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS");
+          const sig = telemetry && telemetrySignature ? telemetrySignature() : undefined;
+          const changed = telemetry !== undefined && (!telemetrySignature || sig !== lastTelemetrySig);
+          if (telemetry && !changed) { yield ": keepalive\n\n"; continue; }
+          lastTelemetrySig = sig;
+          yield ": keepalive\n\n" + (telemetry ? telemetry() : "");
+          continue;
+        }
         if (r.done) { if (!terminated) throw new Error("Chat stream ended without a terminal frame."); return; }
         if (done.test(r.value)) terminated = true;
         yield r.value;

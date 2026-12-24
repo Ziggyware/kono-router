@@ -53,6 +53,10 @@ export const KEY_POOL_PROVIDERS: KeyPoolProvider[] = [
   P("fireworks", "Fireworks AI", ["FIREWORKS"], "https://api.fireworks.ai/inference/v1", "accounts/fireworks/models/llama-v3p3-70b-instruct"),
   P("apifeeellm", "ApiFeeeLLM", ["APIFEEELLM", "API_FEEE_LLM"], "", "", { note: "Set APIFEEELLM_BASE_URL to its OpenAI-compatible base." }),
   P("cerebras", "Cerebras", ["CEREBRAS"], "https://api.cerebras.ai/v1", "llama-3.3-70b"),
+  // $0-priced Z.AI GLM-4.7-flash: 30B-A3B MoE, 200K ctx, OpenAI-compatible.
+  // Requires a Z.AI Standard API key (free, no card) — routing only engages once one is in the pool.
+  // Unverified live from this sandbox; first keyed request exercises it through the normal adaptive path.
+  P("zai", "Z.AI (GLM-4.7-Flash, $0)", ["ZAI", "Z.AI", "ZHIPU"], "https://api.z.ai/api/paas/v4", "glm-4.7-flash"),
   P("sambanova", "SambaNova", ["SAMBANOVA"], "https://api.sambanova.ai/v1", "Meta-Llama-3.3-70B-Instruct"),
   P("github-models", "GitHub Models", ["GITHUB_MODELS", "GITHUB"], "https://models.github.ai/inference", "openai/gpt-4o-mini",
     { note: "Uses GITHUB_MODELS_API_KEY / GITHUB_API_KEY — never a repo GITHUB_TOKEN." }),

@@ -4,6 +4,7 @@ import { IMAGE_BLOCK_KV, KV_PREFIX} from "./engine/core.ts";
 import { FORGED_TOOL_PREFIX,  LEARN_ARM_CELL_PREFIX, LEARN_CELL_PREFIX,  LESSON_PREFIX, TOOL_SKILL_PREFIX } from "./constants.ts";
 import { registerForgedTool, forgedMapKey, forgedKvKey, forgedNamespace } from "./engine/mesh/forged.ts";
 import { DEFAULT_STRATEGY_ARMS, estimateShrinkageKappa } from "./learning.ts";
+import { hydrateProviderFatal } from "./engine/learning.ts";
 import type { Lesson, StrategyArm } from "./learning.ts";
 import { ARM_CELLS, ARM_DEFS, FORGED_TOOLS, IMAGE_BLOCKED, L1_CACHE, LEARNING_CELLS, LEARN_ARM_DEF_PREFIX, LESSONS, TOOL_SKILLS, VIRTUAL_TUPLES, kv } from "./state.ts";
 import { unregisterTool } from "./tools.ts";
@@ -122,6 +123,10 @@ async function refreshLearning(force: boolean): Promise<void> {
 }
 
 export function hydrateLearning(force = false): Promise<void> {
+  // Credential-fatal benches live in KV (engine/learning.ts writes them on
+  // auth/credits/waf failures); rehydrating here keeps a redeploy from
+  // re-probing known-dead keys at full volume.
+  if (!learnHydratedOnce) void hydrateProviderFatal().catch((e: unknown) => console.error("provider-fatal hydrate:", e));
   const refresh = () => (learnRefresh ??= refreshLearning(force).finally(() => (learnRefresh = null)));
   if (force || !learnHydratedOnce) return refresh();
   if (Date.now() - learnHydratedAt >= operationalNumber("KONO_LEARNING_REFRESH_MS")) refresh().catch((e) => console.error("learning refresh:", e));

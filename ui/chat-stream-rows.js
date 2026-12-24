@@ -57,8 +57,16 @@ const StreamRows = (() => {
   // Upsert one stream_attempt frame into k.streamRows. Counts/snippets
   // never regress: a hedge "won" frame (0 chars) must not erase the
   // tracker progress already shown for the same attempt.
+  function onFrames(k, frames) {
+    const out = [];
+    for (const frame of frames ?? []) { const r = onFrame(k, frame); if (r !== null) out.push(r); }
+    return out.length ? out[out.length - 1] : null;
+  }
+
   function onFrame(k, frame) {
-    if (!frame || frame.type !== "stream_attempt" || !frame.attempt_id) return null;
+    if (!frame) return null;
+    if (frame.type === "stream_attempt_batch" && Array.isArray(frame.attempts)) return onFrames(k, frame.attempts);
+    if (frame.type !== "stream_attempt" || !frame.attempt_id) return null;
     k.streamRows ??= [];
     let row = k.streamRows.find((r) => r.id === frame.attempt_id);
     if (!row) {

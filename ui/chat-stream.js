@@ -158,7 +158,7 @@ for await (const { data, comment } of sse(res, signal)) {
     repaint();
     continue;
   }
-  if (j.kono?.type === "stream_attempt") {
+  if (j.kono?.type === "stream_attempt" || j.kono?.type === "stream_attempt_batch") {
     if (typeof StreamRows !== 'undefined') StreamRows.onFrame(k, j.kono);
     repaint();
     continue;

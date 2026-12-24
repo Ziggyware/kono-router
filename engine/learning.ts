@@ -307,6 +307,28 @@ export async function flushTupleRecords(): Promise<void> {
 /** Consecutive wrong-shape strikes per tuple — reset by any success. */
 const SHAPE_STRIKES = new Map<string, number>();
 
+const PROVIDER_FATAL_PREFIX = "provider_fatal_v1";
+
+/** Hydrate persisted credential-level benches at boot so a restart does not
+ *  amnesia providers whose keys are known-dead (auth/credits/waf). Expired
+ *  entries are dropped and deleted. Called from the learning-boot path. */
+export async function hydrateProviderFatal(): Promise<number> {
+  const now = Date.now();
+  let hydrated = 0;
+  try {
+    const iter = kv.list<{ until: number }>({ prefix: [PROVIDER_FATAL_PREFIX] });
+    for await (const entry of iter) {
+      const pid = entry.key[1];
+      const until = Number(entry.value?.until ?? 0);
+      if (typeof pid === "string" && until > now) { PROVIDER_FATAL.set(pid, until); hydrated++; }
+      else await kv.delete(entry.key).catch(() => {});
+    }
+  } catch (err) {
+    logErr(err);
+  }
+  return hydrated;
+}
+
 export async function recordTupleSuccess(
   tupleId: string,
   ttftMs: number,
@@ -317,6 +339,7 @@ export async function recordTupleSuccess(
   PROVIDER_BREAKER.delete(breakerProviderId(tupleId));
   // A proven-good response lifts any fatal bench — the key works again.
   PROVIDER_FATAL.delete(breakerProviderId(tupleId));
+  kv.delete([PROVIDER_FATAL_PREFIX, breakerProviderId(tupleId) ?? ""]).catch(() => {});
   // …and any shape quarantine — the tuple emits real content again.
   SHAPE_STRIKES.delete(tupleId);
   TUPLE_SHAPE_QUARANTINE.delete(tupleId);
@@ -379,6 +402,9 @@ export async function resetBenchedEndpoints(now = Date.now()): Promise<number> {
   for (const [pid, st] of [...PROVIDER_BREAKER]) {
     if (st.openUntil > now || st.fails > 0) { PROVIDER_BREAKER.delete(pid); lifted++; }
   }
+  for (const [pid, until] of [...PROVIDER_FATAL]) {
+    if (until > now) { PROVIDER_FATAL.delete(pid); lifted++; }
+  }
   return lifted;
 }
 
@@ -406,7 +432,13 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
   // Retrying siblings behind the same dead key just re-proves the obvious.
   if (pid && ["auth", "credits", "waf_challenge"].includes(f.kind)) {
     const ms = providerFatalMs();
-    if (ms > 0) PROVIDER_FATAL.set(pid, now + ms);
+    if (ms > 0) {
+      const until = now + ms;
+      PROVIDER_FATAL.set(pid, until);
+      // Persist so a process restart doesn't amnesia-benched providers: without
+      // this, every redeploy re-probes dead credentials at full volume.
+      kv.set([PROVIDER_FATAL_PREFIX, pid], { until, kind: f.kind, at: now }).catch(logErr);
+    }
   }
   // Shape-invalid completions are deterministic per tuple: quarantine the
   // tuple (not the provider — siblings may be fine) after a short streak.
