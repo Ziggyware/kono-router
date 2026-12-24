@@ -1,3 +1,8 @@
+## 2026-12-24 — Exhaustion prevention: provider 429 bench + ONNX fallback auth fix
+
+- **Provider rate-limit bench (`PROVIDER_RATELIMIT_BENCH`, `KONO_PROVIDER_RATELIMIT_MS`, default 120s, cap 15min, 0 disables).** A 429 / anonymous-quota failure now benches the *whole provider* (all sibling tuples share one quota bucket) instead of just the one tuple — previously every retry of every model behind an exhausted free-tier bucket re-fired into a 429 and the request ended in “all providers exhausted”. The effective bench is max(setting, upstream Retry-After) so a long server-side wait is never shortened; benches persist to KV (`provider_ratelimit_v1`) and rehydrate at learning boot. Ranked pools skip benched providers; the exhaustive sweep re-admits them only when *no* un-benched provider remains (try-all-before-error preserved). Health coverage reports `providers_rate_limited`. Registered under Reliability · Bench & breaker (214 server settings).
+- **ONNX local fallback 401 fix.** `@huggingface/transformers` sends `HF_TOKEN` / `HF_ACCESS_TOKEN` as a Bearer header for *any* huggingface.co file — an invalid/stale token in the host env turned every model-file fetch into 401 “Unauthorized access to file”, and the “every provider exhausted” path found the last-resort local model unloadable too. On a 401 the loader now retries once with the hub token scrubbed (all fallback models are public repos) and restores the env afterwards; valid-token and anonymous setups are unaffected.
+
 ## 2026-12-24 — Connectivity: quieter wire, KV-persistent benches, registry prune
 
 - **Fewer status frames while hunting a connection.** Quiet-wait deadline snapshots only

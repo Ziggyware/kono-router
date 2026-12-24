@@ -41,6 +41,8 @@ export const perEndpointSyncGate = new Map<string, Promise<void>>();
 export const PROVIDER_BREAKER = new Map<string, { fails: number; openUntil: number }>();
 /** providerId -> benched-until (epoch ms). Auth/credits/WAF failures bench a whole provider for KONO_PROVIDER_FATAL_MS; ranked pools skip it (sweep still re-attempts, mirroring the breaker). */
 export const PROVIDER_FATAL = new Map<string, number>();
+/** providerId -> benched-until (epoch ms). 429/anonymous-quota failures bench the whole provider for KONO_PROVIDER_RATELIMIT_MS (floor: upstream Retry-After); ranked pools skip it, and the sweep skips it only while at least one un-benched provider remains — the try-all-before-error guarantee is preserved when everything is rate-limited. */
+export const PROVIDER_RATELIMIT_BENCH = new Map<string, number>();
 /** tupleId -> quarantine-until (epoch ms). Consecutive wrong-shape/empty
  *  completions are deterministic properties of the tuple (model emits
  *  nothing): re-proving them every round is pure quota burn. Ranked pools

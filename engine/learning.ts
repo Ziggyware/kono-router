@@ -9,8 +9,8 @@ import type { TaskClass, Lesson, GradedReward } from "../learning.ts";
 import { LEARNING_CELLS, TENANT_EVIDENCE_MIN, kv, ARM_CELLS, LESSONS, MAX_LEARN_CELLS, L1_CACHE } from "../state.ts";
 import { learnCellKey, tupleGlobalPosterior, armCellKey, logErr } from "../util.ts";
 import { learningKappa, hydrateL1Cache } from "../hydrate.ts";
-import { PROVIDER_BREAKER, PROVIDER_FATAL, TUPLE_SHAPE_QUARANTINE } from "../constants.ts";
-import { providerFatalMs, shapeQuarantineMs, shapeQuarantineStrikes } from "./deadline.ts";
+import { PROVIDER_BREAKER, PROVIDER_FATAL, PROVIDER_RATELIMIT_BENCH, TUPLE_SHAPE_QUARANTINE } from "../constants.ts";
+import { providerFatalMs, providerRateLimitMs, shapeQuarantineMs, shapeQuarantineStrikes } from "./deadline.ts";
 import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, PendingDecision } from "../types.ts";
 import { executeTool } from "../tools.ts";
 import { kalmanObserve, clamp as clampNum, decorrelatedJitter } from "../math.ts";
@@ -308,24 +308,32 @@ export async function flushTupleRecords(): Promise<void> {
 const SHAPE_STRIKES = new Map<string, number>();
 
 const PROVIDER_FATAL_PREFIX = "provider_fatal_v1";
+const PROVIDER_RATELIMIT_PREFIX = "provider_ratelimit_v1";
 
-/** Hydrate persisted credential-level benches at boot so a restart does not
- *  amnesia providers whose keys are known-dead (auth/credits/waf). Expired
- *  entries are dropped and deleted. Called from the learning-boot path. */
+/** Hydrate persisted provider benches at boot so a restart does not amnesia
+ *  providers whose credentials are known-dead (auth/credits/waf) or whose
+ *  quota is known-exhausted (429, unexpired Retry-After). Expired entries are
+ *  dropped and deleted. Called from the learning-boot path. */
 export async function hydrateProviderFatal(): Promise<number> {
   const now = Date.now();
   let hydrated = 0;
-  try {
-    const iter = kv.list<{ until: number }>({ prefix: [PROVIDER_FATAL_PREFIX] });
-    for await (const entry of iter) {
-      const pid = entry.key[1];
-      const until = Number(entry.value?.until ?? 0);
-      if (typeof pid === "string" && until > now) { PROVIDER_FATAL.set(pid, until); hydrated++; }
-      else await kv.delete(entry.key).catch(() => {});
+  const loadInto = async (prefix: string, target: Map<string, number>): Promise<number> => {
+    let n = 0;
+    try {
+      const iter = kv.list<{ until: number }>({ prefix: [prefix] });
+      for await (const entry of iter) {
+        const pid = entry.key[1];
+        const until = Number(entry.value?.until ?? 0);
+        if (typeof pid === "string" && until > now) { target.set(pid, until); n++; }
+        else await kv.delete(entry.key).catch(() => {});
+      }
+    } catch (err) {
+      logErr(err);
     }
-  } catch (err) {
-    logErr(err);
-  }
+    return n;
+  };
+  hydrated += await loadInto(PROVIDER_FATAL_PREFIX, PROVIDER_FATAL);
+  hydrated += await loadInto(PROVIDER_RATELIMIT_PREFIX, PROVIDER_RATELIMIT_BENCH);
   return hydrated;
 }
 
@@ -338,8 +346,11 @@ export async function recordTupleSuccess(
 ): Promise<void> {
   PROVIDER_BREAKER.delete(breakerProviderId(tupleId));
   // A proven-good response lifts any fatal bench — the key works again.
-  PROVIDER_FATAL.delete(breakerProviderId(tupleId));
-  kv.delete([PROVIDER_FATAL_PREFIX, breakerProviderId(tupleId) ?? ""]).catch(() => {});
+  const pidSuccess = breakerProviderId(tupleId);
+  PROVIDER_FATAL.delete(pidSuccess);
+  kv.delete([PROVIDER_FATAL_PREFIX, pidSuccess ?? ""]).catch(() => {});
+  PROVIDER_RATELIMIT_BENCH.delete(pidSuccess ?? "");
+  if (pidSuccess) kv.delete([PROVIDER_RATELIMIT_PREFIX, pidSuccess]).catch(() => {});
   // …and any shape quarantine — the tuple emits real content again.
   SHAPE_STRIKES.delete(tupleId);
   TUPLE_SHAPE_QUARANTINE.delete(tupleId);
@@ -405,6 +416,9 @@ export async function resetBenchedEndpoints(now = Date.now()): Promise<number> {
   for (const [pid, until] of [...PROVIDER_FATAL]) {
     if (until > now) { PROVIDER_FATAL.delete(pid); lifted++; }
   }
+  for (const [pid, until] of [...PROVIDER_RATELIMIT_BENCH]) {
+    if (until > now) { PROVIDER_RATELIMIT_BENCH.delete(pid); lifted++; }
+  }
   return lifted;
 }
 
@@ -438,6 +452,19 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
       // Persist so a process restart doesn't amnesia-benched providers: without
       // this, every redeploy re-probes dead credentials at full volume.
       kv.set([PROVIDER_FATAL_PREFIX, pid], { until, kind: f.kind, at: now }).catch(logErr);
+    }
+  }
+  // 429 / anonymous-quota failures: bench the WHOLE provider (every sibling
+  // tuple shares the same quota bucket). The effective bench honors upstream
+  // Retry-After so a long server-side wait is never shortened. Ranked pools
+  // skip benched providers; the sweep re-admits them only when nothing else
+  // remains (try-all-before-error). Short by design (default 2 min).
+  if (pid && f.kind === "rate_limit") {
+    const ms = providerRateLimitMs();
+    if (ms > 0) {
+      const until = now + Math.max(ms, Math.min(900, Number(f.cooldownSec) || 0) * 1000);
+      PROVIDER_RATELIMIT_BENCH.set(pid, until);
+      kv.set([PROVIDER_RATELIMIT_PREFIX, pid], { until, kind: f.kind, at: now }).catch(logErr);
     }
   }
   // Shape-invalid completions are deterministic per tuple: quarantine the

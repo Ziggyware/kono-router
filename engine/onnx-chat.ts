@@ -75,6 +75,48 @@ export async function unloadOnnxModel(): Promise<void> {
   } catch { /* already broken — the memory point stands */ }
 }
 
+// ---------------------------------------------------------------------------
+// Hub auth scrub. transformers.js reads HF_TOKEN / HF_ACCESS_TOKEN from the
+// environment and sends it as a Bearer header for ANY huggingface.co file,
+// including public model repos — an invalid or stale token in the host env
+// turns every file fetch into 401 "Unauthorized access to file" (the classic
+// operator misconfig: key set for the router's HF provider, not valid for the
+// Hub). The fallback models are all public repos, so on a 401 we retry once
+// with the token scrubbed, then restore the environment exactly as it was.
+// ---------------------------------------------------------------------------
+type HubProc = { env: Record<string, string | undefined> };
+
+const HUB_AUTH_KEYS = ["HF_TOKEN", "HF_ACCESS_TOKEN"] as const;
+
+function hubProc(): HubProc | null {
+  const p = (globalThis as { process?: HubProc }).process;
+  return p && typeof p.env === "object" ? p : null;
+}
+
+function snapshotHubAuth(): Record<string, string | undefined> {
+  const p = hubProc();
+  const snap: Record<string, string | undefined> = {};
+  for (const k of HUB_AUTH_KEYS) snap[k] = p?.env[k];
+  return snap;
+}
+
+function scrubHubAuth(): void {
+  const p = hubProc();
+  if (!p) return;
+  for (const k of HUB_AUTH_KEYS) delete p.env[k];
+}
+
+function restoreHubAuth(snap: Record<string, string | undefined>): void {
+  const p = hubProc();
+  if (!p) return;
+  for (const k of HUB_AUTH_KEYS) {
+    if (snap[k] === undefined) delete p.env[k];
+    else p.env[k] = snap[k];
+  }
+}
+
+const HUB_401 = /401|unauthorized/i;
+
 async function loadGenerator(settings: OnnxSettings): Promise<Generator | null> {
   if (testGenerator !== undefined) return testGenerator;
   if (!embedderLoadAllowed()) {
@@ -92,7 +134,24 @@ async function loadGenerator(settings: OnnxSettings): Promise<Generator | null> 
   const pipeline = (mod as unknown as {
     pipeline: (task: string, model: string, opts: Record<string, unknown>) => Promise<Generator>;
   }).pipeline;
-  return await pipeline("text-generation", settings.model, { dtype: settings.dtype });
+  try {
+    return await pipeline("text-generation", settings.model, { dtype: settings.dtype });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const snap = snapshotHubAuth();
+    const tokenWasSet = HUB_AUTH_KEYS.some((k) => snap[k]);
+    if (tokenWasSet && HUB_401.test(message)) {
+      // Retry once without the poisoned token: public files never need it,
+      // and a valid token would not have produced a 401 in the first place.
+      scrubHubAuth();
+      try {
+        return await pipeline("text-generation", settings.model, { dtype: settings.dtype });
+      } finally {
+        restoreHubAuth(snap);
+      }
+    }
+    throw error;
+  }
 }
 
 function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
