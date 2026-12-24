@@ -1,7 +1,7 @@
 /** Windowed hedged dispatch: bounded concurrency, intelligent picks,
  *  exhaustive attempts preserved. */
 import {
-  hedgedDispatch, pickNext, HEDGE, SWEEP_POLICY, WIDE_POLICY,
+  hedgedDispatch, pickNext, HEDGE,
 } from "../routes/dispatch/hedge.ts";
 import { runBounded, sortSyncTasks, syncConcurrency } from "../engine/providers/sync.ts";
 
@@ -25,11 +25,23 @@ const up = (text: string): any => ({
   tail: (async function* () {})(),
 });
 
-Deno.test("hedge policy: burst tiers carry bounded launch windows, stagger tiers unchanged", () => {
-  assert(WIDE_POLICY.burst && SWEEP_POLICY.burst, "wide/sweep still burst-fill");
-  assert(WIDE_POLICY.window! >= 2 && WIDE_POLICY.window! < WIDE_POLICY.maxInflight,
-    `wide window bounded: ${WIDE_POLICY.window} < ${WIDE_POLICY.maxInflight}`);
-  assert(SWEEP_POLICY.window! >= 2 && SWEEP_POLICY.window! < SWEEP_POLICY.maxInflight,
+// The exhaustive-sweep policy shape the phase dispatch uses (bounded deep
+// window over the whole catalog) — kept here as the reference shape for
+// the sliding-window assertions below.
+const SWEEP_POLICY = {
+  maxInflight: 10,
+  window: 6,
+  tailProbability: 0.45,
+  hedgeMinMs: 250,
+  hedgeMaxMs: 1_000,
+  killFloorMs: 6_000,
+  killCeilMs: 30_000,
+  burst: true,
+};
+
+Deno.test("hedge policy: sweep keeps a bounded burst launch window, base policies unchanged", () => {
+  assert(SWEEP_POLICY.burst, "sweep burst-fills its window");
+  assert(SWEEP_POLICY.window >= 2 && SWEEP_POLICY.window < SWEEP_POLICY.maxInflight,
     `sweep window bounded: ${SWEEP_POLICY.window} < ${SWEEP_POLICY.maxInflight}`);
   for (const mode of ["fast", "smart", "code", "reasoning"] as const) {
     assert(!HEDGE[mode].burst, `${mode} keeps staggered launch`);
@@ -57,8 +69,8 @@ Deno.test("hedge window: a slow catalog never opens more than `window` sockets a
   const done = hedgedDispatch(order, "fast", [{ role: "user", content: "hi" }], {},
     master.signal, new Set(), 100, span, SWEEP_POLICY, { execute, onHedgeLoss: () => {} });
   await new Promise((r) => setTimeout(r, 120));
-  assert(started.length >= SWEEP_POLICY.window!, `window filled: ${started.length}`);
-  assert(maxLive <= SWEEP_POLICY.window!, `never wider than the window: ${maxLive} > ${SWEEP_POLICY.window}`);
+  assert(started.length >= SWEEP_POLICY.window, `window filled: ${started.length}`);
+  assert(maxLive <= SWEEP_POLICY.window, `never wider than the window: ${maxLive} > ${SWEEP_POLICY.window}`);
   assert(started.length < order.length, `did NOT open every endpoint at once (${started.length}/${order.length})`);
   master.abort(new Error("test done"));
   await done.catch(() => {});

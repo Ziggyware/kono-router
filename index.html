@@ -15,6 +15,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.2' y='1.2' width='21.6' height='21.6' rx='7' fill='%23b6ff3c'/%3E%3Cpath d='M7.7 16.3V7.7l8.6 8.6V7.7' fill='none' stroke='%2307120a' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script src="/ui/boot-theme.js"></script>
 <link rel="stylesheet" href="/ui/dashboard.css">
+<link rel="stylesheet" href="/ui/overhaul.css">
 <link rel="stylesheet" href="/ui/workspace.css">
 <link rel="stylesheet" href="/ui/editor.css">
 <link rel="stylesheet" href="/ui/cli.css">
@@ -589,6 +590,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <button type="button" data-settings-target="settings-code-improvement">Runner &amp; learning</button>
           <div class="settings-cat">Router</div>
           <button type="button" data-settings-target="settings-connection">Connection</button>
+          <button type="button" data-settings-target="settings-routing">Routing · phases &amp; SLO</button>
+          <button type="button" data-settings-target="settings-reliability">Reliability · bench &amp; quarantine</button>
+          <button type="button" data-settings-target="settings-performance">Performance · timeouts &amp; heartbeat</button>
           <button type="button" data-settings-target="settings-onnx">Local fallback model</button>
           <button type="button" data-settings-target="settings-data">Data</button>
           <button type="button" data-settings-target="settings-about">About</button>
@@ -899,6 +903,30 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <span id="set-cstat" class="dim grow"></span>
           </div>
           </form>
+        </div>
+
+        <div class="setgroup srvset-screen" id="settings-routing" aria-labelledby="routing-title">
+          <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-radar"/></svg>
+            <div><b id="routing-title">Routing · Phases &amp; SLO · Admin</b><small>Admit → widen → sweep race, first-token SLO, hedge delay</small></div>
+          </div>
+          <p class="dim">Applied live to this server process (values are process-local and lost on restart; deployment <code>KONO_*</code> variables are the persistent configuration). Requires the admin password from Connection. The router widens provider attempts on a fixed admit → widen → sweep schedule, bounds the whole race by one first-token SLO, and hedges parallel attempts with adaptive delay.</p>
+          <div id="srvset-routing" role="region" aria-label="Routing settings"></div>
+        </div>
+
+        <div class="setgroup srvset-screen" id="settings-performance" aria-labelledby="performance-title">
+          <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-pulse"/></svg>
+            <div><b id="performance-title">Performance · Timeouts &amp; Heartbeat · Admin</b><small>Silence budgets, heartbeat, run wall clock</small></div>
+          </div>
+          <p class="dim">Applied live to this server process (values are process-local and lost on restart; deployment <code>KONO_*</code> variables are the persistent configuration). Requires the admin password from Connection. These govern stream-liveness timing — not first-token race bounds (Routing) — and every change re-validates the whole transaction before anything is applied.</p>
+          <div id="srvset-performance" role="region" aria-label="Performance settings"></div>
+        </div>
+
+        <div class="setgroup srvset-screen" id="settings-reliability" aria-labelledby="reliability-title">
+          <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-server"/></svg>
+            <div><b id="reliability-title">Reliability · Bench &amp; Quarantine · Admin</b><small>Failure benching, exhaustion bound, shape quarantine</small></div>
+          </div>
+          <p class="dim">Applied live to this server process (values are process-local and lost on restart; deployment <code>KONO_*</code> variables are the persistent configuration). Requires the admin password from Connection. Fatal classes bench a whole provider; wrong-shape streaks quarantine one tuple; the sweep still reaches both when the ranked pool comes up empty.</p>
+          <div id="srvset-reliability" role="region" aria-label="Reliability settings"></div>
         </div>
 
         <section class="setgroup" id="settings-onnx" aria-labelledby="onnx-title">
@@ -1543,6 +1571,14 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/specific-endpoints.js"></script>
 <script src="/ui/key-pool.js"></script>
 <script src="/ui/onnx-settings.js"></script>
+<script src="/ui/server-settings.js"></script>
+<script>
+  addEventListener("DOMContentLoaded", () => {
+    globalThis.konoMountServerSettings?.({ root: "srvset-routing", groupPrefix: "Routing" });
+    globalThis.konoMountServerSettings?.({ root: "srvset-performance", groupPrefixes: ["Performance", "Transport"] });
+    globalThis.konoMountServerSettings?.({ root: "srvset-reliability", groupPrefix: "Reliability" });
+  });
+</script>
 <script src="/ui/rag-panel.js"></script>
 <script src="/ui/embeddings-page.js"></script>
 <script src="/ui/embeddings-inspect.js"></script>

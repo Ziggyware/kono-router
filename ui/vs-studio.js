@@ -14,6 +14,22 @@
 
   /* ---------- Options search ---------- */
   const search = $("#settings-search");
+  // Arrow-key navigation across the visible category pills (tab stops stay sane).
+  const navButtons = () => $$(".settings-nav button[data-settings-target]").filter((b) => !b.hidden);
+  on($(".settings-nav"), "keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    if (e.target?.tagName === "INPUT") return;
+    const items = navButtons();
+    if (!items.length) return;
+    const i = items.indexOf(document.activeElement);
+    e.preventDefault();
+    let next = 0;
+    if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = items.length - 1;
+    else if (e.key === "ArrowRight") next = i < 0 ? 0 : (i + 1) % items.length;
+    else next = i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length;
+    items[next].focus();
+  });
   on(search, "input", () => {
     const q = search.value.trim().toLowerCase();
     for (const b of $$(".settings-nav button[data-settings-target]")) {

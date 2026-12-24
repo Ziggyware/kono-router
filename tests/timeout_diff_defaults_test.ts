@@ -3,9 +3,14 @@ import { runtimeSettingsSnapshot } from "../engine/runtime-settings.ts";
 function assert(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
 Deno.test("former 15 second timeout defaults are 30 seconds in server and browser settings", async () => {
   const settings = runtimeSettingsSnapshot().settings;
-  for (const key of ["KONO_CHAT_KILL_CEIL_FAST_MS", "KONO_CHAT_KILL_CEIL_SMART_MS", "KONO_CHAT_KILL_CEIL_CODE_MS", "KONO_CHAT_TIER1_SMART_MS", "KONO_CHAT_TIER1_CODE_MS", "KONO_IMAGE_JOB_STATUS_MS", "KONO_TOOL_WORKFLOW_STATUS_TIMEOUT_MS", "KONO_TOOL_FS_READ_SYMBOL_TIMEOUT_MS", "KONO_TOOL_WS_CHECK_TIMEOUT_MS", ...["CATALOG", "HISTORY", "ROLLBACK", "RESUME"].map(n=>`KONO_TOOL_SKILL_${n}_TIMEOUT_MS`)]) {
+  for (const key of ["KONO_CHAT_KILL_CEIL_FAST_MS", "KONO_CHAT_KILL_CEIL_SMART_MS", "KONO_CHAT_KILL_CEIL_CODE_MS", "KONO_IMAGE_JOB_STATUS_MS", "KONO_TOOL_WORKFLOW_STATUS_TIMEOUT_MS", "KONO_TOOL_FS_READ_SYMBOL_TIMEOUT_MS", "KONO_TOOL_WS_CHECK_TIMEOUT_MS"]) {
     const setting = settings.find(s=>s.name===key);
     assert(setting?.default === 30000, `${key}: ${setting?.default}`);
+  }
+  // skill_* tools declare 120s in toolbox/skills.ts (memory-kind aggregation):
+  for (const n of ["CATALOG", "HISTORY", "ROLLBACK", "RESUME"]) {
+    const key = `KONO_TOOL_SKILL_${n}_TIMEOUT_MS`;
+    assert(settings.find(s=>s.name===key)?.default === 120000, `${key} default must match its declared 120s`);
   }
   // The 120s read-idle kill is gone: upstream silence is a stall
   // checkpoint, not an abort. Stall and wall-budget defaults:

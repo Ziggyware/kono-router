@@ -42,13 +42,12 @@ export function requestError(signal?: AbortSignal) {
 }
 
 /** Context for enriching a chat error frame. The shipped UI renders the
- * error frame's message text only, so the provider, tuple, tier, attempt
- * count and failure kind must appear IN the message text, not only in the
+ * error frame's message text only, so the provider, tuple, attempt count
+ * and failure kind must appear IN the message text, not only in the
  * structured fields. */
 export interface ChatErrorContext {
   provider?: string;
   tuple?: string;
-  tier?: number;
   attempts?: number;
   /** Per-provider attempts from a ProvidersExhaustedError, when present. */
   providerAttempts?: ProviderAttempt[];
@@ -59,7 +58,6 @@ export interface EnrichedChatError {
   message: string;
   provider: string;
   tuple: string;
-  tier: number | null;
   attempts: number;
   kind: string;
   /** True only when every provider was tried (or the deadline hit). */
@@ -67,13 +65,12 @@ export interface EnrichedChatError {
   providerAttempts: ProviderAttempt[];
 }
 
-/** Build an enriched chat error: structured fields (provider, tuple, tier,
+/** Build an enriched chat error: structured fields (provider, tuple,
  * attempts, kind) AND the same facts embedded in the message text. */
 export function enrichChatError(e: unknown, ctx: ChatErrorContext = {}): EnrichedChatError {
   const f = classifyFailure(e);
   const provider = ctx.provider ?? "unknown";
   const tuple = ctx.tuple ?? "unknown";
-  const tier = ctx.tier ?? null;
   const providerAttempts = ctx.providerAttempts ??
     (isProvidersExhausted(e) ? e.attempts : []);
   const attempts = ctx.attempts ?? (providerAttempts.length || 0);
@@ -83,9 +80,9 @@ export function enrichChatError(e: unknown, ctx: ChatErrorContext = {}): Enriche
   // follow in brackets, in the message text itself, because the shipped UI
   // renders message text only.
   const message =
-    `${detail} [provider ${provider} | tuple ${tuple} | tier ${tier ?? "?"} | attempts ${attempts} | kind ${f.kind}]`;
+    `${detail} [provider ${provider} | tuple ${tuple} | attempts ${attempts} | kind ${f.kind}]`;
   return {
-    message, provider, tuple, tier, attempts, kind: f.kind,
+    message, provider, tuple, attempts, kind: f.kind,
     exhausted: isProvidersExhausted(e),
     providerAttempts,
   };
@@ -97,7 +94,7 @@ function errTextOf(e: unknown): string {
 
 /** SSE error frame carrying both the enriched message text and the
  * structured fields, so the UI (message text only) and machines (fields)
- * both see provider/tuple/tier/attempts/kind. */
+ * both see provider/tuple/attempts/kind. */
 export function enrichedErrorFrame(e: unknown, ctx: ChatErrorContext = {}): string {
   const enriched = enrichChatError(e, ctx);
   return `data: ${JSON.stringify({
@@ -105,7 +102,6 @@ export function enrichedErrorFrame(e: unknown, ctx: ChatErrorContext = {}): stri
       message: enriched.message,
       provider: enriched.provider,
       tuple: enriched.tuple,
-      tier: enriched.tier,
       attempts: enriched.attempts,
       kind: enriched.kind,
       exhausted: enriched.exhausted,
@@ -228,11 +224,10 @@ export async function handleTailError(
   failoversUsed: number,
   aborted: boolean,
   cand: { providerId: string; tupleId: string },
-  tier: number | undefined,
   attempts: number,
   sink: TailErrorSink,
 ): Promise<{ frames: string; done: boolean } | null> {
-  const ctx: ChatErrorContext = { provider: cand.providerId, tuple: cand.tupleId, tier, attempts };
+  const ctx: ChatErrorContext = { provider: cand.providerId, tuple: cand.tupleId, attempts };
   const outcome = resolveTailError(e, s, failoversUsed, aborted, ctx);
   if (!aborted) recordTupleFailure(cand.tupleId, errText(e)).catch(logErr);
   const errMsg = errText(e).slice(0, 300);

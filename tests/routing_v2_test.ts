@@ -1,13 +1,13 @@
 // deno-lint-ignore-file no-explicit-any
-/** Routing v2 (KONO_ROUTING_V2=1) acceptance tests.
+/** Routing acceptance tests for the single-SLO phase machine.
  *
- * What v2 changes vs the four-tier staircase:
  *  1. ONE time-to-first-token SLO clock (admit → widen → sweep → degrade).
  *     The SLO stops ADMISSION only — an attempt already in flight is never
  *     killed by the clock; it settles or wins on its own bounds.
  *  2. Per-tuple shape quarantine: N consecutive wrong-shape/empty
  *     completions keep the tuple out of the ranked pools; success lifts it.
- *  3. MAX_EMPTY_COMPLETIONS pinned back to 3 (fastfail contract).
+ *  3. The SLO degrade terminal is the answer (local fallback / structured
+ *     exhaustion) and never re-enters the bench-reset retry.
  *
  * Run: KONO_KV_PATH=:memory: deno test --unstable-kv --unstable-cron -A --no-check tests/routing_v2_test.ts
  */
@@ -116,9 +116,7 @@ Deno.test("[v2] shape quarantine: strikes accumulate per tuple and success lifts
   assertEquals(shapeQuarantineMs(() => "0"), 0, "0 disables the quarantine");
 });
 
-Deno.test("[v2] all-dead catalog under KONO_ROUTING_V2=1: try-all still holds and the answer is degraded, not a hang", async () => {
-  const before = Deno.env.get("KONO_ROUTING_V2");
-  Deno.env.set("KONO_ROUTING_V2", "1");
+Deno.test("[v2] all-dead catalog: try-all still holds and the answer is degraded, not a hang", async () => {
   const realFetch = globalThis.fetch;
   const chatUrls = new Set<string>();
   const jsonResponse = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -148,14 +146,11 @@ Deno.test("[v2] all-dead catalog under KONO_ROUTING_V2=1: try-all still holds an
     assert(elapsedMs < 30_000, `bounded: ${Math.round(elapsedMs)}ms (was: minutes)`);
   } finally {
     globalThis.fetch = realFetch;
-    if (before === undefined) Deno.env.delete("KONO_ROUTING_V2"); else Deno.env.set("KONO_ROUTING_V2", before);
   }
 });
 
-Deno.test("[v2] SLO=1ms: degrade terminal answers immediately with zero upstream attempts (v1 would walk the catalog)", async () => {
-  const before = Deno.env.get("KONO_ROUTING_V2");
+Deno.test("[v2] SLO=1ms: degrade terminal answers immediately with zero upstream attempts", async () => {
   const beforeSlo = Deno.env.get("KONO_CHAT_TTFT_SLO_MS");
-  Deno.env.set("KONO_ROUTING_V2", "1");
   Deno.env.set("KONO_CHAT_TTFT_SLO_MS", "1");
   const realFetch = globalThis.fetch;
   const chatUrls = new Set<string>();
@@ -183,7 +178,6 @@ Deno.test("[v2] SLO=1ms: degrade terminal answers immediately with zero upstream
     assert(elapsedMs < 5_000, `SLO-expired degrade answers fast: ${Math.round(elapsedMs)}ms`);
   } finally {
     globalThis.fetch = realFetch;
-    if (before === undefined) Deno.env.delete("KONO_ROUTING_V2"); else Deno.env.set("KONO_ROUTING_V2", before);
     if (beforeSlo === undefined) Deno.env.delete("KONO_CHAT_TTFT_SLO_MS"); else Deno.env.set("KONO_CHAT_TTFT_SLO_MS", beforeSlo);
   }
 });

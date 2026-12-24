@@ -255,4 +255,3 @@ export function traceAttrs(attrs: Json): Attrs {
 
 export const strictErrors = () => Deno.env.get("KONO_STRICT_ERRORS") === "1";
 /** Routing v2: admit → widen → sweep phase machine under one first-token SLO. */
-export const routingV2 = () => Deno.env.get("KONO_ROUTING_V2") === "1";

@@ -48,6 +48,7 @@ function openSettings() {
   prefillConnection();
   updateModelHint();
   refreshAppearanceChips();
+  globalThis.dispatchEvent?.(new Event("kono-settings-open"));
   focusOverlay(side);
 }
 function closeSettings({ restoreFocus = true } = {}) {

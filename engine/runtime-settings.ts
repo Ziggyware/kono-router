@@ -5,7 +5,7 @@ import type { RoutingMode } from "../types.ts";
 
 type Rule = { name: string; label: string; description: string; group: string; default: number; min: number; max: number; unit: string; dependsOn?: string[] };
 const rules: Rule[] = [];
-function add(name: string, label: string, description: string, fallback: number, max = 1_800_000, min = 1, group = "Upstream") {
+function add(name: string, label: string, description: string, fallback: number, max = 1_800_000, min = 1, group = "Performance · Upstream") {
   const mode = /_(FAST|SMART|CODE|REASONING)_MS$/.exec(name)?.[1];
   const dependsOn = mode ? [`KONO_RUN_WALL_BUDGET_MS`, "KONO_UPSTREAM_FIRST_TOKEN_MS"].filter((x) => x !== name) : undefined;
   rules.push({ name, label, description, group, default: fallback, min, max, unit: "ms", dependsOn });
@@ -14,19 +14,19 @@ add("KONO_UPSTREAM_FIRST_TOKEN_MS", "First-token deadline", "Connect, headers an
 add("KONO_UPSTREAM_STALL_CHECKPOINT_MS", "Upstream stall checkpoint", "Silence during an outstanding upstream byte read after first-token commitment. When no bytes arrive for this long, a stall event fires and the run checkpoints — the stream is NOT aborted. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and the shared run wall budget still apply. Host-side Render/upstream gateway limits still exist outside this code and are handled by checkpoint+resume, not by a timer.", 60_000);
 add("KONO_RUN_WALL_BUDGET_MS", "Shared run wall budget", "One wall-time budget for a run, from request start through setup, dispatch, tool rounds and retries. Replaces the old per-mode 900s deadlines, the deadline floor and the master overall deadline: stale 120s overrides can no longer kill a run. Tool rounds, stall/gate continuations and deadline auto-continuations all draw from this one budget; none extends it.", 1_800_000);
 add("KONO_IDLE_MS", "Transport heartbeat interval", "Keepalive/whitespace interval, not a generation deadline. Does not reset upstream timeouts.", 15_000, 60_000, 50, "Transport");
-add("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS", "Deadline auto-continuations", "Extra deadline auto-continuations a run may consume. They draw from the shared run wall budget (KONO_RUN_WALL_BUDGET_MS) and cannot extend it: no continuation grants a fresh budget window. 0 disables auto-continuation. Applies to every client, streaming and buffered.", 2, 10, 0, "Upstream");
-add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch; paces re-attempts against rate-limited providers.", 5_000, 60_000);
+add("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS", "Deadline auto-continuations", "Extra deadline auto-continuations a run may consume. They draw from the shared run wall budget (KONO_RUN_WALL_BUDGET_MS) and cannot extend it: no continuation grants a fresh budget window. 0 disables auto-continuation. Applies to every client, streaming and buffered.", 2, 10, 0, "Performance · Upstream");
+add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch; paces re-attempts against rate-limited providers.", 5_000, 60_000, 1, "Reliability · Bench & breaker");
 for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
   const reasoning = mode === "REASONING", fast = mode === "FAST";
+  // per-mode attempt timeout bounds, grouped under Performance so the
+  // Performance screen owns every timeout bound.
   // No per-mode KONO_CHAT_TIMEOUT_<MODE>_MS: the one shared run wall
-  // budget (KONO_RUN_WALL_BUDGET_MS) covers every mode. Tier first-token
-  // budgets and attempt kill floor/ceiling below are per-attempt bounds,
-  // not run budgets, and stay.
-  for (let tier = 1; tier <= 4; tier++) {
-    add(`KONO_CHAT_TIER${tier}_${mode}_MS`, `Tier ${tier} first-token budget`, "Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins.", tier === 1 ? reasoning ? 30_000 : fast ? 10_000 : 30_000 : reasoning ? 20_000 : 10_000, 1_800_000, 1, mode);
-  }
-  add(`KONO_CHAT_KILL_FLOOR_${mode}_MS`, "Attempt timeout floor", "Adaptive first-token kill floor. Unset uses tier-specific floors; setting a value overrides every tier in this mode.", reasoning ? 20_000 : fast ? 4_000 : 6_000, 1_800_000, 1, mode);
-  add(`KONO_CHAT_KILL_CEIL_${mode}_MS`, "Attempt timeout ceiling", "Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply.", reasoning ? 45_000 : 30_000, 1_800_000, 1, mode);
+  // budget (KONO_RUN_WALL_BUDGET_MS) covers every mode. The attempt kill
+  // floor/ceiling below are per-attempt bounds, not run budgets, and stay.
+  // First-token phase budgets (SLO / admit / widen / sweep) live in
+  // engine/operational-settings.ts under "Routing · Phases".
+  add(`KONO_CHAT_KILL_FLOOR_${mode}_MS`, `Attempt timeout floor · ${mode}`, "Adaptive first-token kill floor. Unset uses the policy floor capped by the mode cap (fast 4s, smart/code 6s, reasoning 20s); setting a value overrides it for every attempt in this mode.", reasoning ? 20_000 : fast ? 4_000 : 6_000, 1_800_000, 1, `Performance · ${mode}`);
+  add(`KONO_CHAT_KILL_CEIL_${mode}_MS`, `Attempt timeout ceiling · ${mode}`, "Adaptive first-token kill ceiling; must be at least the floor. Phase windows and the shared run wall budget still apply.", reasoning ? 45_000 : 30_000, 1_800_000, 1, `Performance · ${mode}`);
 }
 rules.push({ name: "KONO_STRICT_ERRORS", label: "Strict upstream errors", description: "0 returns the existing degraded response on exhaustion; 1 returns an HTTP error for debugging. Does not make partial streamed output retryable.", group: "Errors", default: 0, min: 0, max: 1, unit: "0 or 1" });
 
@@ -42,7 +42,7 @@ function effective(rule: Rule, raw: string | undefined): number {
 }
 function allRules(): Rule[] { return [...rules, ...operationalRules()]; }
 /** Kill floor/ceiling values, computed by the single deadline authority.
- *  The rule table's own default IS the tier-1 effective floor (it equals
+ *  The rule table's own default IS the policy floor (it equals
  *  min(HEDGE[mode].killFloorMs, mode cap) for every mode), so passing it as
  *  the policy floor reproduces the documented default while an env override
  *  still wins. Returns undefined for rules that are not kill bounds. */
@@ -98,9 +98,17 @@ export function updateRuntimeSettings(input: unknown) {
     const lo = rules.find((r) => r.name === lower)!; const hi = rules.find((r) => r.name === upper)!;
     if (effective(lo, next.get(lower)) > effective(hi, next.get(upper))) throw new Error(`${lower} must not exceed ${upper}; update dependent settings together.`);
   }
-  for (const rule of rules.filter((r) => r.name.startsWith("KONO_CHAT_HEDGE_") && r.name.endsWith("_MIN_MS"))) {
-    const max = rules.find((r) => r.name === rule.name.replace(/_MIN_MS$/, "_MAX_MS"))!;
-    if (effective(rule, next.get(rule.name)) > effective(max, next.get(max.name))) throw new Error(`${rule.name}: hedge minimum must not exceed maximum.`);
+  const hedgeMin = next.get("KONO_CHAT_HEDGE_MIN_MS");
+  const hedgeMax = next.get("KONO_CHAT_HEDGE_MAX_MS");
+  if (hedgeMin !== undefined || hedgeMax !== undefined) {
+    const eff = (name: string) => effective(rules.find((r) => r.name === name)!, next.get(name));
+    if (eff("KONO_CHAT_HEDGE_MIN_MS") > eff("KONO_CHAT_HEDGE_MAX_MS")) throw new Error("KONO_CHAT_HEDGE_MIN_MS: hedge minimum must not exceed maximum.");
+  }
+  const admit = next.get("KONO_CHAT_PHASE_ADMIT_MS");
+  const widen = next.get("KONO_CHAT_PHASE_WIDEN_MS");
+  if (admit !== undefined || widen !== undefined) {
+    const eff = (name: string) => effective(rules.find((r) => r.name === name)!, next.get(name));
+    if (eff("KONO_CHAT_PHASE_ADMIT_MS") > eff("KONO_CHAT_PHASE_WIDEN_MS")) throw new Error("KONO_CHAT_PHASE_ADMIT_MS: admit window must not exceed widen window.");
   }
   const previous = new Map(entries.map(([name]) => [name, Deno.env.get(name)]));
   const set = (name: string, value: string | undefined) => value === undefined ? Deno.env.delete(name) : Deno.env.set(name, value);

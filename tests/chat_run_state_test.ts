@@ -25,7 +25,7 @@ Deno.test("run state: fresh request is routing", () => {
 });
 
 Deno.test("run state: dispatched but no usable output yet is waiting_upstream", () => {
-  assert(deriveRunState({ ...base, phase: "waiting_upstream", routing: { phase: "routing", tier: 1, tierLabel: "mode-ranked" } }) === "waiting_upstream");
+  assert(deriveRunState({ ...base, phase: "waiting_upstream", routing: { phase: "routing", phaseV2: "admit", sloMs: 60_000, sloRemainingMs: 58_000 } }) === "waiting_upstream");
 });
 
 Deno.test("run state: first usable output moves it to streaming", () => {
@@ -69,11 +69,11 @@ Deno.test("run state: a fresh bench-reset retry is retrying; a stale one is not"
   assert(stale === "waiting_upstream", `expected waiting_upstream, got ${stale}`);
 });
 
-Deno.test("run state: tier-exhausted is retrying (next tier), with the failure kind carried", () => {
+Deno.test("run state: a bench-reset wait is retrying, with the attempt count carried", () => {
   const state = deriveRunState({
     ...base,
     phase: "waiting_upstream",
-    routing: { phase: "tier-exhausted", tier: 2, tierLabel: "cross-lane-proven", lastFailure: { kind: "rate_limit", message: "429", at: 900 } },
+    routing: { phase: "bench-reset-retry", phaseV2: "sweep", lastFailure: { kind: "rate_limit", message: "429", at: 900 }, benchRetry: { attempt: 1, lifted: 2, waitMs: 5_000, at: 900 } },
     now: 1_000,
   });
   assert(state === "retrying", `expected retrying, got ${state}`);

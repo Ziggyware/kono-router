@@ -14,11 +14,10 @@ import {
   specificModelsMs,
   specificProbeMs,
   stallCheckpointMs,
-  tierBudgetMs,
   toolTimeoutMs,
   upstreamErrorBodyMs,
 } from "../engine/deadline.ts";
-import { preflightSpecialistMs } from "../engine/deadline.ts";
+import { preflightSpecialistMs, ttftSloMs, phaseAdmitMs, phaseWidenMs, phaseWidenWidth, sweepWindow, shapeQuarantineMs, shapeQuarantineStrikes, hedgeMinMs, hedgeMaxMs } from "../engine/deadline.ts";
 import "../tools.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -69,25 +68,35 @@ test("deadline authority: shared wall budget defaults and env handling", async (
   });
 });
 
-test("deadline authority: tier budgets match the old per-mode defaults", async () => {
+test("deadline authority: phase SLO and window defaults, env handling", async () => {
   await withEnv({
-    KONO_CHAT_TIER1_FAST_MS: undefined, KONO_CHAT_TIER1_SMART_MS: undefined,
-    KONO_CHAT_TIER1_CODE_MS: undefined, KONO_CHAT_TIER1_REASONING_MS: undefined,
-    KONO_CHAT_TIER2_FAST_MS: undefined, KONO_CHAT_TIER2_REASONING_MS: undefined,
-    KONO_CHAT_TIER3_CODE_MS: undefined, KONO_CHAT_TIER4_SMART_MS: undefined,
+    KONO_CHAT_TTFT_SLO_MS: undefined, KONO_CHAT_PHASE_ADMIT_MS: undefined,
+    KONO_CHAT_PHASE_WIDEN_MS: undefined, KONO_CHAT_PHASE_WIDEN_WIDTH: undefined,
+    KONO_SWEEP_WINDOW: undefined, KONO_TUPLE_SHAPE_QUARANTINE_MS: undefined,
+    KONO_TUPLE_SHAPE_QUARANTINE_STRIKES: undefined,
+    KONO_CHAT_HEDGE_MIN_MS: undefined, KONO_CHAT_HEDGE_MAX_MS: undefined,
   }, () => {
-    assertEq(tierBudgetMs(1, "fast"), 10_000, "tier1 fast");
-    assertEq(tierBudgetMs(1, "smart"), 30_000, "tier1 smart");
-    assertEq(tierBudgetMs(1, "code"), 30_000, "tier1 code");
-    assertEq(tierBudgetMs(1, "reasoning"), 30_000, "tier1 reasoning");
-    assertEq(tierBudgetMs(2, "reasoning"), 20_000, "tier2 reasoning");
-    assertEq(tierBudgetMs(2, "fast"), 10_000, "tier2 fast");
-    assertEq(tierBudgetMs(3, "code"), 10_000, "tier3 code");
-    assertEq(tierBudgetMs(4, "smart"), 10_000, "tier4 smart");
-    assertEq(tierBudgetMs(4, "reasoning"), 20_000, "tier4 reasoning");
+    assertEq(ttftSloMs(), 60_000, "SLO default 60s");
+    assertEq(phaseAdmitMs(), 1_500, "admit window default");
+    assertEq(phaseWidenMs(), 6_000, "widen window default");
+    assertEq(phaseWidenWidth(), 8, "widen width default");
+    assertEq(sweepWindow(), 12, "sweep window default");
+    assertEq(shapeQuarantineMs(), 600_000, "quarantine window default 10min");
+    assertEq(shapeQuarantineStrikes(), 3, "quarantine strikes default");
+    assertEq(hedgeMinMs(), 300, "hedge min default");
+    assertEq(hedgeMaxMs(), 1_000, "hedge max default");
   });
-  await withEnv({ KONO_CHAT_TIER1_FAST_MS: "5000" }, () => {
-    assertEq(tierBudgetMs(1, "fast"), 5_000, "env tier override");
+  await withEnv({ KONO_CHAT_TTFT_SLO_MS: "15000" }, () => {
+    assertEq(ttftSloMs(), 15_000, "env SLO override");
+  });
+  await withEnv({ KONO_CHAT_TTFT_SLO_MS: "not-a-number" }, () => {
+    assertEq(ttftSloMs(), 60_000, "invalid SLO keeps the default");
+  });
+  await withEnv({ KONO_SWEEP_WINDOW: "999" }, () => {
+    assertEq(sweepWindow(), 32, "sweep window capped at 32");
+  });
+  await withEnv({ KONO_TUPLE_SHAPE_QUARANTINE_MS: "0" }, () => {
+    assertEq(shapeQuarantineMs(), 0, "0 disables the quarantine");
   });
 });
 
@@ -163,7 +172,13 @@ function computedOutside(text: string, literal: string): boolean {
 const SCAN_DIRS = ["engine", "routes", "tool-plane"];
 const BANNED: Array<{ literal: string; allow: string[] }> = [
   { literal: "KONO_RUN_WALL_BUDGET_MS", allow: ["engine/deadline.ts", "engine/runtime-settings.ts"] },
-  { literal: "KONO_CHAT_TIER", allow: ["engine/deadline.ts", "engine/runtime-settings.ts"] },
+  { literal: "KONO_CHAT_TTFT_SLO_MS", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_CHAT_PHASE_ADMIT_MS", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_CHAT_PHASE_WIDEN_MS", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_CHAT_PHASE_WIDEN_WIDTH", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_SWEEP_WINDOW", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_TUPLE_SHAPE_QUARANTINE_MS", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_TUPLE_SHAPE_QUARANTINE_STRIKES", allow: ["engine/deadline.ts"] },
   { literal: "KONO_UPSTREAM_FIRST_TOKEN_MS", allow: ["engine/deadline.ts", "engine/runtime-settings.ts"] },
   { literal: "KONO_UPSTREAM_STALL_CHECKPOINT_MS", allow: ["engine/deadline.ts", "engine/runtime-settings.ts"] },
   { literal: "KONO_CHAT_BENCH_WAIT_MS", allow: ["engine/deadline.ts", "engine/runtime-settings.ts"] },

@@ -70,9 +70,11 @@ New residuals / known limitations:
    propagate through existing tools/runners/gates and RAG preflight. **Not a
    rollback guarantee:** uncooperative operations may finish already-started
    side effects. Comprehensive per-adapter cancellation remains an audit item.
-3. UI lacks live tier/attempt/failure class, retry/wait reason, next-tier and
+3. UI lacks live phase/attempt/failure class, retry/wait reason and
    remaining-time metadata. Trace events are not a substitute for user-visible
-   progress. Do not display keepalive traffic as model progress.
+   progress. Do not display keepalive traffic as model progress. (The tier
+   ladder was removed; the deadlines chip now carries phase, SLO countdown,
+   last failure and bench-retry state.)
 4. Partial replies are now labelled by the dashboard and excluded from future
    model context (including their related tool messages), while their stored
    text remains visible. No transparent restart or final builder harvest occurs

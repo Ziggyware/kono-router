@@ -2020,3 +2020,35 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
    used to produce — the full text lives in the row's detail exactly
    once (taskSummaryClip also clips the text itself). */
 .tl-task-live-summary, .task-pin-summary { min-width: 0; max-width: 42ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- server settings screens (Routing / Performance / Reliability) ---------- */
+.srvset-screen code { font: 500 11px var(--mono); color: var(--acc); }
+.srvset-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
+.srvset-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--acc-line); background: var(--acc-soft); color: var(--acc); font: 600 10.5px/1.4 var(--sans); letter-spacing: .02em; }
+.srvset-rev { color: var(--dim); font: 500 10.5px var(--mono); }
+.srvset-group { border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-bottom: 10px; background: color-mix(in oklab, var(--surface) 70%, transparent); }
+.srvset-group-h { color: var(--mid); font: 650 11px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .06em; margin: 0 2px 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.srvset-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 10px; border-radius: 10px; border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.srvset-row:hover { background: var(--surface-2); border-color: var(--line); }
+.srvset-row.srvset-over { background: color-mix(in oklab, var(--acc-soft) 55%, transparent); border-color: var(--acc-line); }
+.srvset-row.srvset-err { border-color: color-mix(in oklab, var(--bad) 45%, transparent); background: color-mix(in oklab, var(--bad) 8%, transparent); }
+.srvset-info { min-width: 0; }
+.srvset-label { color: var(--fg); font: 600 12px/1.35 var(--sans); display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.srvset-badge { font: 650 9px/1 var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--acc); border: 1px solid var(--acc-line); border-radius: 4px; padding: 2px 5px; background: var(--acc-soft); }
+.srvset-desc { color: var(--dim); font: 400 11px/1.45 var(--sans); margin-top: 3px; }
+.srvset-name { color: var(--mid); font: 500 10px/1.4 var(--mono); margin-top: 3px; opacity: .85; }
+.srvset-dep { margin-left: 6px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line-2); font-size: 9px; }
+.srvset-depends { color: var(--blue); font: 400 10px/1.4 var(--mono); margin-top: 2px; }
+.srvset-errmsg { color: var(--bad); font: 550 10.5px/1.4 var(--sans); margin-top: 4px; }
+.srvset-field { display: flex; align-items: center; gap: 6px; }
+.srvset-input { width: 104px; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--bg-3); color: var(--fg); font: 550 12px var(--mono); text-align: right; transition: border-color .15s, box-shadow .15s; }
+.srvset-input:focus { outline: none; border-color: var(--acc-line); box-shadow: 0 0 0 2px var(--acc-soft); }
+.srvset-row.srvset-err .srvset-input { border-color: var(--bad); }
+.srvset-unit { color: var(--dim); font: 500 10.5px var(--sans); min-width: 34px; }
+.srvset-reset { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--mid); font-size: 15px; line-height: 1; cursor: pointer; transition: color .15s, border-color .15s; }
+.srvset-reset:hover { color: var(--acc); border-color: var(--acc-line); }
+.srvset-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.srvset-note { color: var(--dim); font: 400 10.5px/1.5 var(--sans); margin-top: 8px; padding: 7px 9px; border-left: 2px solid var(--line-2); }
+.srvset-locked { display: grid; gap: 6px; padding: 18px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--dim); font: 400 12px/1.5 var(--sans); }
+.srvset-locked b { color: var(--fg); font-size: 13px; }
+@media (max-width: 860px) { .srvset-row { grid-template-columns: minmax(0, 1fr); } .srvset-field { justify-content: flex-end; } .srvset-input { width: 128px; } }

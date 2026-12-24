@@ -130,7 +130,6 @@ Set environment variables in the shell, container, or hosting platform. The proj
 | `KONO_STALL_ROUNDS` | Continuation rounds for detected incomplete/stalled replies; default `2`, clamped to `0–6`. |
 | `KONO_MAX_OUTPUT_TOKENS` | Default output-token budget for artifact-style requests when the caller provides no token limit; default `8192`, clamped to `64–65536`. Set to `0` to disable this default. |
 | `KONO_UPSTREAM_UA` | Optional User-Agent value for outgoing upstream requests. |
-| `MESH_RACE_TIER1_ATTEMPTS` | First-tier mode-ranked attempt cap; default `12`. |
 | `MESH_SWEEP_MODELS_PER_ENDPOINT` | Number of model hints considered per endpoint during candidate sweep; default `3`. |
 
 ### Tool speciation
@@ -508,75 +507,98 @@ Tests that exercise live provider availability can be environment-dependent; use
 | Catalog seems stale | Inspect `/health`, model discovery logs, and the server-side provider configuration; scheduled probes remain automatic. |
 
 For API schemas, see [`openapi.json`](openapi.json) or `/docs`. For release notes, see [`CHANGES.md`](CHANGES.md).
-### Interactive chat deadlines
+### Interactive chat deadlines and routing race
 
-All values below are positive milliseconds; invalid/non-positive values use the
-stated default. Values are capped at 1,800,000 ms unless noted. Configure these
-server-side, not in dashboard generation params. `MODE` is `FAST`, `SMART`, `CODE`,
-or `REASONING`.
+Chat routing is one admit → widen → sweep race to the first validated token,
+bounded by a single first-token SLO. All values below are positive milliseconds
+unless noted; invalid/non-positive values use the stated default. Values are
+capped at 1,800,000 ms unless noted. Configure these server-side, not in
+dashboard generation params. `MODE` is `FAST`, `SMART`, `CODE`, or `REASONING`.
 
 | Environment setting | Default | Scope |
 | --- | --- | --- |
 | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
-| `KONO_UPSTREAM_READ_IDLE_MS` | 120000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
-| `KONO_CHAT_TIMEOUT_MODE_MS` | 900000 (all modes) | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
-| `KONO_CHAT_OVERALL_DEADLINE_MS` | 0 (off) | Master total stream deadline for every mode; one knob instead of four. An explicit positive value is deliberate (bypasses the floor, still capped at 1800000) |
-| `KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS` | 2 | Extra overall-budget windows granted automatically when the total deadline fires: the same stream continues on the same upstream request instead of aborting with `TIMEOUT_GLOBAL`. `0` aborts at the first deadline (legacy behaviour) |
-| `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 30000; REASONING 30000 | First-token tier budget |
-| `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
-| `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor (later tiers retain their smaller floor if applicable) |
+| `KONO_UPSTREAM_SILENCE_BUDGET_MS` | 30000 | Silence during an outstanding byte read after first-token commitment; aborts the read with `TIMEOUT_UPSTREAM_SILENCE` |
+| `KONO_UPSTREAM_SILENCE_BUDGET_REASONING_MS` | 90000 | Reasoning-mode silence budget (reasoning models may think silently far longer) |
+| `KONO_UPSTREAM_STALL_CHECKPOINT_MS` | 60000 | Silence during an outstanding read after commitment: checkpoint + resume, not an abort |
+| `KONO_RUN_WALL_BUDGET_MS` | 1800000 | One shared wall budget per run: handler entry → setup → dispatch → tool rounds → retries. Replaces per-mode deadlines, the deadline floor and the master overall deadline |
+| `KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS` | 2 | Extra deadline auto-continuations a run may consume; they draw from the shared wall budget and cannot extend it. `0` aborts at the first deadline |
+| `KONO_CHAT_TTFT_SLO_MS` | 60000 | First-token SLO: the wall clock for admit → widen → sweep. At expiry no new provider attempts are admitted; attempts already in flight settle on their own bounds |
+| `KONO_CHAT_PHASE_ADMIT_MS` | 1500 | Admit phase: pinned proven tuple + intel top-K launch window |
+| `KONO_CHAT_PHASE_WIDEN_MS` | 6000 | Widen phase end: after this the full-catalog sweep begins (must be ≥ the admit window) |
+| `KONO_CHAT_PHASE_WIDEN_WIDTH` | 8 | Concurrent first-token attempts during the widen phase (sliding window, cap 32) |
+| `KONO_SWEEP_WINDOW` | 12 | Concurrent first-token attempts during the full-catalog sweep (cap 32; every configured endpoint is still attempted across the window) |
+| `KONO_CHAT_HEDGE_MIN_MS` | 300 | Minimum adaptive delay before launching a parallel candidate once the k-of-n rule says one is due |
+| `KONO_CHAT_HEDGE_MAX_MS` | 1000 | Maximum adaptive hedge delay |
+| `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor |
 | `KONO_CHAT_KILL_CEIL_MODE_MS` | 30000; REASONING 45000 | Adaptive per-attempt ceiling, clamped to at least the floor |
-| `KONO_CHAT_BENCH_WAIT_MS` | 1000 (cap 10000) | At most one bench-reset retry wait per dispatch |
+| `KONO_CHAT_BENCH_WAIT_MS` | 5000 (cap 60000) | At most one bench-reset retry wait per dispatch |
+| `KONO_PROVIDER_FATAL_MS` | 7200000 | How long an auth/credits/WAF failure benches a whole provider in the ranked pools; `0` disables the bench (the sweep still re-attempts benched providers) |
+| `KONO_PROVIDER_EXHAUSTION_MS` | 900000 | Overall bound on provider exhaustion for one dispatch across all phases |
+| `KONO_TUPLE_SHAPE_QUARANTINE_MS` | 600000 | Shape-quarantine window for a tuple with repeated wrong-shape/empty completions; `0` disables (the sweep still reaches quarantined tuples) |
+| `KONO_TUPLE_SHAPE_QUARANTINE_STRIKES` | 3 | Consecutive wrong-shape/empty completions before a tuple is quarantined |
 
-For example, `KONO_CHAT_TIMEOUT_SMART_MS=180000` raises smart-mode's global
-budget. The shortest applicable deadline wins; increasing only the attempt
-ceiling cannot override a tier or upstream-first-token deadline. Global timing
-begins on chat handler entry (after existing auth/rate/body-limit middleware),
-before JSON parsing, hydration and ranking. Until the mode is known, the cap is
-the largest configured per-mode timeout. Explicit lanes select their budget
-right after parsing; auto selects after inference. Both charge **all** elapsed
-setup time and never restart the clock. An already-exhausted mode budget aborts
-immediately. Synchronous CPU-bound JavaScript cannot be preempted by timers. Keepalives and
-buffered whitespace are transport liveness only: they do not reset these
-upstream deadlines. Timeout failures use `TIMEOUT_UPSTREAM_FIRST_TOKEN` or
-`TIMEOUT_UPSTREAM_READ_IDLE` tags and the existing `timeout` failure class.
-A response already streamed to the caller is not transparently restarted.
-Bench waits and tier budgets are recorded in request traces; live UI retry
-reason/status reporting and cancellation of uncooperative tools remain follow-ups.
+For example, `KONO_RUN_WALL_BUDGET_MS=3600000` doubles the shared run budget
+(the 1800000 cap still applies in the settings editor). The shortest applicable
+deadline wins; increasing only an attempt ceiling cannot override the SLO or
+upstream-first-token deadline. Global timing begins on chat handler entry
+(after existing auth/rate/body-limit middleware), before JSON parsing,
+hydration and ranking. Synchronous CPU-bound JavaScript cannot be preempted by
+timers. Keepalives and buffered whitespace are transport liveness only: they do
+not reset these upstream deadlines. Timeout failures use
+`TIMEOUT_UPSTREAM_FIRST_TOKEN` or `TIMEOUT_UPSTREAM_SILENCE` tags and the
+existing `timeout` failure class. A response already streamed to the caller is
+not transparently restarted. Bench waits and phase/SLO state are recorded in
+request traces; live UI retry reason/status reporting remains a follow-up.
 
-### Admin environment settings
+### Server settings (admin)
 
-Settings → **Server environment** provides a validated editor for the
-supported live-read variables: the upstream and per-mode chat deadlines above,
-heartbeat interval (`KONO_IDLE_MS`, integer 50–60000 ms), bench wait and
-`KONO_STRICT_ERRORS` (`0` or `1`). Save the matching admin secret under
-Connection, then choose **Authenticate & load settings**. Controls show purpose,
-units, range, default, effective value and source. Changes require confirmation.
+Settings → **Router** has three admin screens backed by the live process:
 
-The corresponding endpoints are `GET` and `PUT /v1/admin/environment`. Both
-require a nonempty configured `ADMIN_SECRET` plus a matching `x-admin-secret`;
-like every admin route, they are **disabled** without a server secret.
-Normal router API authorization/rate limiting still applies. Responses are
-`Cache-Control: no-store`. No arbitrary environment enumeration is performed.
-Credentials, provider/admin keys, embedding URLs and startup-only variables
-cannot be read or edited through this API.
+- **Routing · Phases & SLO** — the admit → widen → sweep schedule, the
+  first-token SLO (`KONO_CHAT_TTFT_SLO_MS`), phase widths and the SLO/widen
+  relationship.
+- **Performance · Timeouts & Heartbeat** — the shared run wall budget,
+  per-mode attempt floors/ceilings, first-token and stall checkpoint deadlines,
+  upstream silence budgets (ordinary and reasoning), hedge minimum/maximum
+  delay, and the transport heartbeat.
+- **Reliability · Bench & Quarantine** — bench-reset wait, fatal-class provider
+  bench, dispatch exhaustion bound and wrong-shape tuple quarantine.
 
-A PUT accepts `{ "revision": "<opaque revision from GET>", "values": {
-"KONO_UPSTREAM_READ_IDLE_MS": 20000 } }`. Only allowlisted names and integer
-values within the returned bounds are accepted. The complete transaction is
-validated before mutation, including attempt floor ≤ ceiling. A stale revision
-(including another replica or a restarted process) returns 409; reload instead
-of blindly retrying. Set a value to `null` to restore its server-startup value,
-not to erase the hosting configuration.
+Each screen loads the selected process's allowlisted non-secret settings,
+validates every field inline, and applies atomically: the whole patch is
+checked against the rule table (names, integer ranges, cross-field invariants)
+before anything is mutated — a bad patch changes nothing. **Restore deployment**
+clears every runtime override back to the values captured at server start.
 
-**These are live, process-local environment edits, not deployment edits.** They
-are lost on restart and do not propagate across replicas. Existing timers are
-not rescheduled; subsequent work reads the new values. Use the hosting
+Changes are **live, process-local environment edits, not deployment edits.**
+They are lost on restart and do not propagate across replicas. Existing timers
+are not rescheduled; subsequent work reads the new values. Use the hosting
 provider's environment configuration for permanent or fleet-wide changes.
-The browser editor deliberately uses the configured URL with no origin fallback
-for privileged requests. It does not add another copy of settings or credentials
-to local storage.
 
+The endpoints are `GET`, `PUT` and `DELETE /v1/admin/settings`. All three
+require a nonempty configured `ADMIN_SECRET` (or the admin password saved in
+Connection) plus a matching `x-admin-secret`; like every admin route, they are
+**disabled** without a server secret. Normal router API authorization/rate
+limiting still applies. Responses are `Cache-Control: no-store`. No arbitrary
+environment enumeration is performed. Credentials, provider/admin keys,
+embedding URLs and startup-only variables cannot be read or edited through
+this API.
+
+A `PUT` accepts `{ "revision": "<opaque revision from GET>", "values": {
+"KONO_UPSTREAM_SILENCE_BUDGET_MS": 20000, "KONO_CHAT_TTFT_SLO_MS": null } }`.
+Only allowlisted names and integer values within the returned bounds are
+accepted. The complete transaction is validated before mutation, including
+attempt floor ≤ ceiling, admit ≤ widen ≤ SLO, hedge min ≤ max and the silence
+budget > SLO rule. A stale revision (including another replica or a restarted
+process) returns 409; reload instead of blindly retrying. Set a value to
+`null` to restore its server-startup value, not to erase the hosting
+configuration. `DELETE` restores the deployment (startup) configuration for
+every setting the process overrode at runtime.
+
+The browser screens deliberately use the configured URL with no origin
+fallback for privileged requests, and do not add another copy of settings or
+credentials to local storage.
 
 ### Request cancellation and partial replies
 
@@ -600,7 +622,8 @@ The dashboard labels failed/stopped replies containing output as partial,
 retains their visible/stored text, excludes those turns (and their associated
 tool replies) from subsequent model context, and does not run the final builder
 harvest on that partial turn. It does not transparently restart visible text.
-Detailed live tier/attempt/wait metadata remains a follow-up.
+The live deadlines chip shows phase, first-token SLO countdown, last failure and
+bench-retry state from the stream's deadline frames.
 
 These guarantees bound **waiting and further routing**, not rollback. A tool,
 runner or storage operation that ignores its signal may still finish an already
@@ -609,21 +632,25 @@ before the chat handler need separate limits; this is not a comprehensive
 end-to-end cancellation certification.
 
 
-### Upstream read-idle false-timeout fix
+### Upstream silence false-timeout fix
 
-`KONO_UPSTREAM_READ_IDLE_MS` measures silence during a pending network byte
-read **after** first-token commitment, not the time between parsed model deltas.
-A parser may buffer active input (notably text-wrapped tool calls), and relays
-may send heartbeat bytes while working. Those are not idle reads. The separate
-first-token and total request caps still bound heartbeat-only/trickled input;
-a truly silent committed upstream still times out (default 30000 ms).
+`KONO_UPSTREAM_SILENCE_BUDGET_MS` measures silence during a pending network
+byte read **after** first-token commitment, not the time between parsed model
+deltas. A parser may buffer active input (notably text-wrapped tool calls),
+and relays may send heartbeat bytes while working. Those are not idle reads.
+The first-token deadline, the first-token SLO and the shared run wall budget
+still bound heartbeat-only/trickled input; a truly silent committed upstream
+still times out (default 30000 ms, reasoning default 90000 ms via
+`KONO_UPSTREAM_SILENCE_BUDGET_REASONING_MS`). A silence abort is classified
+`TIMEOUT_UPSTREAM_SILENCE` (timeout class), distinct from
+`TIMEOUT_UPSTREAM_FIRST_TOKEN`.
 
-SSE `[DONE]` and nonempty `finish_reason` terminate parsing without waiting for
-HTTP EOF, and cancel the unused response body. This avoids falsely timing out
-an already-completed response from a relay that keeps its connection open.
-Decoding is pull-driven so downstream backpressure does not arm a network-idle
-timer. Settings → Server environment describes the corrected idle semantics;
-the setting name, default and range are unchanged.
+SSE `[DONE]` and nonempty `finish_reason` terminate parsing without waiting
+for HTTP EOF, and cancel the unused response body. This avoids falsely
+timing out an already-completed response from a relay that keeps its
+connection open. Decoding is pull-driven so downstream backpressure does not
+arm a network-idle timer. Settings → Performance configures the silence
+budgets and the separate stall checkpoint that checkpoints instead of aborts.
 
 ### Tool responses in the chat transcript
 
@@ -644,40 +671,23 @@ Untrusted response text is HTML-escaped, not executed or interpreted as markup.
 
 ### Deadline continuation and live text
 
-Chat deadlines default to **15 minutes (900000 ms) in every mode**, still bounded
-and overridable by `KONO_CHAT_TIMEOUT_<MODE>_MS`. No mode deadline can be shorter
-than the **5-minute floor** (`KONO_CHAT_DEADLINE_FLOOR_MS`, default 300000), so a
-stale `120000` deployment or live override can no longer abort a stream at 120 s;
-the floor itself is adjustable up to 30 minutes.
-
-To change the overall stream deadline in one place, use the master setting
-**`KONO_CHAT_OVERALL_DEADLINE_MS`** (Settings → Server environment → Upstream →
-**Overall stream deadline**): any explicit positive value applies to every
-mode and, being deliberate, bypasses the floor (set it to `120000` only if you
-really want 120 s); `0` restores the per-mode deadlines. It is capped at
-1800000 ms (30 minutes). Change it in **Settings → Server environment →
-Authenticate & load settings**, or persistently in the deployment environment:
+Chat runs are bounded by **one shared wall budget (`KONO_RUN_WALL_BUDGET_MS`,
+default 15 minutes / 1800000 ms) in every mode** — it replaces the old
+per-mode deadlines, the 5-minute deadline floor and the master overall
+deadline. Tool rounds, stall/gate continuations and deadline auto-continuations
+all draw from it; none extends it.
 
 ```sh
-KONO_CHAT_OVERALL_DEADLINE_MS=1800000
-# — or per mode —
-KONO_CHAT_TIMEOUT_FAST_MS=900000
-KONO_CHAT_TIMEOUT_SMART_MS=900000
-KONO_CHAT_TIMEOUT_CODE_MS=900000
-KONO_CHAT_TIMEOUT_REASONING_MS=900000
+KONO_RUN_WALL_BUDGET_MS=1800000
 ```
 
 Live edits require admin authentication, affect new requests on that server
-process, and do not persist across restarts. Explicit per-mode overrides above
-the floor are honoured; shorter ones (such as `120000`) are raised to the floor
-and reported that way in the settings snapshot. First-token and read-idle
-deadlines are separate and unchanged.
-The exact message `stream exceeded overall deadline 120s` is not emitted by this
-checkout; if it persists after deployment and settings updates, check the client,
-proxy and upstream provider for a separate overall stream limit. Increasing this
-server deadline cannot override their limits. The dashboard recognizes that
-phrasing (and this server's `TIMEOUT_GLOBAL`) and auto-continues instead of
-dying — see below.
+process, and do not persist across restarts (Settings → Server settings →
+**Performance**). The first-token SLO (`KONO_CHAT_TTFT_SLO_MS`) separately
+bounds the admit → widen → sweep race to the first token; phase settings and
+SLO live on Settings → Server settings → **Routing**.
+The dashboard recognizes this server's `TIMEOUT_UPSTREAM_*` and `TIMEOUT_GLOBAL`
+phrasing and auto-continues instead of dying — see below.
 
 The dashboard resumes a deadline-interrupted **text** response in the same
 assistant message, up to **Deadline auto-continuations** times (Settings,
@@ -706,10 +716,9 @@ one canonical model-facing schema rather than losing or duplicating choices;
 no distinct review-only capabilities were removed.
 
 Settings → Preferences includes local chat-output amount/expansion and grouped
-browser timing controls. Settings → Server environment includes searchable,
-authenticated tool execution deadlines, duration-argument defaults/lowerable
-ceilings, network/verification/host/cache/retry controls and output-capture
-budgets. Every control declares units, defaults, ranges and effects; dependent
+browser timing controls. Settings → Server settings → **Performance** and
+**Reliability** include authenticated timeout, heartbeat, bench and quarantine
+controls. Every control declares units, defaults, ranges and effects; dependent
 values are grouped and invalid server transactions change nothing. Runtime
 edits remain nonpersistent and process-local.
 

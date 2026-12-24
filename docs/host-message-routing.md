@@ -1,3 +1,10 @@
+> **Status note (2026-12-28).** This file is the pre-v2 routing inventory and
+> re-cut plan, kept as history. The tier ladder it references no longer exists:
+> routing v2 (admit → widen → sweep under one first-token SLO) is the only
+> path, `KONO_ROUTING_V2` was deleted, and `KONO_CHAT_TIER*_MS` with it. See
+> [routing-redesign.md](routing-redesign.md) for the current design and
+> decision log.
+
 # Host-side message routing — inventory, then a re-cut
 
 This is the routing spine of `kono-router` as it exists on this branch (gathered

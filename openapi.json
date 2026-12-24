@@ -2324,7 +2324,7 @@
         }
       }
     },
-    "/v1/admin/environment": {
+    "/v1/admin/settings": {
       "get": {
         "tags": [
           "admin"
@@ -2336,15 +2336,15 @@
           }
         ],
         "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, admin routes are fail-closed without a server secret. Excludes credentials, URLs, arbitrary variables and startup-only options. Runtime changes affect only this process and are lost on restart. Deployment environment is not modified.",
-        "operationId": "getRuntimeEnvironment",
-        "summary": "Read allowlisted live environment settings",
+        "operationId": "getServerSettings",
+        "summary": "Read allowlisted live server settings",
         "responses": {
           "200": {
             "description": "Validated effective non-secret settings. Process-local; Cache-Control: no-store.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RuntimeEnvironment"
+                  "$ref": "#/components/schemas/ServerSettings"
                 }
               }
             }
@@ -2392,8 +2392,8 @@
           }
         ],
         "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, admin routes are fail-closed without a server secret. Excludes credentials, URLs, arbitrary variables and startup-only options. Runtime changes affect only this process and are lost on restart. Deployment environment is not modified.",
-        "operationId": "updateRuntimeEnvironment",
-        "summary": "Apply validated non-secret process environment changes",
+        "operationId": "updateServerSettings",
+        "summary": "Apply validated non-secret process setting changes",
         "requestBody": {
           "required": true,
           "content": {
@@ -2414,7 +2414,7 @@
                   "values": {
                     "type": "object",
                     "minProperties": 1,
-                    "maxProperties": 33,
+                    "maxProperties": 128,
                     "additionalProperties": {
                       "type": [
                         "integer",
@@ -2434,7 +2434,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RuntimeEnvironment"
+                  "$ref": "#/components/schemas/ServerSettings"
                 }
               }
             }
@@ -2481,6 +2481,72 @@
           },
           "415": {
             "description": "Content-Type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-isolate rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "adminSecret": []
+          }
+        ],
+        "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, admin routes are fail-closed without a server secret. Restores every runtime override to the value captured at server startup. Deployment environment is not modified.",
+        "operationId": "restoreDeploymentSettings",
+        "summary": "Restore the deployment (startup) configuration for all runtime-overridden settings",
+        "responses": {
+          "200": {
+            "description": "Snapshot after restore. Process-local; Cache-Control: no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Restore transaction failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required or router API key invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Settings disabled: ADMIN_SECRET not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -5264,7 +5330,7 @@
           }
         }
       },
-      "RuntimeEnvironment": {
+      "ServerSettings": {
         "type": "object",
         "required": [
           "revision",

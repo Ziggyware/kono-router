@@ -1,5 +1,37 @@
 # Current implementation progress
 
+## Snapshot — 2026-12-28 (this branch, unmerged)
+
+Routing v2 is now the only routing path; the four-tier ladder is deleted
+outright (`KONO_ROUTING_V2` is gone, `KONO_CHAT_TIER*_MS` budget knobs
+deleted, `HedgePolicy` plumbing phase-window-driven). SSE deadline frames
+carry `phase_elapsed_ms` / `slo_ms` / `slo_remaining_ms` (tier fields gone);
+the deadlines chip and wire view render phase + SLO countdown, bench-retry and
+last-failure. Fast-fail repro (c)/(d) rewritten and green; the four
+base-red tests (quiet-SSE, modern_tool_settings ×2, agent_read_loop) remain
+red and are not routing regressions.
+
+New admin surface: `GET/PUT/DELETE /v1/admin/settings` (admin-gated,
+revision-guarded, all-or-nothing validation, `Cache-Control: no-store`) backed
+by the operational registry (~95 rules incl. the new phase/SLO/quarantine
+rules and `KONO_UPSTREAM_SILENCE_BUDGET_MS` / `_REASONING_MS`). The dead
+`/v1/admin/environment` contract was dropped from OpenAPI; the same operation
+is served at `/v1/admin/settings`. `KONO_PROVIDER_COOL_MS` moved behind the
+deadline authority (`engine/deadline.ts providerCoolMs()`).
+
+New **Settings → Router** screens (process-local, admin-gated, restore =
+deployment): **Routing · Phases & SLO**, **Performance · Timeouts & Heartbeat**
+(silence budgets, wall budget, per-mode floors/ceilings, hedges, heartbeats),
+**Reliability · Bench & Quarantine** (bench wait, provider cool-down,
+fatal-class bench, exhaustion bound, shape quarantine). Search + palette +
+arrow-key navigation wired.
+
+UI overhaul ("instrument panel", design system v3, `ui/overhaul.css` layered
+after dashboard.css): v3 tokens (elevation scale, focus ring, hairline accent,
+sheen), refreshed header/settings-sheet/buttons/inputs/toast/live-strip,
+reduced-motion honored, light theme elevated. Runtime reference docs
+regenerated (`tool-settings-reference.md`, `timing-sites.md`).
+
 ## Snapshot — 2026-12-14 (main @ `27e9c2b`)
 
 Dec 13 evening–Dec 14 landings: tools page (`882581e`), bandwidth+cache

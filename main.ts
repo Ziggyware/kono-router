@@ -8,6 +8,7 @@ import { registerAgentProtocols } from "./routes/agent-protocols.ts";
 import { registerAgentRun } from "./routes/agent-run.ts";
 import { registerModels } from "./routes/models.ts";
 import { registerOnnxRoutes } from "./routes/onnx.ts";
+import { registerAdminSettingsRoutes } from "./routes/admin-settings.ts";
 import { registerAdminPasswordRoutes } from "./routes/admin-password.ts";
 import { warmAdminPassword } from "./engine/admin-password.ts";
 import { registerChat } from "./routes/chat.ts";
@@ -137,6 +138,7 @@ registerTraces();
 registerAdminPasswordRoutes(honoApp);
 void warmAdminPassword(); // saved-password record ready for sync guards
 registerOnnxRoutes(honoApp);
+registerAdminSettingsRoutes(honoApp);
 registerSpecificEndpoints(honoApp);
 
 registerFeedback();

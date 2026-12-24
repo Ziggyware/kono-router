@@ -1,3 +1,19 @@
+## 2026-12-28 — Routing v2 only, admin settings screens, UI overhaul
+
+- **The four-tier routing ladder is deleted.** Routing v2 (admit → widen →
+  sweep under one first-token SLO) is the only path; `KONO_ROUTING_V2` no
+  longer exists and neither do the `KONO_CHAT_TIER*_MS` knobs. SSE deadline
+  frames and the live UI report phase, SLO countdown, bench-retry and
+  last-failure instead of tier budgets.
+- **Extensive live configuration.** New admin-gated `/v1/admin/settings`
+  (GET/PUT/DELETE) with revision guarding and all-or-nothing validation.
+  Three dedicated Settings → Router screens: Routing · Phases & SLO,
+  Performance · Timeouts & Heartbeat, Reliability · Bench & Quarantine.
+  Restore returns the process to its deployment configuration.
+- **UI overhaul.** Design-system refresh (v3 tokens, elevation scale, one
+  focus ring, refreshed header/settings/toast/live-strip), keyboard
+  navigation in the options categories, reduced-motion honored.
+
 ## 2026-12-21 — Diff windows that don't fight, tools that say what's wrong
 
 Two field reports, one reader-facing fix and one operator-facing one:
