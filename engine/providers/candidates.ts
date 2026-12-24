@@ -1,5 +1,5 @@
 import { operationalNumber } from "../operational-settings.ts";
-import { PROVIDER_BREAKER, PROVIDER_FATAL, TUPLE_SHAPE_QUARANTINE } from "../../constants.ts";
+import { PROVIDER_BREAKER, PROVIDER_FATAL, PROVIDER_RATELIMIT_BENCH, TUPLE_SHAPE_QUARANTINE } from "../../constants.ts";
 import { ensureCatalogSynced } from "../../catalog-sync.ts";
 import { hydrateL1Cache, hydrateLearning } from "../../hydrate.ts";
 import { loadServiceJsonRegistry, providerModelHints } from "../registry.ts";
@@ -50,6 +50,13 @@ export async function getRankedCandidates(
     for (const [pid, until] of PROVIDER_FATAL) {
       if (until > now) activeProviderIds.delete(pid);
       else PROVIDER_FATAL.delete(pid);
+    }
+    // 429-quota-benched providers: sibling tuples share one quota bucket, so
+    // ranked pools skip them until the Retry-After window elapses. The
+    // exhaustive sweep re-admits them only when nothing else remains.
+    for (const [pid, until] of PROVIDER_RATELIMIT_BENCH) {
+      if (until > now) activeProviderIds.delete(pid);
+      else PROVIDER_RATELIMIT_BENCH.delete(pid);
     }
     // Shape-quarantined tuples: N consecutive empty/wrong-shape completions
     // are deterministic properties of the tuple — drop them from the ranked
@@ -148,6 +155,14 @@ export async function allSweepCandidates(mode: RoutingMode): Promise<ScoredCandi
   ));
   const totalPulls = Math.max(1, totalCatalogPulls(catalog));
   const buckets = new Map<string, ScoredCandidate[]>();
+  // 429 benches gate the sweep too — but only while at least one provider is
+  // NOT benched: when everything is rate-limited the sweep must still try ALL
+  // providers (try-all-before-error).
+  const rateBenched = new Set<string>();
+  for (const [pid, until] of PROVIDER_RATELIMIT_BENCH) {
+    if (until > now) rateBenched.add(pid);
+    else PROVIDER_RATELIMIT_BENCH.delete(pid);
+  }
 
   for (const r of catalog.values()) {
     if (!ids.has(r.provider_id)) continue;
@@ -166,7 +181,8 @@ export async function allSweepCandidates(mode: RoutingMode): Promise<ScoredCandi
   }
   // Globally ranked first: bucket concatenation led with whichever
   // provider inserted first, regardless of score.
-  const flat = [...buckets.values()].flat()
+  const hasUnbenched = [...buckets.keys()].some((pid) => !rateBenched.has(pid));
+  const flat = (hasUnbenched ? [...buckets.entries()].filter(([pid]) => !rateBenched.has(pid)).map(([, b]) => b).flat() : [...buckets.values()].flat())
     .sort((a, b) => b.smartScore - a.smartScore);
   return preferKeyAccess(flat, keyAccessProviderIds());
 }
@@ -181,6 +197,7 @@ export async function endpointCoverage(): Promise<{
   registry_endpoints: number;
   catalog_tuples: number;
   sweep_candidates: number;
+  providers_rate_limited: number;
   endpoints: Array<{ id: string; name: string; url: string; catalog_tuples: number; models: string[] }>;
 }> {
   // Warm the catalog first so coverage reflects live tuples, not an empty
@@ -205,11 +222,14 @@ export async function endpointCoverage(): Promise<{
   const counts = new Map<string, number>();
   for (const r of catalog.values()) counts.set(r.provider_id, (counts.get(r.provider_id) ?? 0) + 1);
   const sweep = await allSweepCandidates("smart").catch(() => [] as ScoredCandidate[]);
+  const nowTs = Date.now();
+  const providersRateLimited = [...PROVIDER_RATELIMIT_BENCH.values()].filter((u) => u > nowTs).length;
   return {
     configured_endpoints: providers.length,
     registry_endpoints: registry?.endpoints.length ?? 0,
     catalog_tuples: catalog.size,
     sweep_candidates: sweep.length,
+    providers_rate_limited: providersRateLimited,
     endpoints: providers.map((p) => ({
       id: p.id,
       name: p.name,

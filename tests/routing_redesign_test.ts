@@ -4,9 +4,9 @@
  *  into one line. Pins are dropped the moment the pinned tuple fails. */
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { hedgedDispatch } from "../routes/dispatch/hedge.ts";
-import { providerFatalMs } from "../engine/deadline.ts";
+import { providerFatalMs, providerRateLimitMs } from "../engine/deadline.ts";
 import { recordTupleFailure, recordTupleSuccess } from "../engine/learning.ts";
-import { PROVIDER_FATAL } from "../constants.ts";
+import { PROVIDER_FATAL, PROVIDER_RATELIMIT_BENCH } from "../constants.ts";
 import { JSDOM } from "npm:jsdom@24";
 
 const span: any = { child: () => span, event: () => {}, end: () => {}, run: (fn: any) => fn() };
@@ -56,6 +56,25 @@ Deno.test("preferTuple: a pinned tuple excluded from the pool (benched) is NOT f
     new Set(), 2, span, undefined, { execute, preferTuple: winner, onHedgeLoss: () => {} });
   assertEquals(launched.includes(winner.tupleId), false, "benched pin stays benched");
   assertEquals(res.cand.tupleId, "provB::m2");
+});
+
+Deno.test("providerRateLimitMs: defaults to 120s, capped at 15min, 0 disables", () => {
+  assertEquals(providerRateLimitMs(() => undefined), 120_000);
+  assertEquals(providerRateLimitMs(() => "0"), 0, "0 disables the bench");
+  assertEquals(providerRateLimitMs(() => "99999999999"), 900_000, "capped at 15min");
+  assertEquals(providerRateLimitMs(() => "not-a-number"), 120_000, "invalid keeps default");
+  assertEquals(providerRateLimitMs(() => "45000"), 45_000);
+});
+
+Deno.test("recordTupleFailure rate_limit benches the whole provider; success lifts it", async () => {
+  const tuple = `prov429Test::${Date.now()}::m1`;
+  const provider = tuple.split("::")[0];
+  PROVIDER_RATELIMIT_BENCH.delete(provider);
+  await recordTupleFailure(tuple, "HTTP_429: rate limit exceeded, retry-after: 120");
+  const until = PROVIDER_RATELIMIT_BENCH.get(provider);
+  assert(until && until > Date.now() + 60_000, `429 benches the provider: ${until}`);
+  await recordTupleSuccess(tuple, 10, 50, 10);
+  assertEquals(PROVIDER_RATELIMIT_BENCH.get(provider), undefined, "success lifts the rate-limit bench");
 });
 
 Deno.test("providerFatalMs: defaults to 2h, validates the range, 0 disables", () => {

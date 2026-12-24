@@ -102,6 +102,20 @@ export function providerFatalMs(readEnv: EnvReader = liveEnv): number {
   return Number.isFinite(n) && n >= 0 ? Math.min(86_400_000, Math.round(n)) : 7_200_000;
 }
 
+/** How long a 429 / anonymous-quota failure benches a whole provider
+ *  (all of its tuples). Free-tier upstreams answer with 429 long before the
+ *  per-tuple cooldown heals; without a provider-level bench every sibling
+ *  model behind the same exhausted quota gets re-tried on every request —
+ *  pure quota burn. The effective bench is max(this value, upstream
+ *  Retry-After) so a long server-side wait is never shortened. The
+ *  exhaustive sweep still re-attempts benched providers when the pool comes
+ *  up empty (try-all-before-error). 0 disables. */
+export function providerRateLimitMs(readEnv: EnvReader = liveEnv): number {
+  const raw = readEnv("KONO_PROVIDER_RATELIMIT_MS");
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.min(900_000, Math.round(n)) : 120_000;
+}
+
 // --- Routing v2: one time-to-first-token SLO -----------------------------------
 // The v2 phase machine (admit → widen → sweep → degrade) shares ONE SLO
 // clock instead of four sequential tier budgets. The SLO stops ADMISSION
