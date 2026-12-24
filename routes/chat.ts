@@ -93,6 +93,19 @@ honoApp.post("/v1/chat/completions", async (c) => {
     }
     state.turnBudgetTokens = setup.completionOptions.max_tokens ?? turnOutputBudget();
     if (!state.wantsStream) return await runBufferedChat(setup, state, c);
+    // Quiet-wait coalescing signature: only fields the client cannot
+    // interpolate locally are included (countdowns derive from at+budget).
+    const telemetrySignature = () => {
+      const r = state.routing;
+      const read = state.readStatus?.();
+      return JSON.stringify([
+        state.runPhase, r?.phase ?? null, r?.phaseV2 ?? null, tried.size,
+        r?.winner ?? null, r?.benchRetry?.attempt ?? 0, r?.benchRetry?.lifted ?? 0,
+        r?.lastFailure?.kind ?? null,
+        read?.budget_ms ?? null,
+        read ? Math.floor((read.remaining_ms ?? -1) / 15000) : null,
+      ]);
+    };
     const routingSnapshot = () => {
       const r = state.routing;
       if (!r) return null;
@@ -106,7 +119,7 @@ honoApp.post("/v1/chat/completions", async (c) => {
         bench_retry: r.benchRetry ? { attempt: r.benchRetry.attempt, lifted: r.benchRetry.lifted, wait_ms: r.benchRetry.waitMs, elapsed_ago_ms: Math.round(now - r.benchRetry.at) } : null,
       };
     };
-    return new Response(chatEventBody(keepalive(streamChatSse(setup, state, c), idleMs(), lifetime, () => `data: ${JSON.stringify({ choices: [], kono: { type: "deadlines", global_remaining_ms: Math.round(lifetime.remainingMs), attempts: tried.size, run_state: deriveRunState({ phase: state.runPhase, routing: state.routing, readIdleRemainingMs: state.readStatus?.().remaining_ms ?? null, silenceBudgetMs: lifetime.silenceBudgetMs, usableOutput: lifetime.usableOutputProduced, now: performance.now() }), routing: routingSnapshot(), read_idle: state.readStatus?.() ?? null } })}\n\n`), lifetime), {
+    return new Response(chatEventBody(keepalive(streamChatSse(setup, state, c), idleMs(), lifetime, () => `data: ${JSON.stringify({ choices: [], kono: { type: "deadlines", global_remaining_ms: Math.round(lifetime.remainingMs), attempts: tried.size, run_state: deriveRunState({ phase: state.runPhase, routing: state.routing, readIdleRemainingMs: state.readStatus?.().remaining_ms ?? null, silenceBudgetMs: lifetime.silenceBudgetMs, usableOutput: lifetime.usableOutputProduced, now: performance.now() }), routing: routingSnapshot(), read_idle: state.readStatus?.() ?? null } })}\n\n`, telemetrySignature), lifetime), {
       headers: { ...SSE_HEADERS, ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) },
     });
   } catch (err: unknown) {

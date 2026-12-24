@@ -1,6 +1,16 @@
 # Current implementation progress
 
-## Snapshot — 2026-12-28 (this branch, unmerged)
+## Snapshot — 2026-12-24 (connectivity branch, unmerged)
+
+Follow-up on this branch (post PR #120 merge): quiet-wait telemetry coalescing
+(`routes/chat/idle.ts` + `routes/chat.ts` signature), `stream_attempt_batch` server
+coalescing + UI unwrap (`routes/chat/stream-attempt.ts`, `ui/chat-stream-rows.js`,
+`ui/chat-stream.js`, `ui/chat-wire.js`), routing-attempts comment dedupe
+(`routes/chat/stream.ts`), KV-persisted provider-fatal benches (`engine/learning.ts`,
+`hydrate.ts`), keyless registry prune 53 → 28 (see docs/connectivity-20-improvements.md),
+Z.AI `zai` key-pool entry, and the 2026-12-28 date-slip fix from PR #120.
+
+## Snapshot — 2026-12-24 (merged via PR #120)
 
 Routing v2 is now the only routing path; the four-tier ladder is deleted
 outright (`KONO_ROUTING_V2` is gone, `KONO_CHAT_TIER*_MS` budget knobs

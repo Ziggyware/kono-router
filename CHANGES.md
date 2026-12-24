@@ -1,4 +1,19 @@
-## 2026-12-28 — Routing v2 only, admin settings screens, UI overhaul
+## 2026-12-24 — Connectivity: quieter wire, KV-persistent benches, registry prune
+
+- **Fewer status frames while hunting a connection.** Quiet-wait deadline snapshots only
+  emit when their signature changed (transport keepalives still flow); `stream_attempt`
+  bursts coalesce into one `stream_attempt_batch` SSE frame (client renders identically);
+  `: routing attempts=N` comments only when N moves; countdown still interpolates client-side.
+- **Credential-fatal benches survive redeploys.** auth/credits/WAF provider benches persist to
+  KV and rehydrate at learning boot; bench-reset lifts `PROVIDER_FATAL` too.
+- **Registry 53 → 28 endpoints.** Removed 18 G4F/GPT4Free scraped proxies (dummy-auth, CVE-2026-156570),
+  DuckDuckGo ephemeral-token relay, BlockRun x402 payment flow ×2, Puter guest-session relay,
+  OVHcloud (6.3s/warn), OllaBridge pair. See docs/connectivity-20-improvements.md.
+- **Z.AI GLM-4.7-Flash** ($0, 200K ctx) added to the key pool (`zai`); activates once a free Standard key is configured.
+- **Docs**: docs/connectivity-20-improvements.md lists the 20 improvements (7 implemented, 13 documented with pointers).
+- Also fixes the 2026-12-28 date slip from PR #120 in CHANGES / work-in-progress / redesign docs.
+
+## 2026-12-24 — Routing v2 only, admin settings screens, UI overhaul
 
 - **The four-tier routing ladder is deleted.** Routing v2 (admit → widen →
   sweep under one first-token SLO) is the only path; `KONO_ROUTING_V2` no

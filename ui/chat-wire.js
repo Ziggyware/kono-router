@@ -88,10 +88,17 @@
     const k = j.kono;
     if (k && typeof k === "object") {
       const type = typeof k.type === "string" ? k.type : "";
+      const renderAttempt = (f) => {
+        const who = [f.provider, f.model].filter(Boolean).join(" / ");
+        upsertLine(a, "stream", f.attempt_id ?? `s${p.lines.length}`,
+          `stream${who ? ` · ${who}` : ""}${f.state ? ` · ${f.state}` : ""}${f.chars ? ` · ${Number(f.chars).toLocaleString("en-US")} chars` : ""}`);
+      };
+      if (type === "stream_attempt_batch" && Array.isArray(k.attempts)) {
+        for (const f of k.attempts) renderAttempt(f);
+        return;
+      }
       if (type === "stream_attempt") {
-        const who = [k.provider, k.model].filter(Boolean).join(" / ");
-        upsertLine(a, "stream", k.attempt_id ?? `s${p.lines.length}`,
-          `stream${who ? ` · ${who}` : ""}${k.state ? ` · ${k.state}` : ""}${k.chars ? ` · ${Number(k.chars).toLocaleString("en-US")} chars` : ""}`);
+        renderAttempt(k);
         return;
       }
       if (type === "tool_round") {

@@ -141,13 +141,34 @@ export function hedgeAttemptPayload(input: {
   };
 }
 
-/** Drain queued hedge attempt events into SSE status frames. */
+/** Above this many queued attempt events the server coalesces them into ONE
+ *  `stream_attempt_batch` frame instead of one frame per attempt. A mass-fail
+ *  sweep otherwise floods the wire with hundreds of near-identical status
+ *  frames; the client renders a batch identically to individual frames. */
+export const STREAM_ATTEMPT_BATCH_MIN = 6;
+
+export interface StreamAttemptBatch {
+  type: "stream_attempt_batch";
+  attempts: StreamAttemptEvent[];
+}
+
+/** Drain queued hedge attempt events into SSE status frames. Small queues
+ *  flush individually (each frame paints one live row); large queues flush
+ *  as one batch frame. */
 export function* drainStreamAttempts(
   state: { streamAttemptEvents?: StreamAttemptEvent[] },
   status: (payload: StreamAttemptEvent) => string,
 ): Generator<string> {
-  for (const e of state.streamAttemptEvents ?? []) yield status(e);
+  const queued = state.streamAttemptEvents ?? [];
   state.streamAttemptEvents = [];
+  if (queued.length >= STREAM_ATTEMPT_BATCH_MIN) {
+    const batch: StreamAttemptBatch = { type: "stream_attempt_batch", attempts: queued };
+    // Reuse the status() wrapper so id/model/run_state stay consistent; the
+    // client unwraps `attempts` before the per-frame handlers run.
+    yield (status as (payload: StreamAttemptEvent | StreamAttemptBatch) => string)(batch);
+    return;
+  }
+  for (const e of queued) yield status(e);
 }
 
 /** Tracker for the winning candidate, reusing the hedge row id. */

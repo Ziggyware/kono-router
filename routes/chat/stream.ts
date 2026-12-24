@@ -124,6 +124,7 @@ try {
           yield status({ type: "activity", stage: "routing", round: toolRound, trace_id: root.traceId });
           const settled = dispatch().then((v) => ({ v }), (e: unknown) => ({ e }));
           let r: { v: Dispatched } | { e: unknown } | undefined;
+          let lastAttemptsComment = -1;
           while (true) {
             let hb: ReturnType<typeof setTimeout> | undefined;
             try {
@@ -131,7 +132,12 @@ try {
             } finally { clearTimeout(hb); }
             yield* drainAttempts();
             if (r) break;
-            yield `: routing attempts=${tried.size} round=${toolRound}\n\n`;
+            // Only re-announce when the count actually moved; a stalled hunt
+            // keeps its last known count instead of spamming identical comments.
+            if (tried.size !== lastAttemptsComment) {
+              lastAttemptsComment = tried.size;
+              yield `: routing attempts=${tried.size} round=${toolRound}\n\n`;
+            }
           }
           yield* drainAttempts();
           if ("e" in r) {
