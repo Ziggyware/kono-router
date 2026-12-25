@@ -1,0 +1,223 @@
+/* =====================================================================
+   kono-router · refresh layer
+   Loaded LAST. Restyles the app header, Chat view and Workspace Studio
+   only — no markup or script depends on it, and every colour is derived
+   from the existing theme tokens (--bg, --fg, --acc, --line …) so all
+   themes keep working. Delete this file (and its <link>) to roll back.
+   ===================================================================== */
+:root {
+  --rf-surface: color-mix(in srgb, var(--fg) 4%, var(--bg-2));
+  --rf-surface-2: color-mix(in srgb, var(--fg) 7%, var(--bg-2));
+  --rf-hair: color-mix(in srgb, var(--fg) 11%, transparent);
+  --rf-hair-2: color-mix(in srgb, var(--fg) 18%, transparent);
+  --rf-acc: color-mix(in srgb, var(--acc) 100%, transparent);
+  --rf-acc-soft: color-mix(in srgb, var(--acc) 14%, transparent);
+  --rf-acc-line: color-mix(in srgb, var(--acc) 38%, transparent);
+  --rf-r: 14px;
+  --rf-r-sm: 9px;
+  --rf-shadow: 0 1px 0 color-mix(in srgb, var(--fg) 5%, transparent) inset, 0 10px 30px -18px rgba(0, 0, 0, .7);
+  --rf-ease: cubic-bezier(.2, .7, .2, 1);
+  --rf-col: 820px;
+}
+html body > header:not(#rf) {
+  background: color-mix(in srgb, var(--bg) 82%, transparent) !important;
+  backdrop-filter: saturate(1.3) blur(14px);
+  -webkit-backdrop-filter: saturate(1.3) blur(14px);
+  border-bottom: 1px solid var(--rf-hair) !important;
+  padding-inline: 14px !important;
+  gap: 14px !important;
+}
+html body > header .brand:not(#rf) { font-weight: 650 !important; letter-spacing: .01em; gap: 9px !important; }
+html body > header nav#nav:not(#rf) { gap: 2px !important; }
+html body > header nav#nav button:not(#rf) {
+  position: relative; border: 0 !important; background: transparent !important; border-radius: var(--rf-r-sm) !important;
+  padding: 7px 12px !important; font-weight: 550 !important; color: var(--mid);
+  transition: color .15s var(--rf-ease), background .15s var(--rf-ease);
+}
+html body > header nav#nav button:hover:not(#rf) { color: var(--fg); background: var(--rf-surface) !important; }
+html body > header nav#nav button[aria-selected="true"]:not(#rf),
+html body > header nav#nav button.on:not(#rf),
+html body > header nav#nav button.active:not(#rf) { color: var(--fg); background: var(--rf-acc-soft) !important; }
+html body > header nav#nav .sep:not(#rf) { display: none; }
+html body > header .icon-btn:not(#rf) { border-radius: var(--rf-r-sm) !important; }
+html body > header .icon-btn:hover:not(#rf) { background: var(--rf-surface-2) !important; }
+html body > header #conn:not(#rf) {
+  border: 1px solid var(--rf-hair) !important; border-radius: 999px !important; background: var(--rf-surface) !important;
+  padding: 5px 12px !important; font-size: 12px;
+}
+html body .chat:not(#rf) { background: transparent !important; }
+html body .chat .chat-topbar:not(#rf) {
+  gap: 8px !important; padding: 8px 14px !important; border-bottom: 1px solid var(--rf-hair) !important;
+  background: color-mix(in srgb, var(--bg) 70%, transparent) !important;
+}
+html body .chat .chat-topbar-title:not(#rf) { gap: 10px !important; font-weight: 600 !important; }
+html body .chat .chat-topbar-title small:not(#rf) { display: none; }
+html body .chat .chat-topbar .btn:not(#rf),
+html body .chat .chat-topbar .ws-pill:not(#rf) {
+  border: 1px solid var(--rf-hair) !important; background: var(--rf-surface) !important; border-radius: 999px !important;
+  padding: 6px 12px !important; transition: border-color .15s, background .15s;
+}
+html body .chat .chat-topbar .btn:hover:not(#rf),
+html body .chat .chat-topbar .ws-pill:hover:not(#rf) { border-color: var(--rf-acc-line) !important; background: var(--rf-acc-soft) !important; }
+html body #thread:not(#rf) {
+  padding-top: 22px !important; padding-bottom: 28px !important;
+  display: flex; flex-direction: column; gap: 18px !important; scroll-behavior: smooth;
+}
+html body #thread .msg:not(#rf) { max-width: 100%; margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html body #thread .msg.u:not(#rf) { align-self: flex-end; max-width: min(78%, 640px); display: flex; flex-direction: column; align-items: flex-end; gap: 4px !important; }
+html body #thread .msg.u .u-rect:not(#rf) {
+  background: var(--rf-acc-soft) !important; border: 1px solid var(--rf-acc-line) !important;
+  border-radius: var(--rf-r) var(--rf-r) 4px var(--rf-r) !important; padding: 10px 14px !important; width: auto; max-width: 100%;
+}
+html body #thread .msg.u .u-header:not(#rf) { display: none; }
+html body #thread .msg.u .body:not(#rf) { background: transparent !important; padding: 0 !important; border: 0 !important; line-height: 1.55; }
+html body #thread .msg.u .u-meta:not(#rf) { opacity: .55; font-size: 11px; gap: 10px !important; padding: 0 4px !important; }
+html body #thread .msg.a:not(#rf) {
+  align-self: stretch; background: var(--rf-surface) !important; border: 1px solid var(--rf-hair) !important;
+  border-radius: var(--rf-r) !important; padding: 14px 18px 12px !important; box-shadow: var(--rf-shadow) !important;
+}
+html body #thread .msg.a .md:not(#rf) { line-height: 1.65; font-size: 14.5px; max-height: none; }
+html body #thread .msg.a .md p:not(#rf) { margin: .55em 0 !important; }
+html body #thread .msg.a .md ol:not(#rf),
+html body #thread .msg.a .md ul:not(#rf) { padding-left: 1.3em; margin: .5em 0 !important; }
+html body #thread .msg.a .md li:not(#rf) { margin: .25em 0 !important; }
+html body #thread .msg.a .md :not(pre) > code:not(#rf) {
+  background: var(--rf-surface-2) !important; border: 1px solid var(--rf-hair) !important; border-radius: 6px !important; padding: 1px 6px !important; font-size: .88em;
+}
+html body #thread .msg.a .foot:not(#rf) { border-top: 1px solid var(--rf-hair) !important; margin-top: 8px; padding-top: 6px !important; opacity: .8; }
+html body #thread .msg.a details.rs:not(#rf) {
+  border: 1px solid var(--rf-hair) !important; border-radius: var(--rf-r-sm) !important; background: var(--rf-surface-2) !important; margin-bottom: 8px; overflow: hidden;
+}
+html body #thread .msg.a details.rs > summary:not(#rf) { padding: 6px 10px !important; font-size: 12px; color: var(--mid); cursor: pointer; }
+html body #thread .code-block:not(#rf) {
+  border: 1px solid var(--rf-hair) !important; border-radius: var(--rf-r-sm) !important; overflow: hidden;
+  background: color-mix(in srgb, #000 28%, var(--bg)) !important; margin: 10px 0 !important;
+}
+html body #thread .code-block .code-bar:not(#rf) {
+  background: var(--rf-surface-2) !important; border-bottom: 1px solid var(--rf-hair) !important; padding: 5px 10px !important; font-size: 11.5px;
+}
+html body #thread .code-block pre:not(#rf) { margin: 0 !important; padding: 12px 14px !important; font-size: 12.5px; line-height: 1.55; overflow: auto; }
+html body #thread .msg.t:not(#rf),
+html body #thread .tool-result:not(#rf) {
+  border: 1px solid var(--rf-hair) !important; border-radius: var(--rf-r-sm) !important; background: var(--rf-surface) !important; font-size: 12.5px;
+}
+html body .composer:not(#rf) {
+  padding-top: 10px !important; padding-bottom: 14px !important;
+  background: linear-gradient(to top, var(--bg) 60%, transparent) !important;
+  border-top: 0 !important;
+}
+html body .composer .composer-toolbar:not(#rf) { gap: 8px !important; padding: 0 2px 8px !important; }
+html body .composer .cmodel-field:not(#rf),
+html body .composer #cmodel:not(#rf) {
+  background: var(--rf-surface) !important; border: 1px solid var(--rf-hair) !important; border-radius: var(--rf-r-sm) !important;
+}
+html body .composer .wrapc:not(#rf),
+html body .composer .input-container:not(#rf) {
+  background: var(--rf-surface) !important; border: 1px solid var(--rf-hair-2) !important; border-radius: 18px !important; box-shadow: var(--rf-shadow) !important;
+  transition: border-color .15s var(--rf-ease), box-shadow .15s var(--rf-ease);
+}
+html body .composer .wrapc:focus-within:not(#rf) {
+  border-color: var(--rf-acc-line) !important; box-shadow: 0 0 0 1px var(--rf-acc-line), var(--rf-shadow) !important;
+}
+html body .composer .input-container:not(#rf) { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+html body .composer #cinput:not(#rf) {
+  background: transparent !important; border: 0 !important; outline: 0; box-shadow: none !important; padding: 12px 14px !important; font-size: 14.5px; line-height: 1.5;
+}
+html body .composer #csend:not(#rf) {
+  background: var(--acc) !important; color: var(--acc-ink, #04150c); border: 0 !important; border-radius: 12px !important; font-weight: 650 !important;
+  padding: 0 16px !important; min-height: 38px; transition: transform .12s var(--rf-ease), filter .15s;
+}
+html body .composer #csend:hover:not(#rf) { filter: brightness(1.08); transform: translateY(-1px); }
+html body .composer #csend:active:not(#rf) { transform: translateY(0); }
+html body .composer #cstop:not(#rf) { border-radius: 12px !important; }
+html body .composer #jump:not(#rf) {
+  border-radius: 999px !important; background: var(--bg-2) !important; border: 1px solid var(--rf-hair-2) !important; box-shadow: var(--rf-shadow) !important;
+}
+html body .composer .cf-ctx-bar:not(#rf) { border-radius: 999px !important; overflow: hidden; height: 4px; }
+html body .composer .cf-ctx-bar i:not(#rf) { border-radius: 999px !important; }
+html body .wsp:not(#rf) { background: var(--bg) !important; border-left: 1px solid var(--rf-hair) !important; }
+html body .wsp .wsp-bar:not(#rf) {
+  background: color-mix(in srgb, var(--bg-2) 80%, transparent) !important; border-bottom: 1px solid var(--rf-hair) !important; padding: 6px 10px !important; gap: 8px !important;
+}
+html body .wsp .wsp-head b:not(#rf) { font-weight: 650 !important; }
+html body .wsp .wsp-head small:not(#rf) { color: var(--dim); }
+html body .wsp .wsp-icon-btn:not(#rf),
+html body .wsp .wsp-sub-btn:not(#rf) {
+  border: 1px solid transparent !important; background: transparent !important; border-radius: var(--rf-r-sm) !important; color: var(--mid);
+  transition: background .15s var(--rf-ease), color .15s, border-color .15s;
+}
+html body .wsp .wsp-icon-btn:hover:not(#rf),
+html body .wsp .wsp-sub-btn:hover:not(#rf) { background: var(--rf-surface-2) !important; color: var(--fg); }
+html body .wsp .wsp-agent-chip:not(#rf) { border: 1px solid var(--rf-hair) !important; border-radius: 999px !important; background: var(--rf-surface) !important; padding: 4px 10px !important; }
+html body .wsp .wsp-subbar:not(#rf) {
+  background: var(--bg) !important; border-bottom: 1px solid var(--rf-hair) !important; padding: 6px 10px !important; gap: 6px !important;
+}
+html body .wsp .wsp-subbar select:not(#rf) {
+  background: var(--rf-surface) !important; border: 1px solid var(--rf-hair) !important; border-radius: var(--rf-r-sm) !important; color: var(--fg); padding: 5px 8px !important;
+}
+html body .wsp .wsp-devices:not(#rf) { background: var(--rf-surface) !important; border: 1px solid var(--rf-hair) !important; border-radius: 999px !important; padding: 2px !important; gap: 0 !important; }
+html body .wsp .wsp-devices button:not(#rf) { border: 0 !important; border-radius: 999px !important; padding: 4px 11px !important; background: transparent !important; color: var(--mid); }
+html body .wsp .wsp-devices button:hover:not(#rf) { color: var(--fg); }
+html body .wsp .wsp-devices button.on:not(#rf),
+html body .wsp .wsp-devices button[aria-pressed="true"]:not(#rf),
+html body .wsp .wsp-devices button.active:not(#rf) { background: var(--rf-acc-soft) !important; color: var(--fg); }
+html body .wsp .wsp-left:not(#rf) { background: color-mix(in srgb, var(--bg-2) 60%, var(--bg)) !important; border-right: 1px solid var(--rf-hair) !important; }
+html body .wsp .wsp-files-bar:not(#rf) { padding: 8px !important; gap: 6px !important; border-bottom: 1px solid var(--rf-hair) !important; }
+html body .wsp .wsp-fsearch:not(#rf) { background: var(--rf-surface) !important; border: 1px solid var(--rf-hair) !important; border-radius: var(--rf-r-sm) !important; }
+html body .wsp .wsp-fsearch:focus-within:not(#rf) { border-color: var(--rf-acc-line) !important; box-shadow: 0 0 0 1px var(--rf-acc-line) !important; }
+html body .wsp #wsp-fq:not(#rf) { background: transparent !important; border: 0 !important; outline: 0; box-shadow: none !important; }
+html body .wsp .wsp-tree:not(#rf) { padding: 6px !important; }
+html body .wsp .wsp-tree .tr:not(#rf) {
+  border-radius: 7px !important; padding: 3px 6px !important; border: 0 !important; background: transparent !important; line-height: 1.45;
+  transition: background .12s var(--rf-ease);
+}
+html body .wsp .wsp-tree .tr:hover:not(#rf) { background: var(--rf-surface-2) !important; }
+html body .wsp .wsp-tree .tr.sel:not(#rf),
+html body .wsp .wsp-tree .tr.on:not(#rf),
+html body .wsp .wsp-tree .tr.active:not(#rf),
+html body .wsp .wsp-tree .tr[aria-selected="true"]:not(#rf) { background: var(--rf-acc-soft) !important; box-shadow: inset 1px 0 0 var(--acc) !important; }
+html body .wsp .wsp-tree .tr .sz:not(#rf) { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+html body .wsp .wsp-insp:not(#rf) { background: transparent !important; border-top: 1px solid var(--rf-hair) !important; padding: 10px !important; }
+html body .wsp .wsp-insp .wi-acts button:not(#rf) {
+  border: 1px solid var(--rf-hair) !important; background: var(--rf-surface) !important; border-radius: var(--rf-r-sm) !important; padding: 5px 10px !important; color: var(--fg);
+}
+html body .wsp .wsp-insp .wi-acts button:hover:not(#rf) { border-color: var(--rf-acc-line) !important; background: var(--rf-acc-soft) !important; }
+html body .wsp .wsp-insp .wi-hint:not(#rf) { color: var(--dim); font-size: 11.5px; line-height: 1.5; }
+html body .wsp .wsp-main:not(#rf) { background: var(--bg) !important; }
+html body .wsp .wsp-tabs:not(#rf) { border-bottom: 1px solid var(--rf-hair) !important; background: transparent !important; gap: 2px !important; padding: 4px 8px 0 !important; }
+html body .wsp .wsp-tabs button:not(#rf) {
+  border: 0 !important; border-bottom: 1px solid transparent !important; border-radius: 8px 8px 0 0 !important; background: transparent !important; color: var(--mid); padding: 7px 12px !important;
+}
+html body .wsp .wsp-tabs button:hover:not(#rf) { background: var(--rf-surface) !important; color: var(--fg); }
+html body .wsp .wsp-tabs button.on:not(#rf),
+html body .wsp .wsp-tabs button.active:not(#rf),
+html body .wsp .wsp-tabs button[aria-selected="true"]:not(#rf) { color: var(--fg); border-bottom-color: var(--acc); background: var(--rf-surface) !important; }
+html body .wsp .wsp-stage:not(#rf) { background: color-mix(in srgb, var(--fg) 3%, var(--bg)) !important; }
+html body .wsp .wsp-empty:not(#rf) { color: var(--mid); }
+html body .wsp .ws-empty-orb:not(#rf) { border-radius: 16px !important; background: var(--rf-acc-soft) !important; border: 1px solid var(--rf-acc-line) !important; }
+html body .wsp .wsp-empty button:not(#rf) {
+  border: 1px solid var(--rf-hair-2) !important; background: var(--rf-surface) !important; border-radius: 999px !important; padding: 7px 16px !important; color: var(--fg);
+  transition: border-color .15s, background .15s;
+}
+html body .wsp .wsp-empty button:hover:not(#rf) { border-color: var(--rf-acc-line) !important; background: var(--rf-acc-soft) !important; }
+html body .split-x:not(#rf),
+html body .split-y:not(#rf) { background: transparent !important; transition: background .15s; }
+html body .split-x:hover:not(#rf),
+html body .split-y:hover:not(#rf) { background: var(--rf-acc-soft) !important; }
+html body #thread:not(#rf),
+html body .wsp-tree:not(#rf),
+html body .wsp-left:not(#rf) { scrollbar-width: thin; scrollbar-color: var(--rf-hair-2) transparent; }
+@media (max-width: 760px) {html body #thread .msg.u:not(#rf) { max-width: 90%; }
+html body #thread:not(#rf) { padding-inline: 12px !important; }
+}
+@media (prefers-reduced-motion: reduce) {html body #thread:not(#rf) { scroll-behavior: auto; }
+html body *:not(#rf) { transition: none !important; }
+}
+
+/* composer: the card owns the surface; its inner rows stay transparent so the rounded corners show */
+html body .composer .wrapc:not(#rf) { overflow: hidden !important; }
+html body .composer .wrapc > div:not(#rf),
+html body .composer .wrapc .row:not(#rf),
+html body .composer .wrapc .input-container:not(#rf),
+html body .composer .wrapc #cinput:not(#rf) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+html body .composer #csend:not(#rf) { background: var(--acc) !important; color: var(--acc-ink, #04150c) !important; filter: saturate(1.15); }

@@ -136,7 +136,7 @@ if (typeof document !== "undefined") {
       const cs = typeof activeConvState === "function" ? activeConvState() : null;
       const prefixes = solScopePrefixes(scope, selectedDir(), cs?.linkedRepos ?? []);
       let files = typeof wsFiles !== "undefined" ? wsFiles : [];
-      if (!files.length) files = (await wsExec("fs_list", { limit: 1000 })).files ?? [];
+      if (!files.length) files = (await wsListFiles(1000)).files ?? [];
       void files;
       // Name + content search via search_contents (respects
       // .gitignore server-side), one call per prefix.
@@ -211,7 +211,7 @@ if (typeof document !== "undefined") {
     stat.textContent = "loading projects…";
     try {
       let files = typeof wsFiles !== "undefined" ? wsFiles : [];
-      if (!files.length) files = (await wsExec("fs_list", { limit: 1000 })).files ?? [];
+      if (!files.length) files = (await wsListFiles(1000)).files ?? [];
       const cs = typeof activeConvState === "function" ? activeConvState() : null;
       const projects = solProjects(files, cs?.linkedRepos ?? []);
       const sel = selectedDir();

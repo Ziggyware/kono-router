@@ -323,7 +323,7 @@ async function wspFix(opts = {}) {
 // resolving once static + runtime results are in.
 async function wspProbe(opts = {}) {
   const o = typeof opts === "boolean" ? { force: opts } : (opts || {});
-  await wsRefresh(true);
+  await wsRefresh(true, o.maxAgeMs ? { maxAgeMs: o.maxAgeMs } : {});
   if (!wsp.ssig || !wspEntry()) return null;
   const blank = !$("#wsp-frame").srcdoc;
   if (!o.force && wsp.ssig === wsp.builtSig && !blank) return wsp.run;

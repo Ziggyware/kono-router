@@ -180,7 +180,7 @@ $("#gh-push")?.addEventListener("click", async () => {
   if (!ghRepoValid(repo)) { stat.textContent = "set a valid owner/repo first"; return; }
   stat.textContent = "checking workspace changes…";
   try {
-    const list = await wsExec("fs_list", { limit: 200 });
+    const list = await wsListFiles(200);
     const pending = [];
     let skipped = 0, unchanged = 0;
     const message = ghCfg().message || "Sync from kono workspace";
@@ -230,7 +230,7 @@ $("#gh-pull")?.addEventListener("click", async () => {
     const tree = await ghApi(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
     if (tree.truncated) throw new Error("GitHub tree is truncated; narrow the pull to a smaller repository");
     const blobs = (tree.tree ?? []).filter((n) => n.type === "blob").slice(0, 100);
-    const local = await wsExec("fs_list", { limit: 500 });
+    const local = await wsListFiles(500);
     const localPaths = new Set((local.files ?? []).map((f) => f.path));
     const incoming = [];
     let skipped = 0, conflicts = 0;
@@ -294,7 +294,7 @@ function zipStore(files) {
 }
 $("#ws-zip")?.addEventListener("click", async () => {
   try {
-    const list = await wsExec("fs_list", { limit: 200 });
+    const list = await wsListFiles(200);
     const files = [];
     for (const file of list.files ?? []) {
       const read = await wsReadFull(file.path);

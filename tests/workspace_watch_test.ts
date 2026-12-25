@@ -14,6 +14,7 @@ const makeWatch = new Function(`
   const diffWsFiles = () => {}, renderWsFiles = () => {}, wspOnFiles = () => {};
   const setInterval = (fn) => { tick = fn; return 1; }, clearInterval = () => { tick = null; };
   let delayed = false;
+  let wsListEpoch = 0, wsListLast = null; const wsListFresh = () => false; // listing-cache state declared earlier in workspace.js
   const wsExec = async (_n, a) => { lists++; if (a?.limit === 1) heads++; fullSig = fullSig ?? 'sig'; if (delayed) await new Promise(r => resolveList = r); return { files: [], sig: sigNow }; };
   let sigNow = 'sig';
   ${source.slice(start, end)}

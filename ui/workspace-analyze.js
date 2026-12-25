@@ -88,7 +88,7 @@ async function wiWorkspaceFind(query, rawFilters, opts, active = () => true) {
   if (!query || query.length > 500 || /[\r\n]/.test(query)) throw new Error('Enter a single-line search text (up to 500 characters)');
   const filters = findParseFilters(rawFilters), session = sessionId(), base = apiBase();
   const editor = $("#wi-ed"), editedPath = wsp.editing, buffer = editor?.value;
-  const listing = await wsExec('fs_list', { limit: 1000 });
+  const listing = await wsListFiles(1000);
   if (!active() || session !== sessionId() || base !== apiBase()) throw new Error('Search canceled: session or view changed');
   if (!Array.isArray(listing.files)) throw new Error('Workspace listing unavailable');
   const matching = listing.files.filter((f) => findMatchesPath(f.path, filters));

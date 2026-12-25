@@ -25,8 +25,23 @@ function redact(s: string): string {
     .replace(/\b(?:sk-(?:or-v1-)?|sk_|key-|AIza)[A-Za-z0-9._~-]{8,}/g, "[redacted-key]");
 }
 
+/** `fetch` reports transport faults (DNS, reset, TLS alerts such as
+ *  BadRecordMac, invalid certs, aborted bodies) as `TypeError: fetch failed`
+ *  with the real reason in `cause`. Those are upstream failures, not bugs. */
+const TRANSPORT_RE =
+  /^fetch failed$|error sending request|connection (?:reset|closed|refused|error)|econn(?:reset|refused|aborted)|enotfound|etimedout|epipe|dns error|tls|ssl|certificate|received fatal alert|badrecordmac|unexpected eof|incomplete message|body (?:error|stream)|network error|failed to fetch/i;
+
+function isTransportFault(e: unknown): boolean {
+  for (let cur: unknown = e, depth = 0; cur != null && depth < 4; depth++) {
+    if (cur instanceof Error && TRANSPORT_RE.test(cur.message)) return true;
+    cur = cur instanceof Error ? (cur as { cause?: unknown }).cause : undefined;
+  }
+  return false;
+}
+
 /** True for faults that indicate a bug here, not an upstream failure. */
 export function isUnexpectedError(e: unknown): boolean {
+  if (e instanceof TypeError && isTransportFault(e)) return false;
   if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError) return true;
   const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "";
   return UNEXPECTED_RE.test(msg);
