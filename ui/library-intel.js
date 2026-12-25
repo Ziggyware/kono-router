@@ -9,7 +9,7 @@ async function analyzeWorkspace() {
   if (!box) return;
   stat.textContent = "analyzing…";
   try {
-    const list = await wsExec("fs_list", { limit: 200 });
+    const list = await wsListFiles(200);
     const files = list.files ?? [];
     wsFiles = files;
     diffWsFiles(files);

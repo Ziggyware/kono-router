@@ -141,7 +141,7 @@ for await (const { data, comment } of sse(res, signal)) {
       const at = k.executed.findIndex((old) => old.round === entry.round && ((old.id && old.id === entry.id) || (!old.id && old.name === entry.name && old.arguments === entry.arguments)));
       if (at < 0) k.executed.push(entry); else k.executed[at] = entry;
     }
-    const touched = (j.kono.tools ?? []).some((t) => WSP_TOUCH.test(t.name));
+    const touched = (j.kono.tools ?? []).some((t) => t.status !== "running" && WSP_TOUCH.test(t.name));
     if (touched) { k.touched = true; if (convActive()) wspProbe(); else if (cs) cs.workspaceDirty = true; }
     if (convActive()) globalThis.wspKit?.onToolActivity?.(j.kono.tools ?? [], touched);
     repaint();

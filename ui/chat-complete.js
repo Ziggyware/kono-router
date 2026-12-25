@@ -446,7 +446,7 @@ async function complete(resumeRunId = null, csArg = null) {
   if (typeof paintChatRail === "function") paintChatRail();
   globalThis.refreshRunsBanner?.();
   if (k.degraded) toast(degradedHeadline(k), true);
-  const probePromise = isActiveConv(cs) ? (k.touched ? wspProbe() : (wsp.open ? wsRefresh(true, { ifChanged: true }) : null)) : null;
+  const probePromise = isActiveConv(cs) ? (k.touched ? wspProbe({ maxAgeMs: 4000 }) : (wsp.open ? wsRefresh(true, { ifChanged: true }) : null)) : null;
   if (!isActiveConv(cs) && k.touched) cs.workspaceDirty = true;
   if (isActiveConv(cs) && !degradedOnly && !k.partial) globalThis.wspKit?.onTurnDone?.(k, m, probePromise);
   // Router-owned calls auto-execute; ask_user never does (its card owns it).

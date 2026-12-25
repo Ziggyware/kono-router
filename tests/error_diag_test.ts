@@ -60,3 +60,13 @@ Deno.test("error diag: secrets redacted, flattened text flagged stackless", () =
   assert(!out.includes("abcdefgh12345678"), "bearer redacted");
   assert(out.includes("no stack"), "stackless noted");
 });
+
+Deno.test("error diag: fetch transport faults are upstream failures, not bugs", () => {
+  errorDiagReset();
+  const tls = new TypeError("fetch failed", { cause: new Error("received fatal alert: BadRecordMac") });
+  assert(!isUnexpectedError(tls), "TLS alert behind fetch failed is not a code bug");
+  assert(!isUnexpectedError(new TypeError("error sending request for url (https://x)")), "send failure is not a bug");
+  const lines: string[] = [];
+  assert(!logUnexpectedError("hedge attempt", tls, {}, (m) => lines.push(m)) && lines.length === 0, "no diag dump");
+  assert(isUnexpectedError(new TypeError("Cannot read properties of undefined (reading 'replace')")), "real bug still flagged");
+});

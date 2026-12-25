@@ -4,10 +4,11 @@ function assert(cond: unknown, msg: string): asserts cond {
 }
 const read = (p: string) => Deno.readTextFile(new URL("../" + p, import.meta.url));
 
-Deno.test("polish.css loaded last", async () => {
+Deno.test("polish.css loaded last, then only the refresh layer", async () => {
   const html = await read("index.html");
   const links = [...html.matchAll(/href="\/ui\/([\w-]+)\.css"/g)].map((m) => m[1]);
-  assert(links[links.length - 1] === "polish", `polish last, got ${links.join(",")}`);
+  assert(links[links.length - 1] === "refresh", `refresh last, got ${links.join(",")}`);
+  assert(links[links.length - 2] === "polish", `polish directly before refresh, got ${links.join(",")}`);
 });
 
 Deno.test("every select/combobox gets a chevron", async () => {

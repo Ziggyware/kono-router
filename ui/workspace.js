@@ -34,6 +34,17 @@ let wsExecScheduled = false;
 let wsExecLastAt = -Infinity;
 let wsExecChain = Promise.resolve();
 const wsExecInflightReads = new Map();
+// File-list freshness. Every mutating workspace call bumps wsListEpoch (when it is
+// queued AND when it settles), and every full listing records the epoch it started
+// under. A listing is "fresh" only while no local write has happened since it began
+// and it is younger than its max age, so a cached listing can never hide our own
+// writes. Callers that react to changes made elsewhere (agent rounds, GitHub sync,
+// another tab) never pass a max age and always list.
+let wsListEpoch = 0;
+let wsListLast = null; // { epoch, at, value } — the last full, unfiltered listing
+const WS_LIST_TTL_MS = 1500;
+const wsListFresh = (maxAgeMs) => Boolean(wsListLast && wsListLast.epoch === wsListEpoch && Date.now() - wsListLast.at < maxAgeMs);
+const wsMutates = (name) => !WS_EXEC_DEDUPE.has(name) && !WS_EXEC_DIRECT.has(name);
 const wsExecPaceMs = () => globalThis.konoTiming?.('timing_execute_batch') ?? 2000;
 async function wsExecPaceWait() {
   const wait = wsExecLastAt + wsExecPaceMs() - Date.now();
@@ -97,6 +108,7 @@ function wsExec(name, args) {
       });
   }
   const entry = { name, args };
+  if (wsMutates(name)) wsListEpoch++;
   if (WS_EXEC_DEDUPE.has(name)) {
     entry.dedupeKey = name + "\0" + JSON.stringify(args ?? {});
     const hit = wsExecInflightReads.get(entry.dedupeKey);
@@ -108,6 +120,7 @@ function wsExec(name, args) {
     const clear = () => { if (wsExecInflightReads.get(entry.dedupeKey) === entry.promise) wsExecInflightReads.delete(entry.dedupeKey); };
     entry.promise.then(clear, clear);
   }
+  if (wsMutates(name)) { const bump = () => { wsListEpoch++; }; entry.promise.then(bump, bump); }
   wsExecQueue.push(entry);
   if (!wsExecScheduled) {
     wsExecScheduled = true;
@@ -120,7 +133,12 @@ function wsExec(name, args) {
 /** Explicit batch for sequential loops: chunked at the server cap.
  *  settled=false: resolves results[], throws first error (all calls
  *  still attempted). settled=true: resolves {ok,result|error}[]. */
-async function wsExecMany(calls, { settled = false } = {}) {
+async function wsExecMany(calls, opts = {}) {
+  const mut = calls.some((c) => wsMutates(c.name));
+  if (mut) wsListEpoch++;
+  try { return await wsExecManyRaw(calls, opts); } finally { if (mut) wsListEpoch++; }
+}
+async function wsExecManyRaw(calls, { settled = false } = {}) {
   const out = [];
   for (let i = 0; i < calls.length; i += WS_EXEC_BATCH_MAX) {
     const chunk = calls.slice(i, i + WS_EXEC_BATCH_MAX);
@@ -163,6 +181,22 @@ async function wsExecMany(calls, { settled = false } = {}) {
   return out;
 }
 globalThis.wsExecMany = wsExecMany;
+
+/** The whole-workspace listing for readers that only need the rows (zip, GitHub
+ *  push/pull, search, analysis). All of them share ONE canonical request
+ *  (`limit: 1000`, sliced to what the caller asked for) so concurrent readers
+ *  dedupe, and a listing younger than WS_LIST_TTL_MS with no local write since is
+ *  reused instead of fetched again. */
+async function wsListFiles(limit = 1000) {
+  const cap = Math.max(1, Math.min(1000, Number(limit) || 1000));
+  const slice = (r) => (r && Array.isArray(r.files) && r.files.length > cap ? { ...r, count: cap, files: r.files.slice(0, cap) } : r);
+  if (wsListFresh(WS_LIST_TTL_MS)) { wsExecStats.listReused = (wsExecStats.listReused ?? 0) + 1; return slice(wsListLast.value); }
+  const epoch = wsListEpoch;
+  const r = await wsExec("fs_list", { limit: 1000 });
+  wsListLast = { epoch, at: Date.now(), value: r };
+  return slice(r);
+}
+globalThis.wsListFiles = wsListFiles;
 
 // ---- file & folder tree -----------------------------------------------------
 // The workspace is a project, not a bag of paths: render it as a tree
@@ -263,6 +297,9 @@ window.addEventListener("focus", () => { if (wsp.open && current === "chat") wsR
 // 1000-row listing. Explicit user/agent actions call it without ifChanged and always
 // list. A full caller joining an in-flight refresh still gets its trailing full pass.
 async function wsRefresh(quiet = false, opts = {}) {
+  // A caller that tolerates a recent listing (opts.maxAgeMs) is served by it when no
+  // local write happened since it began. Everyone else always lists.
+  if (opts.maxAgeMs > 0 && !wsRefreshFlight && wsp.ssig && wsListFresh(opts.maxAgeMs)) { wsRefreshStats.reused = (wsRefreshStats.reused ?? 0) + 1; return; }
   const session = sessionId();
   // Coalesce overlapping refreshes in the same namespace. A caller arriving
   // during a refresh requests one trailing refresh, so writes aren't missed.
@@ -289,8 +326,10 @@ async function wsRefresh(quiet = false, opts = {}) {
         }
         flight.full = false;
         wsRefreshStats.full++;
+        const listEpoch = wsListEpoch;
         const r = await wsExec("fs_list", { limit: 1000 });
         if (session !== sessionId()) return;
+        wsListLast = { epoch: listEpoch, at: Date.now(), value: r };
         wsFiles = r.files ?? [];
         wsp.ssig = r.sig || "";
         diffWsFiles(wsFiles);
