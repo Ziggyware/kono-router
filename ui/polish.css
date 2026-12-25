@@ -1427,3 +1427,16 @@ html[data-ui-theme] .wsp-main.mode-horizontal #wsp-view {
    the composer itself above workspace/sheets, popups above that. */
 .composer { position:relative; z-index:120; }
 .cmodel-menu, .cmenu { z-index:130; }
+/* Fold buttons (user 2026-12-18: collapse/expand buttons and line numbers
+   were misaligned): the CLI layer's blanket button minimums turned the
+   one-row chevrons into tall solid boxes spilling into neighbouring rows.
+   Pin them back to a single transparent row control; #wsp-ed out-specifies
+   the blanket rules, and the folded-state accent tint/shadow (dashboard.css)
+   is left to apply on top of this transparent base. */
+#wsp-ed .wi-fold-gutter .wi-fold-btn {
+  min-height: 0 !important; min-width: 0 !important;
+  padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important;
+  box-sizing: border-box; align-items: center; display: flex;
+}
+#wsp-ed .wi-fold-gutter .wi-fold-btn:hover { background: transparent !important; }

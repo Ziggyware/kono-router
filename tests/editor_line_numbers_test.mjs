@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 const source = await readFile('ui/editor-adorn.js', 'utf8');
-const body = source.slice(source.indexOf('function editorLineNumbers('), source.indexOf('function editorAdornAttach('));
+// Include everything editorLineNumbers depends on (editorPendingChanges),
+// not just the mirror function — the old slice left those unresolved and
+// the test failed before reaching any assertion.
+const body = source.slice(0, source.indexOf('function editorAdornAttach('));
 test('line numbers track logical lines, trailing newline, scrolling and lifecycle', () => {
   let observer;
   const document = {

@@ -34,6 +34,12 @@ function editorIdeAttach(ed, path, opts = {}) {
     return (cachedCharWidth = c.measureText("0").width || 8);
   };
   const gutterWidth = () => parseFloat(getComputedStyle(wrap).getPropertyValue("--wi-gutter-width")) || 40;
+  // The fold gutter sits left of the line numbers; every offset derived from
+  // --wi-gutter-width must include it or overlays land on the numbers.
+  const foldWidth = () => {
+    const v = parseFloat(getComputedStyle(wrap).getPropertyValue("--wi-fold-width"));
+    return Number.isFinite(v) ? v : 18;
+  };
   const offsetToXY = (offset) => {
     const before = ed.value.slice(0, offset);
     const line = before.split("\n").length - 1;
@@ -45,7 +51,7 @@ function editorIdeAttach(ed, path, opts = {}) {
     let visualCol = 0;
     for (const ch of before.slice(before.lastIndexOf("\n") + 1)) visualCol += ch === "\t" ? tabSize - (visualCol % tabSize) : 1;
     return {
-      x: gutterWidth() + (parseFloat(st.paddingLeft) || 4) + visualCol * charWidth() - ed.scrollLeft,
+      x: gutterWidth() + foldWidth() + (parseFloat(st.paddingLeft) || 4) + visualCol * charWidth() - ed.scrollLeft,
       y: (parseFloat(st.paddingTop) || 4) + line * lineHeight() - ed.scrollTop,
       line, col,
     };
@@ -76,7 +82,13 @@ function editorIdeAttach(ed, path, opts = {}) {
       html += `<div class="ide-caret" style="left:${b.x}px;top:${b.y}px;height:${lh}px"></div>`;
     }
     try {
-      const { marks, deletedAfter } = core.ideDiffLines(savedContent(), ed.value);
+      // Folds replace regions of the textarea with a placeholder view, so
+      // diffing the saved text against ed.value paints phantom change
+      // markers over every collapsed region. The diff is meaningful only
+      // against the full text (or not at all while folded), so skip it
+      // until the folds expand.
+      const foldActive = Array.isArray(ed._fold?.hidden) && ed._fold.hidden.length > 0;
+      const { marks, deletedAfter } = foldActive ? { marks: [], deletedAfter: [] } : core.ideDiffLines(savedContent(), ed.value);
       const topLine = Math.floor(ed.scrollTop / lh), bottomLine = topLine + Math.ceil(ed.clientHeight / lh) + 1;
       for (const [line, kind] of marks) if (line >= topLine && line <= bottomLine)
         html += `<div class="ide-diff ide-diff-${kind}" style="top:${4 + line * lh - ed.scrollTop}px;height:${lh}px"></div>`;
@@ -101,7 +113,7 @@ function editorIdeAttach(ed, path, opts = {}) {
     const stickyMax = stickyMode === "innermost" ? 1 : (typeof preferences !== "undefined" ? preferences.editorStickyScopeMax : 4);
     const scopes = stickyMode !== "off" && ed.scrollTop > lh ? core.ideStickyScopes(ed.value, topLine, stickyMax) : [];
     sticky.hidden = !scopes.length;
-    sticky.style.left = `${gutterWidth()}px`;
+    sticky.style.left = `${gutterWidth() + foldWidth()}px`;
     sticky.innerHTML = scopes.map((s) => `<button type="button" class="ide-sticky-line" data-line="${s.line}" title="${s.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")}">${s.text.replace(/</g, "&lt;")}</button>`).join("");
     if (render._wordsFor !== ed.value.length) { render._words = (ed.value.match(/[\p{L}\p{N}_$]+/gu) || []).length; render._wordsFor = ed.value.length; }
     const words = render._words;
@@ -372,14 +384,19 @@ function editorIdeAttach(ed, path, opts = {}) {
     if (e.buttons || ed.selectionEnd > ed.selectionStart) return hidePopup();
     hoverTimer = setTimeout(() => {
       const rect = ed.getBoundingClientRect();
+      const wrapRect = wrap.getBoundingClientRect();
       const x = e.clientX - rect.left, y = e.clientY - rect.top;
-      const col = Math.max(0, Math.floor((x + ed.scrollLeft - gutterWidth() - 4) / charWidth()));
+      // x/y are relative to the textarea, which now starts at the code area
+      // (fold gutter + numbers are outside it) — only the padding is subtracted.
+      const col = Math.max(0, Math.floor((x + ed.scrollLeft - (parseFloat(getComputedStyle(ed).paddingLeft) || 4)) / charWidth()));
       const line = Math.max(0, Math.floor((y + ed.scrollTop - 4) / lineHeight()));
       const lines = ed.value.split("\n");
       if (line >= lines.length) return hidePopup();
       const starts = [0];
       for (let i = 0; i < ed.value.length; i++) if (ed.value[i] === "\n") starts.push(i + 1);
-      showHover(starts[line] + Math.min(col, lines[line].length), x + 12, y + 18);
+      // The popup is wrapped-positioned relative to `wrap`, so convert the
+      // textarea-relative coordinates into wrap-relative ones.
+      showHover(starts[line] + Math.min(col, lines[line].length), x + (rect.left - wrapRect.left) + 12, y + (rect.top - wrapRect.top) + 18);
     }, 450);
   };
   const onInput = () => { scheduleRender(); showSignature(); };
