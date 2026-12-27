@@ -85,7 +85,10 @@ function editorFoldAttach(ed, path) {
   function paintGutter() {
     const cs = getComputedStyle(ed);
     let lh = parseFloat(cs.lineHeight);
-    if (!Number.isFinite(lh) || lh <= 0) lh = (parseFloat(cs.fontSize) || 12) * 1.55;
+    const fontSize = parseFloat(cs.fontSize) || 12;
+    if (!Number.isFinite(lh) || lh <= 0) lh = fontSize * 1.55;
+    // A unitless line-height (e.g. "1.55") computes to a small number, not px.
+    else if (lh < fontSize) lh = lh * fontSize;
     const padTop = (parseFloat(cs.paddingTop) || 0) + (ed.clientTop || 0);
     const regions = editorFoldRegions(state.full || ed.value);
     // Map full-text start lines to view lines.
@@ -99,14 +102,19 @@ function editorFoldAttach(ed, path) {
     // the region's first line even in soft-wrap mode. The line-height math is
     // the fallback when the mirror has not been painted yet.
     const mirror = wrap.querySelector(".wi-line-mirror");
-    const totalLines = (state.full || ed.value).split("\n").length;
-    const rowsLive = !!mirror && mirror.children.length === totalLines;
+    // The mirror holds the folded VIEW, one row per view line; rows are
+    // numbered 1..viewLines (see editorLineNumbers), so full-text lines must
+    // be mapped before a lookup — comparing against the full line count made
+    // rowsLive fail exactly when a fold was collapsed.
+    const viewTotal = (ed.value ?? "").split("\n").length;
+    const rowsLive = !!mirror && mirror.children.length === viewTotal;
     const rowTop = (fullLine) => {
+      const vl = viewLine(fullLine);
       if (rowsLive) {
-        const row = mirror.querySelector(`.wi-line-row[data-line="${fullLine}"]`);
+        const row = mirror.querySelector(`.wi-line-row[data-line="${vl}"]`);
         if (row) return row.offsetTop;
       }
-      return padTop + (viewLine(fullLine) - 1) * lh;
+      return padTop + (vl - 1) * lh;
     };
     gutter.innerHTML = "";
     for (const r of regions) {
@@ -120,7 +128,11 @@ function editorFoldAttach(ed, path) {
       b.setAttribute("aria-label", b.title);
       b.setAttribute("aria-expanded", folded ? "false" : "true");
       b.style.top = `${rowTop(r.start) - ed.scrollTop}px`;
-      b.style.height = `${lh}px`;
+      // One row tall: the CLI blanket `button{min-height:32px}` rules made the
+      // chevron a full-size box spilling into neighbouring rows.
+      b.style.setProperty("height", `${lh}px`, "important");
+      b.style.setProperty("min-height", "0px", "important");
+      b.style.setProperty("min-width", "0px", "important");
       b.addEventListener("mousedown", (e) => { e.preventDefault(); toggle(r.start, r.end); });
       gutter.appendChild(b);
     }

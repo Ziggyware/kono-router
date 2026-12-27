@@ -1,3 +1,60 @@
+## 2026-12-25 — Editor gutter: line numbers and fold chevrons aligned
+
+One class of bug, three layers: the fold gutter (18px) was never applied to
+the offsets that were written when the gutter only held line numbers — the
+editor adornments, the textarea and the IDE overlays all started 18px (or
+45px) left of where the code actually starts, so decorations painted over
+the number column. And the fold chevron buttons inherited the CLI's blanket
+button minimums, rendering as full-size solid boxes between rows instead of
+one-row transparent chevrons. Field report from 2026-12-18/19.
+
+- **Indent guides struck through the line numbers.** `.wi-adorn` was inset
+  by `var(--wi-gutter-width)` only; it now starts at
+  `calc(var(--wi-gutter-width) + var(--wi-fold-width))`, exactly where the
+  highlight layer starts — occurrence boxes, caret line and sticky scope
+  header all align with the code instead of painting over the digits.
+- **The textarea overlapped the gutter too.** `#wsp-ed textarea.wi-ed` kept a
+  legacy `margin-left: var(--wi-gutter-width)` (specificity-beat its own
+  calc rule), so the caret, selection and the hover popup landed on the
+  numbers. Margin fixed; the hover column metric no longer subtracts the
+  gutter (mouse x is textarea-relative); the hover popup converts back to
+  wrap-relative coordinates; the sticky header starts at gutter + fold and
+  its `max-width` agrees; the fallback overlay x-metric includes the fold
+  width.
+- **Fold chevron buttons were 32px solid boxes spilling into neighbouring
+  rows.** Buttons are pinned to one row tall (inline `!important`
+  height/min-height/min-width) and a `#wsp-ed`-scoped polish rule defeats
+  the CLI button minimums; the collapsed state keeps its accent tint and
+  inset accent edge (from dashboard.css). The fold paint also fixed two
+  latent defects: `rowsLive` compared the mirror row count against the
+  *full* line count (so it silently fell back to line-height math exactly
+  when folds were collapsed, losing soft-wrap placement) and queried rows
+  by full-text line number while the mirror numbers view rows — both now go
+  through `viewLine()`; the mirror lookup itself uses the folded view total.
+- **A full-height teal bar crossed the line numbers.** Cause: the global
+  `:focus-visible` double ring (overhaul.css `--focus-ring`, 2px `--bg` gap +
+  4px `--acc` at 70% in oklab) was painted *outside* a flush textarea, so its
+  left strip showed as a solid sage-teal column over the number column whenever
+  the editor had focus. `textarea.wi-ed:focus` now drops `box-shadow` (the
+  outline was already suppressed); the wrap fills the pane edge to edge so a
+  clipped ring there was never visible except as this bar.
+- **Phantom diff markers over every collapsed region.** The IDE overlay diffed
+  the saved text against the folded *view*, so collapsing a fold painted
+  red/orange "deleted" triangles into the fold rail. The diff is skipped
+  while any fold is active (resumes on expand).
+- **Tests.** `view_polish_test.ts` asserts the adornment layer and the
+  textarea start after gutter + fold gutter (its "no border/outline/shadow-ring
+  over 1px" failure pre-exists on main — identical offender list);
+  `editor_line_numbers_test.mjs` runs again (its source slice excluded
+  `editorPendingChanges` — stale since that function landed);
+  `editor_fold_region_test.ts` pins `setProperty(..., "important")` sizing;
+  `deno task check` passes. Verified live in headless Chromium against a
+  locally built NSS: line numbers/chevrons/code share one column math,
+  chevrons anchor to their mirror rows, click/Ctrl+Shift+[ collapses and
+  Ctrl+Shift+] expands, collapse-all/expand-all restore the text exactly,
+  sticky header starts after the gutter, the teal bar is gone, and folded
+  regions paint no phantom diff markers.
+
 ## 2026-12-24 — Exhaustion prevention: provider 429 bench + ONNX fallback auth fix
 
 - **Provider rate-limit bench (`PROVIDER_RATELIMIT_BENCH`, `KONO_PROVIDER_RATELIMIT_MS`, default 120s, cap 15min, 0 disables).** A 429 / anonymous-quota failure now benches the *whole provider* (all sibling tuples share one quota bucket) instead of just the one tuple — previously every retry of every model behind an exhausted free-tier bucket re-fired into a 429 and the request ended in “all providers exhausted”. The effective bench is max(setting, upstream Retry-After) so a long server-side wait is never shortened; benches persist to KV (`provider_ratelimit_v1`) and rehydrate at learning boot. Ranked pools skip benched providers; the exhaustive sweep re-admits them only when *no* un-benched provider remains (try-all-before-error preserved). Health coverage reports `providers_rate_limited`. Registered under Reliability · Bench & breaker (214 server settings).

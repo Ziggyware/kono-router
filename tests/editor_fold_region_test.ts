@@ -45,7 +45,8 @@ Deno.test("fold controls: own column left of the line numbers, sized to the line
   assert(css.includes(".wi-fold-btn[aria-expanded=\"false\"]"), "folded state is visibly distinct");
   const js = await read("ui/editor-fold.js");
   assert(js.includes('b.setAttribute("aria-expanded", folded ? "false" : "true")'), "buttons carry their state");
-  assert(js.includes("b.style.height = `${lh}px`"), "button height follows the editor line box");
+  assert(js.includes('setProperty("height", `${lh}px`, "important")'), "button height follows the editor line box");
+  assert(js.includes('setProperty("min-height", "0px", "important")'), "CLI button minimums cannot re-inflate the line box");
   assert(js.includes("row.offsetTop"), "buttons anchor to the mirrored line rows (wrap-aware placement)");
   assert(js.includes("queueMicrotask(paintGutter)"), "buttons re-anchor after the mirror rebuilds");
   assert(js.includes("parseFloat(cs.paddingTop)"), "top offset uses the real text padding, not a fudge constant");

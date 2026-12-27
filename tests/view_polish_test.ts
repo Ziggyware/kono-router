@@ -127,8 +127,10 @@ Deno.test("no vertical markers over editor line numbers", async () => {
   const editor = await read("ui/editor.css");
   const dash = await read("ui/dashboard.css");
   // Adornment layer (indent guides, match/diagnostic boxes) is clipped to
-  // the code area right of the gutter, so nothing draws over line numbers.
-  assert(/#wsp-ed \.wi-adorn \{[^}]*inset:0 0 0 var\(--wi-gutter-width\)/.test(editor), "adorn layer starts after gutter");
+  // the code area right of the gutter and the fold gutter, so nothing draws
+  // over line numbers.
+  assert(/#wsp-ed \.wi-adorn \{[^}]*inset:0 0 0 calc\(var\(--wi-gutter-width\) \+ var\(--wi-fold-width/.test(editor), "adorn layer starts after gutter + fold gutter");
+  assert(/#wsp-ed textarea\.wi-ed \{[^}]*margin:0 0 0 calc\(var\(--wi-gutter-width\) \+ var\(--wi-fold-width/.test(editor), "textarea starts after gutter + fold gutter");
   assert(/#wsp-ed \.wi-caret-line \{[^}]*left:0;/.test(editor), "caret line relative to clipped layer");
   // Highlight spans must inherit editor font metrics: the global
   // *{font-family:Inter} rule otherwise expands each line box ~1px,
