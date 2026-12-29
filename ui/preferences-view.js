@@ -111,7 +111,10 @@ function applyPreferences() {
     else root.style.removeProperty('--' + token);
     $(`#pref-${key}`).disabled = preferences.uiPalette !== 'custom';
   }
-  for (const [token, value] of Object.entries({mid:preferences.uiMuted, 'line-2':preferences.uiBorder, 'acc-line':preferences.uiAccent, 'acc-soft':`color-mix(in srgb, ${preferences.uiAccent} 18%, ${preferences.uiSurface})`})) {
+  // Chat prose reads --text (cli.css), not --fg: a custom palette must
+  // drive both, or message text keeps the dark-theme default and goes
+  // invisible on a light custom background.
+  for (const [token, value] of Object.entries({text:preferences.uiText, 'ui-text':preferences.uiText, mid:preferences.uiMuted, 'line-2':preferences.uiBorder, 'acc-line':preferences.uiAccent, 'acc-soft':`color-mix(in srgb, ${preferences.uiAccent} 18%, ${preferences.uiSurface})`})) {
     if (preferences.uiPalette === 'custom') root.style.setProperty('--' + token, value); else root.style.removeProperty('--' + token);
   }
   const sansFonts = { system: 'system-ui, -apple-system, "Segoe UI", sans-serif', humanist: '"Trebuchet MS", Verdana, sans-serif', serif: 'Georgia, "Times New Roman", serif' };

@@ -76,7 +76,8 @@ html body #thread .msg.a:not(#rf) {
   align-self: stretch; background: var(--rf-surface) !important; border: 1px solid var(--rf-hair) !important;
   border-radius: var(--rf-r) !important; padding: 14px 18px 12px !important; box-shadow: var(--rf-shadow) !important;
 }
-html body #thread .msg.a .md:not(#rf) { line-height: 1.65; font-size: 14.5px; max-height: none; }
+html body #thread .msg.a .md:not(#rf) { line-height: 1.65; font-size: 14.5px; max-height: none; color: var(--fg); }
+html body #thread .msg.u .body:not(#rf) { color: var(--fg); }
 html body #thread .msg.a .md p:not(#rf) { margin: .55em 0 !important; }
 html body #thread .msg.a .md ol:not(#rf),
 html body #thread .msg.a .md ul:not(#rf) { padding-left: 1.3em; margin: .5em 0 !important; }
