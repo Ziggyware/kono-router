@@ -7,6 +7,13 @@
   --text:#d6deeb; --dim:#8b949e;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
+/* Light base theme: --text/--dim above are dark-theme values. They are
+   only remapped to the interface palette when data-ui-theme is set
+   (contrast.css), so data-theme="light" on its own left chat prose
+   #d6deeb on near-white message cards — invisible text (2026-12-29
+   screenshot). Derive them from the light palette here; a chosen
+   interface theme still wins via contrast.css (loaded later). */
+:root[data-theme="light"] { --text:#0b1220; --dim:#5a6a7d; }
 * { box-sizing:border-box; font-variant-numeric:tabular-nums; }
 body { background:var(--bg); color:var(--text); font-family:var(--mono); margin:0; }
 a { color:var(--blue); word-break:break-word; }
@@ -79,13 +86,13 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #thread .msg p { margin:4px 0; }
 /* Re-imagined chat: prose primary, machinery subordinate */
 #thread .msg { border-left:0; padding:4px 4px; }
-#thread .msg.user { color:#e8f5e9; }
+#thread .msg.user, #thread .msg.u { color:var(--text); }
 #thread .msg.user::before { content:"> "; color:var(--acc); font-weight:700; }
 #thread .msg:not(.user)::before { content:"$ "; color:var(--blue); font-weight:700; }
 #thread .tl-row, #thread .sr-row { margin-left:4px; border-left:1px solid var(--line); }
 /* Screenshot fixes: assistant text visible, no blank preview pane */
 #thread .msg, #thread .msg * { color:var(--text) !important; }
-#thread .msg.user, #thread .msg.user * { color:#e8f5e9 !important; }
+#thread .msg.user, #thread .msg.user *, #thread .msg.u, #thread .msg.u * { color:var(--text) !important; }
 .msg-meta, .row-chip { color:var(--dim) !important; }
 /* Screenshot fixes 2 */
 .wsp-view, .wsp-view iframe { background:#0a0d0f !important; }
